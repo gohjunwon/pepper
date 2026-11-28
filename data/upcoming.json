@@ -1,17 +1,6 @@
 {
- "updatedAt": "2026-11-28T08:48:09Z",
+ "updatedAt": "2026-11-28T21:05:46Z",
  "items": [
-  {
-   "date": "2026-11-28",
-   "event": "D-PLEX100(수술 부위 감염 예방) FDA 결정 목표일",
-   "kind": "FDA",
-   "name": "폴리피드",
-   "source": "BiopharmaWatch",
-   "ticker": "PYPD",
-   "time": "11/28(토) 밤 ~ 11/29 사이(시각 미정)",
-   "url": "https://www.biopharmawatch.com/blog/q4-2026-pdufa-dates",
-   "us": "11/28(토)"
-  },
   {
    "date": "2026-11-30",
    "event": "포베타시셉트(IgA 신증) 가속승인 FDA 결정 목표일",
@@ -41,7 +30,7 @@
    "event": "주요 실적: BHP(BHP)",
    "time": "12/1 발표 시각 미정",
    "us": "12/1 ",
-   "note": "시가총액 200억 달러 이상과 관심종목",
+   "note": "시가총액 200억 달러 이상",
    "source": "Nasdaq 실적 달력",
    "url": "https://www.nasdaq.com/market-activity/earnings",
    "auto": "er"
@@ -53,7 +42,7 @@
    "event": "주요 실적: Rubrik(RBRK)",
    "time": "12/1 아침 6시 이후(미국 장 마감 후 발표)",
    "us": "11/30 장 마감 후",
-   "note": "시가총액 200억 달러 이상과 관심종목",
+   "note": "시가총액 200억 달러 이상",
    "source": "Nasdaq 실적 달력",
    "url": "https://www.nasdaq.com/market-activity/earnings",
    "auto": "er"
@@ -65,7 +54,7 @@
    "event": "주요 실적: Copart(CPRT)",
    "time": "12/1 밤(미국 장 시작 전 발표)",
    "us": "12/1 장 시작 전",
-   "note": "시가총액 200억 달러 이상과 관심종목",
+   "note": "시가총액 200억 달러 이상",
    "source": "Nasdaq 실적 달력",
    "url": "https://www.nasdaq.com/market-activity/earnings",
    "auto": "er"
@@ -88,7 +77,7 @@
    "event": "주요 실적: 마벨 테크놀로지(MRVL), 옥타(OKTA), NetApp(NTAP), Trip com(TCOM), 몽고DB(MDB), Credo Technology Holding(CRDO)",
    "time": "12/2 아침 6시 이후(미국 장 마감 후 발표)",
    "us": "12/1 장 마감 후",
-   "note": "시가총액 200억 달러 이상과 관심종목",
+   "note": "시가총액 200억 달러 이상",
    "source": "Nasdaq 실적 달력",
    "url": "https://www.nasdaq.com/market-activity/earnings",
    "auto": "er"
@@ -100,7 +89,7 @@
    "event": "주요 실적: Bank Of Montreal(BMO), Bank of Nova(BNS)",
    "time": "12/2 밤(미국 장 시작 전 발표)",
    "us": "12/2 장 시작 전",
-   "note": "시가총액 200억 달러 이상과 관심종목",
+   "note": "시가총액 200억 달러 이상",
    "source": "Nasdaq 실적 달력",
    "url": "https://www.nasdaq.com/market-activity/earnings",
    "auto": "er"
@@ -123,7 +112,7 @@
    "event": "주요 실적: 세일즈포스(CRM), 스노우플레이크(SNOW)",
    "time": "12/3 아침 6시 이후(미국 장 마감 후 발표)",
    "us": "12/2 장 마감 후",
-   "note": "시가총액 200억 달러 이상과 관심종목",
+   "note": "시가총액 200억 달러 이상",
    "source": "Nasdaq 실적 달력",
    "url": "https://www.nasdaq.com/market-activity/earnings",
    "auto": "er"
@@ -135,7 +124,7 @@
    "event": "주요 실적: Royal Bank Of(RY), Toronto Dominion Bank(TD), Canadian Imperial Bank(CM), 크로거(KR), 달러제너럴(DG)",
    "time": "12/3 밤(미국 장 시작 전 발표)",
    "us": "12/3 장 시작 전",
-   "note": "시가총액 200억 달러 이상과 관심종목",
+   "note": "시가총액 200억 달러 이상",
    "source": "Nasdaq 실적 달력",
    "url": "https://www.nasdaq.com/market-activity/earnings",
    "auto": "er"
@@ -147,7 +136,7 @@
    "event": "주요 실적: Veeva Systems(VEEV), Ulta Beauty(ULTA), Samsara(IOT)",
    "time": "12/4 아침 6시 이후(미국 장 마감 후 발표)",
    "us": "12/3 장 마감 후",
-   "note": "시가총액 200억 달러 이상과 관심종목",
+   "note": "시가총액 200억 달러 이상",
    "source": "Nasdaq 실적 달력",
    "url": "https://www.nasdaq.com/market-activity/earnings",
    "auto": "er"
@@ -182,7 +171,7 @@
    "event": "주요 실적: AutoZone(AZO), Sunbelt Rentals(SUNB)",
    "time": "12/8 밤(미국 장 시작 전 발표)",
    "us": "12/8 장 시작 전",
-   "note": "시가총액 200억 달러 이상과 관심종목",
+   "note": "시가총액 200억 달러 이상",
    "source": "Nasdaq 실적 달력",
    "url": "https://www.nasdaq.com/market-activity/earnings",
    "auto": "er"
@@ -205,7 +194,7 @@
    "event": "주요 실적: Synopsys(SNPS), Caseys General Stores(CASY)",
    "time": "12/9 아침 6시 이후(미국 장 마감 후 발표)",
    "us": "12/8 장 마감 후",
-   "note": "시가총액 200억 달러 이상과 관심종목",
+   "note": "시가총액 200억 달러 이상",
    "source": "Nasdaq 실적 달력",
    "url": "https://www.nasdaq.com/market-activity/earnings",
    "auto": "er"
@@ -228,7 +217,7 @@
    "event": "주요 실적: Broadcom(AVGO), Adobe(ADBE)",
    "time": "12/10 아침 6시 이후(미국 장 마감 후 발표)",
    "us": "12/9 장 마감 후",
-   "note": "시가총액 200억 달러 이상과 관심종목",
+   "note": "시가총액 200억 달러 이상",
    "source": "Nasdaq 실적 달력",
    "url": "https://www.nasdaq.com/market-activity/earnings",
    "auto": "er"
@@ -240,7 +229,7 @@
    "event": "주요 실적: Ciena(CIEN)",
    "time": "12/10 밤(미국 장 시작 전 발표)",
    "us": "12/10 장 시작 전",
-   "note": "시가총액 200억 달러 이상과 관심종목",
+   "note": "시가총액 200억 달러 이상",
    "source": "Nasdaq 실적 달력",
    "url": "https://www.nasdaq.com/market-activity/earnings",
    "auto": "er"
@@ -252,7 +241,7 @@
    "event": "주요 실적: 코스트코(COST)",
    "time": "12/11 아침 6시 이후(미국 장 마감 후 발표)",
    "us": "12/10 장 마감 후",
-   "note": "시가총액 200억 달러 이상과 관심종목",
+   "note": "시가총액 200억 달러 이상",
    "source": "Nasdaq 실적 달력",
    "url": "https://www.nasdaq.com/market-activity/earnings",
    "auto": "er"
@@ -363,7 +352,7 @@
    "event": "주요 실적: Lennar(LEN), Lennar(LEN.B)",
    "time": "12/15 발표 시각 미정",
    "us": "12/15 ",
-   "note": "시가총액 200억 달러 이상과 관심종목",
+   "note": "시가총액 200억 달러 이상",
    "source": "Nasdaq 실적 달력",
    "url": "https://www.nasdaq.com/market-activity/earnings",
    "auto": "er"
@@ -375,7 +364,7 @@
    "event": "주요 실적: Oracle(ORCL)",
    "time": "12/15 아침 6시 이후(미국 장 마감 후 발표)",
    "us": "12/14 장 마감 후",
-   "note": "시가총액 200억 달러 이상과 관심종목",
+   "note": "시가총액 200억 달러 이상",
    "source": "Nasdaq 실적 달력",
    "url": "https://www.nasdaq.com/market-activity/earnings",
    "auto": "er"
@@ -398,7 +387,7 @@
    "event": "주요 실적: Jabil(JBL)",
    "time": "12/16 발표 시각 미정",
    "us": "12/16 ",
-   "note": "시가총액 200억 달러 이상과 관심종목",
+   "note": "시가총액 200억 달러 이상",
    "source": "Nasdaq 실적 달력",
    "url": "https://www.nasdaq.com/market-activity/earnings",
    "auto": "er"
@@ -421,7 +410,7 @@
    "event": "주요 실적: Cintas(CTAS), Heico(HEI), Heico(HEI.A)",
    "time": "12/17 발표 시각 미정",
    "us": "12/17 ",
-   "note": "시가총액 200억 달러 이상과 관심종목",
+   "note": "시가총액 200억 달러 이상",
    "source": "Nasdaq 실적 달력",
    "url": "https://www.nasdaq.com/market-activity/earnings",
    "auto": "er"
@@ -433,7 +422,7 @@
    "event": "주요 실적: Accenture(ACN)",
    "time": "12/17 밤(미국 장 시작 전 발표)",
    "us": "12/17 장 시작 전",
-   "note": "시가총액 200억 달러 이상과 관심종목",
+   "note": "시가총액 200억 달러 이상",
    "source": "Nasdaq 실적 달력",
    "url": "https://www.nasdaq.com/market-activity/earnings",
    "auto": "er"
@@ -456,7 +445,7 @@
    "event": "주요 실적: Paychex(PAYX), Carnival(CCL)",
    "time": "12/18 발표 시각 미정",
    "us": "12/18 ",
-   "note": "시가총액 200억 달러 이상과 관심종목",
+   "note": "시가총액 200억 달러 이상",
    "source": "Nasdaq 실적 달력",
    "url": "https://www.nasdaq.com/market-activity/earnings",
    "auto": "er"
@@ -468,7 +457,7 @@
    "event": "주요 실적: Micron Technology(MU), Nike(NKE)",
    "time": "12/18 아침 6시 이후(미국 장 마감 후 발표)",
    "us": "12/17 장 마감 후",
-   "note": "시가총액 200억 달러 이상과 관심종목",
+   "note": "시가총액 200억 달러 이상",
    "source": "Nasdaq 실적 달력",
    "url": "https://www.nasdaq.com/market-activity/earnings",
    "auto": "er"
@@ -480,7 +469,7 @@
    "event": "주요 실적: Darden Restaurants(DRI)",
    "time": "12/18 밤(미국 장 시작 전 발표)",
    "us": "12/18 장 시작 전",
-   "note": "시가총액 200억 달러 이상과 관심종목",
+   "note": "시가총액 200억 달러 이상",
    "source": "Nasdaq 실적 달력",
    "url": "https://www.nasdaq.com/market-activity/earnings",
    "auto": "er"

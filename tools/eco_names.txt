@@ -2,6 +2,7 @@
 4-Week Bill Auction
 6-Month Bill Auction
 8-Week Bill Auction
+ADP Nonfarm Employment Change
 API Weekly Crude Oil Stock
 Atlanta Fed GDPNow
 Building Permits
@@ -18,22 +19,44 @@ CFTC S&P 500 speculative net positions
 CFTC Silver speculative net positions
 CFTC Soybeans speculative net positions
 CFTC Wheat speculative net positions
+CPI
+CPI Index, n.s.a.
+CPI Index, s.a
+CPI, n.s.a
 Capacity Utilization Rate
 Challenger Job Cuts
 Chicago PMI
+Cleveland CPI
 Construction Spending
 Consumer Credit
 Continuing Jobless Claims
+Core CPI
+Core CPI Index
 Core PPI
 Core Retail Sales
+Crude Oil Imports
+Crude Oil Inventories
+Cushing Crude Oil Inventories
 Dallas Fed Mfg Business Index
 Dallas Fed Services Revenues
+Distillate Fuel Production
 Durables Excluding Defense
 Durables Excluding Transport
+EIA Refinery Crude Runs 
+EIA Weekly Distillates Stocks
+EIA Weekly Refinery Utilization Rates
+Existing Home Sales
 Export Price Index
 FOMC Member Bowman Speaks
+FOMC Press Conference
+FOMC Statement
 Factory Orders
 Factory orders ex transportation
+Fed Interest Rate Decision
+Federal Budget Balance
+Gasoline Inventories
+Gasoline Production
+Heating Oil Stockpiles
 Housing Starts
 IBD/TIPP Economic Optimism
 ISM Manufacturing Employment
@@ -48,11 +71,21 @@ ISM Non-Manufacturing Prices
 Import Price Index
 Industrial Production
 Initial Jobless Claims
+Interest Rate Projection - 1st Yr
+Interest Rate Projection - 2nd Yr
+Interest Rate Projection - 3rd Yr
+Interest Rate Projection - Current
+Interest Rate Projection - Longer
 JOLTS Job Openings
 Jobless Claims 4-Week Avg.
 KC Fed Composite Index
 KC Fed Manufacturing Index
+MBA 30-Year Mortgage Rate
+MBA Mortgage Applications
+MBA Purchase Index
 Manufacturing Production
+Mortgage Market Index
+Mortgage Refinance Index
 NAHB Housing Market Index
 NFIB Small Business Optimism
 NY Empire State Manufacturing Index
@@ -70,6 +103,7 @@ Philly Fed CAPEX Index
 Philly Fed Employment
 Philly Fed New Orders
 Philly Fed Prices Paid
+Real Earnings
 Redbook
 Retail Control
 Retail Inventories Ex Auto
@@ -81,7 +115,11 @@ S&P Global Services PMI
 TIC Net Long-Term Transactions
 TIC Net Long-Term Transactions including Swaps
 Texas Services Sector Outlook
+Thomson Reuters IPSOS PCSI
+Total Vehicle Sales
 Trade Balance
 US Foreign Buying, T-bonds
 Unit Labor Costs
 United States - Christmas - Early close at 13:00
+Wholesale Inventories
+Wholesale Trade Sales

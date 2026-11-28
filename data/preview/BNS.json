@@ -1,14 +1,14 @@
 {
  "ticker": "BNS",
  "name": "Bank of Nova",
- "updatedAt": "2026-11-28T08:48:09Z",
+ "updatedAt": "2026-11-28T21:05:46Z",
  "nextEarnings": {
   "kst": "12/2(수) 밤",
   "us": "12/2 장 시작 전",
   "estimate": "1.54"
  },
  "verdict": "엇갈림",
- "summary": "자동으로 모은 숫자 단서 7개 중 긍정 2개, 부정 1개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
+ "summary": "자동으로 모은 숫자 단서 7개 중 긍정 2개, 부정 3개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
  "signals": [
   {
    "category": "애널리스트 전망 변화",
@@ -52,7 +52,7 @@
   },
   {
    "category": "최근 뉴스",
-   "direction": "중립",
+   "direction": "부정",
    "date": "11/21",
    "finding": "Bank of Nova Scotia (TSX:BNS), 투자자들이 저평가된 이야기를 평가함에 따라 집단 소송에 직면",
    "source": "Simply Wall St. · 자동 번역",
@@ -60,7 +60,7 @@
   },
   {
    "category": "최근 뉴스",
-   "direction": "중립",
+   "direction": "부정",
    "date": "11/21",
    "finding": "Bank of Nova Scotia (TSX:BNS) 고문 급여에 대한 집단 소송이 이제 인증되었습니다",
    "source": "Simply Wall St. · 자동 번역",
