@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-11-28T21:05:46Z",
+ "updatedAt": "2026-11-29T21:23:18Z",
  "items": [
   {
    "date": "",
@@ -7,9 +7,9 @@
    "title": "오늘 시장 흐름",
    "time": "",
    "us": "",
-   "detail": "나스닥, 올해 적자전환",
-   "source": "WSJ · 자동 번역",
-   "url": "https://news.google.com/rss/articles/CBMifkFVX3lxTE5RaUhWLVdDQi05aHVLU1hiMkdFRnIyYmNObm9fNV93R3Z5ZEt1b0QzTHdUSmVJOWZaNGlheDdnckJWNWNKcW5zNkMtOUJHWmg3Q1hNUkFyTUwxSFNlMUVacV95dGllbkM1MlUxV2FlUVl3YmRMdXpjdWxWemV1Zw?oc=5"
+   "detail": "나스닥, 거래시간 확대한다. 그게 무슨 뜻이에요?",
+   "source": "Yahoo Finance · 자동 번역",
+   "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxNVFduREFCYUc3TjZ1UEVidVhQRm9tNXZDaWVHSEtNUXg0eG5pcExLRXk1U3RiUXljMW9uWDhMa09adG1wb1RPMVdVaVotdWxTWnFNSFlxLV93NkVLd1UyNnB0QWZVLVloVUx4bjRfa0JGVzU1SWZQQVlvVjNLbU43a1JCTnZ1UzFuZy1qVFJJVXhQbzdYd1Ryb2wyWk82dw?oc=5"
   },
   {
    "date": "",
@@ -17,9 +17,9 @@
    "title": "오늘 시장 흐름",
    "time": "",
    "us": "",
-   "detail": "트럼프는 또 다른 관세를 제안했다. 월스트리트의 타이밍이 더 나쁠 수 없는 이유",
+   "detail": "주식 시장은 156년 만에 3번째로 뭔가를 하고 있으며, 역사를 통해 주식의 다음 일이 무엇인지 분명하게 알 수 있습니다.",
    "source": "The Motley Fool · 자동 번역",
-   "url": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxNLVQxUXk5ZEw4dlJrRy03Qk43TEg3NGlyOHBVMEFlcUpaRE9VM1pCZklQTENBSGsyMGlEUUJOR1JYTmNZa21FLVVPckJNQXRXSDFYYm1yRU5OVHZHZmhtejc3WDBlOWtGX1pHSkxGMEVvaW1USFVjZ0g0cGpHYjZubzR1TWhaUG9EYnZ2cTVYVmFBZzJCLVlrbGZYNWhJOWFVMUkxTXhRY20yLS1wc2t6Q19HVDJLTWRPdjN2QTVwa3ZOQ1BuMkJxV3lMeVdrM0dzNFE?oc=5"
+   "url": "https://news.google.com/rss/articles/CBMixwFBVV95cUxPZ055YlZpN292dWVKMEI2TVJ3dnNLQmxLNjhzVGVoMlBpN2NSc05ZR1ZSOVBZcWRaMkV3ZHg3Vmg2MlRUd0NiRTJoZjFWZFJLa2VrYktDZkRlYlFZRTF5QzRtdXByM1JzbTdXMnpPZkh2WDNCRTBWdTNmWUg1ZFQ3YWtiMWEwdEFYN09CTklpX0hWdnBaZmRFMGVDWlB2cm1URE1jZGRtU2ljOXE5alJTcVRVX0ZpUHFadGlHcU52bnRrR1RqVnRV?oc=5"
   },
   {
    "date": "",
@@ -27,29 +27,9 @@
    "title": "오늘 시장 흐름",
    "time": "",
    "us": "",
-   "detail": "기업 이익은 GDP의 약 13.5%에 달합니다. 월스트리트가 더 많은 것에 베팅하는 것이 위험한 이유",
-   "source": "Fortune · 자동 번역",
-   "url": "https://news.google.com/rss/articles/CBMifkFVX3lxTE91Vmljb1RLVHZMQkI2aGNZVGp6eFA1R1ZGcjVnY0lLbUdqYm95QUVMSVlYMEgxQTBPXzJwRlROUU9nS2hfWGZZZTI2amt4amRRc3FuaExlcnNlZ2JSZDZaNUt4V3JHMUJ6a1JVcjlyUS1uRnFGaWVhWEF0NW1Hdw?oc=5"
-  },
-  {
-   "date": "2026-12-03",
-   "kind": "ECO",
-   "title": "ISM 제조업 지수",
-   "time": "한국 12/3 새벽 0:00",
-   "us": "12/2 오전 10:00(동부)",
-   "detail": "예상치 -, 이전 52.4.",
-   "source": "Nasdaq 경제 일정",
-   "url": "https://www.nasdaq.com/market-activity/economic-calendar"
-  },
-  {
-   "date": "2026-12-03",
-   "kind": "ECO",
-   "title": "구인 건수(JOLTS)",
-   "time": "한국 12/3 새벽 0:00",
-   "us": "12/2 오전 10:00(동부)",
-   "detail": "예상치 -, 이전 7.523M.",
-   "source": "Nasdaq 경제 일정",
-   "url": "https://www.nasdaq.com/market-activity/economic-calendar"
+   "detail": "주식 시장 랠리가 지속되지 않을 수 있다고 월스트리트 전략가에게 경고하고 S&P 500이 7,000을 다시 테스트하는 것을 보고 — '우리가 위기에서 벗어난 것 같지 않습니다'",
+   "source": "TradingView · 자동 번역",
+   "url": "https://news.google.com/rss/articles/CBMilgJBVV95cUxNd2kwV3hONVFTalg0d1FQUEtmd2JVT25YbXc3NnIzTXJPemM0eDhSWmlhdVMxcllYRFJYVE1Kd1FCVzlZWElEeVRYWTR0ZUQwSW90aVU3eW9lWkhZSm9LMHJsU3JNTUM2MnBnUnk4VzR0Y3VhOWd0Rm1Qc2tTTHRPbWRVemh0MkpjNEpobjlpdmhPU0lidVNFNjcwOFJpdU14LVV5Rlk3U2RMcVVka3NveTJ4S3ptcGZBU3JhUmdTTk9PR3VsUk9Ebnlvc1dITkliNV9tdDVublVmRWExSjE2ejRVTmJQeHJXQkV6Z2FLQ3RmNjh5aFA5Qks0ZVZDVnBFLXJrMzRtNXZwTXlmaEJuX0tKTWsyQQ?oc=5"
   },
   {
    "date": "2026-12-03",
@@ -57,7 +37,7 @@
    "title": "고용보고서(비농업 일자리)",
    "time": "한국 12/3 밤 10:15",
    "us": "12/3 오전 08:15(동부)",
-   "detail": "미국 고용 상황을 보여 주는 가장 중요한 지표입니다. 예상치 -, 이전 86K.",
+   "detail": "미국 고용 상황을 보여 주는 가장 중요한 지표입니다. 예상치 80K, 이전 86K.",
    "source": "Nasdaq 경제 일정",
    "url": "https://www.nasdaq.com/market-activity/economic-calendar"
   },
@@ -67,7 +47,7 @@
    "title": "신규 실업수당 청구",
    "time": "한국 12/4 밤 10:30",
    "us": "12/4 오전 08:30(동부)",
-   "detail": "예상치 -, 이전 189K.",
+   "detail": "예상치 188K, 이전 189K.",
    "source": "Nasdaq 경제 일정",
    "url": "https://www.nasdaq.com/market-activity/economic-calendar"
   },

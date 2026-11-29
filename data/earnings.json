@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-11-28T21:05:46Z",
+ "updatedAt": "2026-11-29T21:23:18Z",
  "rows": [
   {
    "symbol": "RBRK",
@@ -2232,6 +2232,34 @@
    "name": "Maison Solutions Inc.",
    "reportDate": "2026-12-28",
    "estimate": "0.20",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "TAYD",
+   "name": "Taylor Devices, Inc.",
+   "reportDate": "2026-12-30",
+   "estimate": "0.88",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "NRT",
+   "name": "North European Oil Royality Trust",
+   "reportDate": "2026-12-30",
+   "estimate": "",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "RCON",
+   "name": "Recon Technology, Ltd.",
+   "reportDate": "2026-12-30",
+   "estimate": "",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "DOGZ",
+   "name": "Dogness (International) Corporation",
+   "reportDate": "2026-12-30",
+   "estimate": "",
    "timeOfTheDay": ""
   }
  ]
