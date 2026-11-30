@@ -1,15 +1,55 @@
 {
- "updatedAt": "2026-11-30T00:51:13Z",
+ "updatedAt": "2026-11-30T14:32:27Z",
  "today": [
   {
-   "ticker": "VERA",
-   "name": "Vera Therapeutics",
+   "ticker": "SMMT",
+   "name": "Summit Therapeutics",
    "level": "고위험",
-   "catalyst": "오늘 장 (+0.3% (시간외))",
-   "thesis": "Vera Therapeutics(NASDAQ:VERA)는 FDA가 경쟁 제품인 IgA 신장병증 약물을 지연함에 따라 오늘 시판 전 가격이 15% 급등했습니다. (기사 11/27 23:06 한국 시각)",
-   "risk": "승인 소식은 이미 주가에 반영됐을 수 있고, 출시·판매 속도가 기대보다 느릴 수 있습니다.",
-   "source": "kalkine.com · 자동 번역",
-   "url": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxNU29zbmc5R0JXYTR2N3FDWWRMTU04TFM4ejJQMHJURmdzQ2tuTmpfQ0dxSUpldG8zbUx5b0VZT0twVFk1RC1vb1hCa3Vsc2ZjVDRGOVlzQ0NuYUIwdEZnNXdQWGdUUG5ieWZYbDd0R2t5bFpOUEtmeFdyc1QyM3dzeE1ocEdnMmltUTh6U1VPcG01UWtJSTZvZFRfbXM4eWFMMEJCR0V1X0ZQMURjSmtWVEVpTG9oYVRLY1MybnA2a1J6UVE4NE9vYnFNTHBndkFBME1j?oc=5"
+   "catalyst": "오늘 장 (+66.6% (장중))",
+   "thesis": "Ivonescimab이 글로벌 3상 폐암 임상시험에서 1차 평가변수를 달성한 후 Summit Therapeutics 주가 80.6% 급등. Summit Therapeutics (NASDAQ:SMMT) 주가는 80 급등. (기사 11/30 22:45 한국 시각)",
+   "risk": "임상 결과는 해석이 갈리기 쉽고, 다음 단계 실패 가능성이 남아 있습니다.",
+   "source": "InvestorsHub · 자동 번역",
+   "url": "https://investorshub.advfn.com/market-news/article/40884/summit-therapeutics-shares-surge-80-6-after-ivonescimab-meets-primary-endpoint-in-global-phase-iii-lung-cancer-trial"
+  },
+  {
+   "ticker": "LIND",
+   "name": "Lindblad Expeditions I",
+   "level": "고위험",
+   "catalyst": "오늘 장 (+24.3% (장중))",
+   "thesis": "Lindblad Expeditions 주가는 Advance의 주당 41달러 매수로 급등했습니다. Investing.com -- Lindblad Expeditions Holdings Inc (NASDAQ:LIND)는 모험 여행사가 Advanc에 인수되기로 최종 계약을 체결했다고 발표한 후 월요일 개장 전 거래에서 25% 상승했습니다. (기사 11/30 23:00 한국 시각)",
+   "risk": "인수 가격이 정해지면 주가가 그 가격 근처에 묶이고, 규제 심사로 무산될 수 있습니다.",
+   "source": "Investing.com · 자동 번역",
+   "url": "https://finance.yahoo.com/markets/stocks/articles/lindblad-expeditions-stock-surges-41-140009228.html"
+  },
+  {
+   "ticker": "SNDK",
+   "name": "Sandisk",
+   "level": "보통",
+   "catalyst": "오늘 장 (+10.9% (장중))",
+   "thesis": "Sandisk, Coherent, Tesla, SpaceX, Bloom Energy 및 오늘날 시장을 설명하는 기타 주식. Tesla와 SpaceX 주식은 두 회사가 합병을 마무리한다는 보도 이후 반대 방향으로 움직이고 있습니다. (기사 11/30 22:41 한국 시각)",
+   "risk": "인수 가격이 정해지면 주가가 그 가격 근처에 묶이고, 규제 심사로 무산될 수 있습니다.",
+   "source": "Barrons.com · 자동 번역",
+   "url": "https://www.barrons.com/articles/stock-movers-25c333ef?siteid=yhoof2&yptr=yahoo"
+  },
+  {
+   "ticker": "WDC",
+   "name": "Western Digital",
+   "level": "보통",
+   "catalyst": "오늘 장 (+8.9% (장중))",
+   "thesis": "Western Digital Corporation(NASDAQ:WDC): 강력한 AI 스토리지 수요가 매력적인 가치 평가를 충족합니다. 방금 우리는 지금 구매할 수 있는 최고의 저평가 주식 10개 목록과 Western Digital Corp를 발표했습니다. (기사 11/29 22:17 한국 시각)",
+   "risk": "인수 가격이 정해지면 주가가 그 가격 근처에 묶이고, 규제 심사로 무산될 수 있습니다.",
+   "source": "Insider Monkey · 자동 번역",
+   "url": "https://finance.yahoo.com/markets/stocks/articles/western-digital-corporation-nasdaq-wdc-131744411.html"
+  },
+  {
+   "ticker": "BE",
+   "name": "Bloom Energy",
+   "level": "보통",
+   "catalyst": "오늘 장 (+8.5% (장중))",
+   "thesis": "Sandisk, Coherent, Tesla, SpaceX, Bloom Energy 및 오늘날 시장을 설명하는 기타 주식. Tesla와 SpaceX 주식은 두 회사가 합병을 마무리한다는 보도 이후 반대 방향으로 움직이고 있습니다. (기사 11/30 22:41 한국 시각)",
+   "risk": "인수 가격이 정해지면 주가가 그 가격 근처에 묶이고, 규제 심사로 무산될 수 있습니다.",
+   "source": "Barrons.com · 자동 번역",
+   "url": "https://www.barrons.com/articles/stock-movers-25c333ef?siteid=yhoof2&yptr=yahoo"
   }
  ],
  "upcoming": [
