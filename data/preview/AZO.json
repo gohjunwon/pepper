@@ -1,20 +1,20 @@
 {
  "ticker": "AZO",
  "name": "AutoZone",
- "updatedAt": "2026-11-29T21:23:18Z",
+ "updatedAt": "2026-12-01T03:58:57Z",
  "nextEarnings": {
   "kst": "12/8(화) 밤",
   "us": "12/8 장 시작 전",
-  "estimate": "35.98"
+  "estimate": "36.04"
  },
  "verdict": "엇갈림",
- "summary": "자동으로 모은 숫자 단서 7개 중 긍정 2개, 부정 2개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
+ "summary": "자동으로 모은 숫자 단서 7개 중 긍정 2개, 부정 3개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
  "signals": [
   {
    "category": "애널리스트 전망 변화",
    "direction": "부정",
    "date": "최근 90일",
-   "finding": "이번 분기 주당순이익(EPS) 예상치가 90일 전 38.10달러에서 지금 35.42달러로 -7.0% 바뀌었습니다.",
+   "finding": "이번 분기 주당순이익(EPS) 예상치가 90일 전 38.09달러에서 지금 35.30달러로 -7.3% 바뀌었습니다.",
    "source": "Yahoo Finance 애널리스트 전망",
    "url": "https://finance.yahoo.com/quote/AZO/analysis"
   },
@@ -30,7 +30,7 @@
    "category": "매출 전망",
    "direction": "긍정",
    "date": "이번 분기",
-   "finding": "이번 분기 매출 예상 평균은 49억 달러로, 작년 같은 분기보다 +6.9%입니다.",
+   "finding": "이번 분기 매출 예상 평균은 49억 달러로, 작년 같은 분기보다 +6.8%입니다.",
    "source": "Yahoo Finance 애널리스트 전망",
    "url": "https://finance.yahoo.com/quote/AZO/analysis"
   },
@@ -41,6 +41,14 @@
    "finding": "최근 4분기 중 3번 예상보다 좋은 EPS를 냈습니다(평균 차이 +1.6%).",
    "source": "Yahoo Finance 실적 기록",
    "url": "https://finance.yahoo.com/quote/AZO/analysis"
+  },
+  {
+   "category": "최근 뉴스",
+   "direction": "부정",
+   "date": "12/1",
+   "finding": "시장 상승에 따른 AutoZone(AZO) 주가 하락: 거래하기 전에 알아야 할 사실",
+   "source": "Zacks · 자동 번역",
+   "url": "https://finance.yahoo.com/markets/stocks/articles/autozone-azo-stock-slides-market-215002108.html"
   },
   {
    "category": "최근 뉴스",
@@ -57,14 +65,6 @@
    "finding": "시장 하락으로 AutoZone(AZO) 상승: 알아야 할 사항",
    "source": "Zacks · 자동 번역",
    "url": "https://finance.yahoo.com/markets/stocks/articles/autozone-azo-gains-market-dips-215002412.html"
-  },
-  {
-   "category": "최근 뉴스",
-   "direction": "중립",
-   "date": "11/18",
-   "finding": "ETF는 월요일에 1억 6680만 달러 규모의 AutoZone(AZO)을 매입했습니다.",
-   "source": "GuruFocus.com · 자동 번역",
-   "url": "https://finance.yahoo.com/markets/stocks/articles/etfs-bought-166-8-million-110148655.html"
   }
  ],
  "caveats": "숫자와 기사 제목을 규칙에 따라 자동으로 모은 자료입니다. 주가는 실적 자체보다 '기대 대비'에 반응하고, 기사 번역은 어색할 수 있습니다. 투자 권유가 아닙니다."

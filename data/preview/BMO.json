@@ -1,11 +1,11 @@
 {
  "ticker": "BMO",
  "name": "Bank Of Montreal",
- "updatedAt": "2026-11-29T21:23:18Z",
+ "updatedAt": "2026-12-01T03:58:57Z",
  "nextEarnings": {
   "kst": "12/2(수) 밤",
   "us": "12/2 장 시작 전",
-  "estimate": "2.69"
+  "estimate": "2.66"
  },
  "verdict": "긍정 단서 우세",
  "summary": "자동으로 모은 숫자 단서 7개 중 긍정 2개, 부정 0개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
@@ -14,7 +14,7 @@
    "category": "애널리스트 전망 변화",
    "direction": "중립",
    "date": "최근 90일",
-   "finding": "이번 분기 주당순이익(EPS) 예상치가 90일 전 3.72달러에서 지금 3.71달러로 -0.3% 바뀌었습니다.",
+   "finding": "이번 분기 주당순이익(EPS) 예상치가 90일 전 3.72달러에서 지금 3.72달러로 -0.2% 바뀌었습니다.",
    "source": "Yahoo Finance 애널리스트 전망",
    "url": "https://finance.yahoo.com/quote/BMO/analysis"
   },

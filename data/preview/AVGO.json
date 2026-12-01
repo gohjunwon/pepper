@@ -1,14 +1,14 @@
 {
  "ticker": "AVGO",
  "name": "Broadcom",
- "updatedAt": "2026-11-29T21:23:18Z",
+ "updatedAt": "2026-12-01T03:58:57Z",
  "nextEarnings": {
   "kst": "12/10(목) 아침 6시 이후",
   "us": "12/9 장 마감 후",
   "estimate": "3.45"
  },
  "verdict": "긍정 단서 우세",
- "summary": "자동으로 모은 숫자 단서 6개 중 긍정 4개, 부정 1개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
+ "summary": "자동으로 모은 숫자 단서 6개 중 긍정 3개, 부정 1개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
  "signals": [
   {
    "category": "애널리스트 전망 변화",
@@ -45,18 +45,18 @@
   {
    "category": "최근 뉴스",
    "direction": "중립",
-   "date": "11/30",
-   "finding": "Alphabet은 Broadcom 투자자들에게 나쁜 소식을 공유했습니다. 내가 판매하지 않는 이유는 다음과 같습니다.",
-   "source": "Motley Fool · 자동 번역",
-   "url": "https://www.fool.com/investing/2026/11/29/alphabet-just-shared-bad-news-for-broadcom-investors-here-s-why-i-m-not-selling/"
+   "date": "12/1",
+   "finding": "Broadcom(AVGO)은 공식적으로 헤지펀드 중 11위 주식입니다.",
+   "source": "Insider Monkey · 자동 번역",
+   "url": "https://finance.yahoo.com/markets/stocks/articles/broadcom-avgo-officially-11-stock-224443401.html"
   },
   {
    "category": "최근 뉴스",
-   "direction": "긍정",
-   "date": "11/30",
-   "finding": "TPU가 달러당 성능에서 Nvidia를 능가하는 진정한 승자는 Broadcom입니다.",
-   "source": "TIKR · 자동 번역",
-   "url": "https://www.tikr.com/blog/broadcom-is-the-real-winner-as-tpus-beat-nvidia-on-performance-per-dollar?ref=yahoofinance&tlnk=yf-261129-97r82662"
+   "direction": "중립",
+   "date": "12/1",
+   "finding": "Broadcom은 Nvidia를 Morgan Stanley의 최고 칩 선택으로 대체하고 61.7%의 상승 여력을 보입니다.",
+   "source": "TipRanks · 자동 번역",
+   "url": "https://finance.yahoo.com/technology/articles/broadcom-replaces-nvidia-morgan-stanley-213200980.html"
   }
  ],
  "caveats": "숫자와 기사 제목을 규칙에 따라 자동으로 모은 자료입니다. 주가는 실적 자체보다 '기대 대비'에 반응하고, 기사 번역은 어색할 수 있습니다. 투자 권유가 아닙니다."

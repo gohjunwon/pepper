@@ -1,20 +1,20 @@
 {
  "ticker": "MRVL",
  "name": "마벨 테크놀로지",
- "updatedAt": "2026-11-29T21:23:18Z",
+ "updatedAt": "2026-12-01T03:58:57Z",
  "nextEarnings": {
   "kst": "12/2(수) 아침 6시 이후",
   "us": "12/1 장 마감 후",
   "estimate": "0.79"
  },
- "verdict": "긍정 단서 우세",
- "summary": "자동으로 모은 숫자 단서 8개 중 긍정 3개, 부정 1개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
+ "verdict": "엇갈림",
+ "summary": "자동으로 모은 숫자 단서 5개 중 긍정 2개, 부정 1개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
  "signals": [
   {
    "category": "애널리스트 전망 변화",
-   "direction": "긍정",
+   "direction": "중립",
    "date": "최근 90일",
-   "finding": "이번 분기 주당순이익(EPS) 예상치가 90일 전 1.08달러에서 지금 1.10달러로 +2.1% 바뀌었습니다.",
+   "finding": "이번 분기 주당순이익(EPS) 예상치가 90일 전 1.10달러에서 지금 1.10달러로 -0.0% 바뀌었습니다.",
    "source": "Yahoo Finance 애널리스트 전망",
    "url": "https://finance.yahoo.com/quote/MRVL/analysis"
   },
@@ -49,30 +49,6 @@
    "finding": "최근 30일 의견 변경 10건(상향 0, 하향 2). 가장 최근: B. Riley Securities 'Buy'.",
    "source": "Yahoo Finance 증권사 의견",
    "url": "https://finance.yahoo.com/quote/MRVL/analysis"
-  },
-  {
-   "category": "최근 뉴스",
-   "direction": "중립",
-   "date": "11/29",
-   "finding": "Marvell의 2000년 이후 최악의 11월은 Lumentum의 문제입니다. 중요한 숫자는 다음과 같습니다",
-   "source": "TIKR · 자동 번역",
-   "url": "https://www.tikr.com/blog/marvells-worst-november-since-2000-is-lumentums-problem-heres-the-number-that-matters?ref=yahoofinance&tlnk=yf-261129-jwrwj7wg"
-  },
-  {
-   "category": "최근 뉴스",
-   "direction": "중립",
-   "date": "11/29",
-   "finding": "이번 주 시장에서 기대할 사항: MRVL, OKTA, MDB, CRM, AI 수익, 채용 보고서 등",
-   "source": "Stocktwits · 자동 번역",
-   "url": "https://stocktwits.com/news-articles/markets/equity/what-to-expect-markets-this-week-nov-29-2026/cNR5bmkR9n1"
-  },
-  {
-   "category": "최근 뉴스",
-   "direction": "중립",
-   "date": "11/28",
-   "finding": "Marvell 주식은 2000년 이후 최악의 11월 속도로 화요일 수익을 기록했습니다.",
-   "source": "24/7 Wall St. · 자동 번역",
-   "url": "https://247wallst.com/investing/2026/11/28/marvell-stock-heads-into-tuesdays-earnings-on-pace-for-its-worst-november-since-2000/"
   }
  ],
  "caveats": "숫자와 기사 제목을 규칙에 따라 자동으로 모은 자료입니다. 주가는 실적 자체보다 '기대 대비'에 반응하고, 기사 번역은 어색할 수 있습니다. 투자 권유가 아닙니다."

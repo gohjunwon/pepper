@@ -1,7 +1,7 @@
 {
  "ticker": "CRM",
  "name": "세일즈포스",
- "updatedAt": "2026-11-29T21:23:18Z",
+ "updatedAt": "2026-12-01T03:58:57Z",
  "nextEarnings": {
   "kst": "12/3(목) 아침 6시 이후",
   "us": "12/2 장 마감 후",
@@ -45,18 +45,18 @@
   {
    "category": "최근 뉴스",
    "direction": "중립",
-   "date": "11/30",
-   "finding": "채용 보고서, Huang의 증언, Salesforce 수익 등 이번 주에 시청할 콘텐츠",
-   "source": "Barrons.com · 자동 번역",
-   "url": "https://www.barrons.com/articles/jobs-report-jensen-huang-congress-testimony-salesforce-earnings-what-to-watch-e2326a80?siteid=yhoof2&yptr=yahoo"
+   "date": "12/1",
+   "finding": "Salesforce Stock 팬 여러분, 달력에 12월 2일을 표시해 두세요.",
+   "source": "Barchart · 자동 번역",
+   "url": "https://www.barchart.com/story/news/9060132/dear-salesforce-stock-fans-mark-your-calendars-for-december-2"
   },
   {
    "category": "최근 뉴스",
    "direction": "중립",
-   "date": "11/29",
-   "finding": "이번 주 시장에서 기대할 사항: MRVL, OKTA, MDB, CRM, AI 수익, 채용 보고서 등",
-   "source": "Stocktwits · 자동 번역",
-   "url": "https://stocktwits.com/news-articles/markets/equity/what-to-expect-markets-this-week-nov-29-2026/cNR5bmkR9n1"
+   "date": "12/1",
+   "finding": "AI 모멘텀을 새로운 예약으로 전환하는 Salesforce(CRM) 상승",
+   "source": "Insider Monkey · 자동 번역",
+   "url": "https://finance.yahoo.com/markets/stocks/articles/salesforce-crm-rose-turns-ai-162432642.html"
   }
  ],
  "caveats": "숫자와 기사 제목을 규칙에 따라 자동으로 모은 자료입니다. 주가는 실적 자체보다 '기대 대비'에 반응하고, 기사 번역은 어색할 수 있습니다. 투자 권유가 아닙니다."
