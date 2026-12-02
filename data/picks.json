@@ -1,25 +1,15 @@
 {
- "updatedAt": "2026-12-01T06:10:53Z",
+ "updatedAt": "2026-12-02T03:39:56Z",
  "today": [
   {
-   "ticker": "BE",
-   "name": "Bloom Energy",
-   "level": "보통",
-   "catalyst": "오늘 장 (+7.5% (시간외))",
-   "thesis": "Cheniere, Astera, Rocket, Atlassian이 S&P 500에 합류할 수 있습니다. Cheniere Energy, Astera Labs, Rocket Cos. (기사 12/1 07:19 한국 시각)",
-   "risk": "단발성 소식이면 상승이 오래가지 않을 수 있습니다.",
-   "source": "Barrons.com · 자동 번역",
-   "url": "https://www.barrons.com/articles/cheniere-astera-rocket-atlassian-stocks-1921c0bd?siteid=yhoof2&yptr=yahoo"
-  },
-  {
-   "ticker": "MU",
-   "name": "Micron Technology",
-   "level": "보통",
-   "catalyst": "오늘 장 (+0.9% (시간외))",
-   "thesis": "마이크론: $1,088에 최고점에 도달했습니다. - $647에 구매 업그레이드 중입니다(NASDAQ:MU). (기사 12/1 00:01 한국 시각)",
-   "risk": "인수 가격이 정해지면 주가가 그 가격 근처에 묶이고, 규제 심사로 무산될 수 있습니다.",
-   "source": "Seeking Alpha · 자동 번역",
-   "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxNU280RW1wQmdwN012M3l5XzVPRTQ4eVp1QTYtSTc0Qk5VV2RwMU0yNWdiUWNfVXhkVEhwY0R4Q3l0M2t6SXZGUjNoemxNSXktQmhRNXB6cG5yc3BvcmhyQndDTnNicDJaUlppS0E3RGFOekR2STh2blJnZHBxLWlHYzFSYVZVeHFLcG5yM0ZfVEVIamFSRFpPeGY0azV3NUVTQUE?oc=5"
+   "ticker": "ARQT",
+   "name": "Arcutis Biotherapeutics",
+   "level": "고위험",
+   "catalyst": "오늘 장 (+1.1% (시간외))",
+   "thesis": "Arcutis Biotherapeutics (NASDAQ:ARQT) 주식은 Zoryve 광고에 대한 FDA의 제목 없는 편지 이후 하락했습니다. (기사 12/2 05:29 한국 시각)",
+   "risk": "승인 소식은 이미 주가에 반영됐을 수 있고, 출시·판매 속도가 기대보다 느릴 수 있습니다.",
+   "source": "kalkine.com · 자동 번역",
+   "url": "https://news.google.com/rss/articles/CBMizgFBVV95cUxPQkR5RlcxQ1lycDNua3VfWnY5Y2lNNl9ieXI4RlRHZmtHU0NRcmx6bmpkd0JTMXU3M2VIaFk3aEUyeUVyX1BjWlBoTHRaamc3bWZRdmVpQ3FnQ1ZXYjJlUEVsaVJ2MENLdFFyOW9CNjVhRi1WbngwZVExTWtXUnBFeGg5NTBVWW9xbGxXN1RuZGlFRGlOX2doelRhMFF1WUNMMjB6VEExdFltYXZ4QUdkMlUyeWtyMnBvdGRGUlUwOUUtcmRtSFBUR3N5cFJUQQ?oc=5"
   }
  ],
  "upcoming": [
