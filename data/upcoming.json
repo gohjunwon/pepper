@@ -1,42 +1,6 @@
 {
- "updatedAt": "2026-12-01T03:58:57Z",
+ "updatedAt": "2026-12-02T11:53:33Z",
  "items": [
-  {
-   "date": "2026-12-01",
-   "kind": "ER",
-   "name": "주요 실적",
-   "event": "주요 실적: BHP(BHP)",
-   "time": "12/1 발표 시각 미정",
-   "us": "12/1 ",
-   "note": "시가총액 200억 달러 이상",
-   "source": "Nasdaq 실적 달력",
-   "url": "https://www.nasdaq.com/market-activity/earnings",
-   "auto": "er"
-  },
-  {
-   "date": "2026-12-01",
-   "kind": "ER",
-   "name": "주요 실적",
-   "event": "주요 실적: Rubrik(RBRK)",
-   "time": "12/1 아침 6시 이후(미국 장 마감 후 발표)",
-   "us": "11/30 장 마감 후",
-   "note": "시가총액 200억 달러 이상",
-   "source": "Nasdaq 실적 달력",
-   "url": "https://www.nasdaq.com/market-activity/earnings",
-   "auto": "er"
-  },
-  {
-   "date": "2026-12-01",
-   "kind": "ER",
-   "name": "주요 실적",
-   "event": "주요 실적: Copart(CPRT)",
-   "time": "12/1 밤(미국 장 시작 전 발표)",
-   "us": "12/1 장 시작 전",
-   "note": "시가총액 200억 달러 이상",
-   "source": "Nasdaq 실적 달력",
-   "url": "https://www.nasdaq.com/market-activity/earnings",
-   "auto": "er"
-  },
   {
    "date": "2026-12-02",
    "event": "TPG 모기지(MITT)와의 합병을 표결하는 특별 주주총회",
@@ -47,18 +11,6 @@
    "time": "밤 11:00",
    "url": "https://www.sec.gov/Archives/edgar/data/0001514281/000162828026065451/mitt-424b3prospectus102026.htm",
    "us": "12/2 오전 9:00"
-  },
-  {
-   "date": "2026-12-02",
-   "kind": "ER",
-   "name": "주요 실적",
-   "event": "주요 실적: 마벨 테크놀로지(MRVL), 옥타(OKTA), NetApp(NTAP), 몽고DB(MDB), Trip com(TCOM), Credo Technology Holding(CRDO)",
-   "time": "12/2 아침 6시 이후(미국 장 마감 후 발표)",
-   "us": "12/1 장 마감 후",
-   "note": "시가총액 200억 달러 이상",
-   "source": "Nasdaq 실적 달력",
-   "url": "https://www.nasdaq.com/market-activity/earnings",
-   "auto": "er"
   },
   {
    "date": "2026-12-02",
@@ -327,18 +279,6 @@
    "date": "2026-12-15",
    "kind": "ER",
    "name": "주요 실적",
-   "event": "주요 실적: Lennar(LEN), Lennar(LEN.B)",
-   "time": "12/15 발표 시각 미정",
-   "us": "12/15 ",
-   "note": "시가총액 200억 달러 이상",
-   "source": "Nasdaq 실적 달력",
-   "url": "https://www.nasdaq.com/market-activity/earnings",
-   "auto": "er"
-  },
-  {
-   "date": "2026-12-15",
-   "kind": "ER",
-   "name": "주요 실적",
    "event": "주요 실적: Oracle(ORCL)",
    "time": "12/15 아침 6시 이후(미국 장 마감 후 발표)",
    "us": "12/14 장 마감 후",
@@ -514,6 +454,17 @@
    "event": "크리스마스 휴장",
    "time": "하루 종일",
    "us": "2026-12-25",
+   "source": "NYSE",
+   "url": "https://www.nyse.com/markets/hours-calendars",
+   "auto": "mk"
+  },
+  {
+   "date": "2027-01-01",
+   "kind": "MK",
+   "name": "뉴욕증시",
+   "event": "새해 첫날 휴장",
+   "time": "하루 종일",
+   "us": "2027-01-01",
    "source": "NYSE",
    "url": "https://www.nyse.com/markets/hours-calendars",
    "auto": "mk"

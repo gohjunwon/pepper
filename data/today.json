@@ -1,7 +1,7 @@
 {
  "session": "미국 12/2(수) 장 = 한국 12/2 밤 11:30 ~ 12/3 아침 6:00",
- "updatedAt": "2026-12-02T03:39:56Z",
- "note": "장중 기준 자동 수집 · 등락률 옆 괄호는 장전·장중·시간외 구분 · 기사 제목·요약은 자동 번역이라 어색할 수 있습니다 · 급등했어도 관련 기사가 확인되지 않은 종목은 넣지 않습니다",
+ "updatedAt": "2026-12-02T11:53:33Z",
+ "note": "장 시작 전 기준 자동 수집 · 등락률 옆 괄호는 장전·장중·시간외 구분 · 기사 제목·요약은 자동 번역이라 어색할 수 있습니다 · 급등했어도 관련 기사가 확인되지 않은 종목은 넣지 않습니다",
  "items": [
   {
    "v": 2,
@@ -27,7 +27,7 @@
    "v": 2,
    "ticker": "CADL",
    "name": "But Still Risky",
-   "move": "-0.2% (시간외)",
+   "move": "-0.2% (장전)",
    "kind": "FDA",
    "reason": "Candel Therapeutics: FDA 뉴스에 대한 과장된 반응이지만 여전히 위험함(NASDAQ:CADL). (기사 12/1 22:30 한국 시각)",
    "source": "Seeking Alpha · 자동 번역",
@@ -47,7 +47,7 @@
    "v": 2,
    "ticker": "SPCX",
    "name": "Merger Reports Put",
-   "move": "-0.6% (시간외)",
+   "move": "-1.2% (장전)",
    "kind": "MA",
    "reason": "Nvidia Space-Computing Link와 Tesla 합병 보고서는 오늘 시장 전 주가가 상승함에 따라 SpaceX(NASDAQ:SPCX)에 초점을 맞췄습니다. (기사 12/1 23:41 한국 시각)",
    "source": "Kalkine · 자동 번역",

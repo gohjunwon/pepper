@@ -1,14 +1,14 @@
 {
  "ticker": "CRM",
  "name": "세일즈포스",
- "updatedAt": "2026-12-01T03:58:57Z",
+ "updatedAt": "2026-12-02T11:53:33Z",
  "nextEarnings": {
   "kst": "12/3(목) 아침 6시 이후",
   "us": "12/2 장 마감 후",
   "estimate": "2.41"
  },
  "verdict": "긍정 단서 우세",
- "summary": "자동으로 모은 숫자 단서 6개 중 긍정 2개, 부정 0개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
+ "summary": "자동으로 모은 숫자 단서 7개 중 긍정 4개, 부정 0개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
  "signals": [
   {
    "category": "애널리스트 전망 변화",
@@ -44,19 +44,27 @@
   },
   {
    "category": "최근 뉴스",
-   "direction": "중립",
-   "date": "12/1",
-   "finding": "Salesforce Stock 팬 여러분, 달력에 12월 2일을 표시해 두세요.",
-   "source": "Barchart · 자동 번역",
-   "url": "https://www.barchart.com/story/news/9060132/dear-salesforce-stock-fans-mark-your-calendars-for-december-2"
+   "direction": "긍정",
+   "date": "12/2",
+   "finding": "Salesforce Stock에 도움이 필요합니다. 강력한 수익 보고서가 시작이 될 것입니다.",
+   "source": "Barrons.com · 자동 번역",
+   "url": "https://www.barrons.com/articles/salesforce-earnings-stock-price-71e52a28?siteid=yhoof2&yptr=yahoo"
+  },
+  {
+   "category": "최근 뉴스",
+   "direction": "긍정",
+   "date": "12/2",
+   "finding": "강력한 소프트웨어 수익은 Salesforce를 선도자로 삼아 부문 정서를 높일 수 있습니다.",
+   "source": "Investing.com · 자동 번역",
+   "url": "https://finance.yahoo.com/markets/stocks/articles/strong-software-earnings-could-lift-203804234.html"
   },
   {
    "category": "최근 뉴스",
    "direction": "중립",
-   "date": "12/1",
-   "finding": "AI 모멘텀을 새로운 예약으로 전환하는 Salesforce(CRM) 상승",
-   "source": "Insider Monkey · 자동 번역",
-   "url": "https://finance.yahoo.com/markets/stocks/articles/salesforce-crm-rose-turns-ai-162432642.html"
+   "date": "12/2",
+   "finding": "Agentforce가 12월 2일 수익 테스트에 직면하면서 Salesforce 주가 상승",
+   "source": "GuruFocus.com · 자동 번역",
+   "url": "https://finance.yahoo.com/markets/stocks/articles/salesforce-stocks-rise-agentforce-faces-184909888.html"
   }
  ],
  "caveats": "숫자와 기사 제목을 규칙에 따라 자동으로 모은 자료입니다. 주가는 실적 자체보다 '기대 대비'에 반응하고, 기사 번역은 어색할 수 있습니다. 투자 권유가 아닙니다."

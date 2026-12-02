@@ -1,20 +1,20 @@
 {
  "ticker": "AVGO",
  "name": "Broadcom",
- "updatedAt": "2026-12-01T03:58:57Z",
+ "updatedAt": "2026-12-02T11:53:33Z",
  "nextEarnings": {
   "kst": "12/10(목) 아침 6시 이후",
   "us": "12/9 장 마감 후",
   "estimate": "3.45"
  },
- "verdict": "긍정 단서 우세",
- "summary": "자동으로 모은 숫자 단서 6개 중 긍정 3개, 부정 1개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
+ "verdict": "엇갈림",
+ "summary": "자동으로 모은 숫자 단서 7개 중 긍정 3개, 부정 2개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
  "signals": [
   {
    "category": "애널리스트 전망 변화",
    "direction": "부정",
    "date": "최근 90일",
-   "finding": "이번 분기 주당순이익(EPS) 예상치가 90일 전 3.88달러에서 지금 3.83달러로 -1.2% 바뀌었습니다.",
+   "finding": "이번 분기 주당순이익(EPS) 예상치가 90일 전 3.87달러에서 지금 3.83달러로 -1.0% 바뀌었습니다.",
    "source": "Yahoo Finance 애널리스트 전망",
    "url": "https://finance.yahoo.com/quote/AVGO/analysis"
   },
@@ -45,18 +45,26 @@
   {
    "category": "최근 뉴스",
    "direction": "중립",
-   "date": "12/1",
-   "finding": "Broadcom(AVGO)은 공식적으로 헤지펀드 중 11위 주식입니다.",
-   "source": "Insider Monkey · 자동 번역",
-   "url": "https://finance.yahoo.com/markets/stocks/articles/broadcom-avgo-officially-11-stock-224443401.html"
+   "date": "12/2",
+   "finding": "Nvidia, Broadcom, 칩이 거의 30년 만에 12월에 최고의 출발을 보이면서 5000억 달러 랠리 주도",
+   "source": "Yahoo Finance · 자동 번역",
+   "url": "https://finance.yahoo.com/markets/article/nvidia-broadcom-lead-500b-rally-as-chips-get-their-best-start-to-december-in-nearly-30-years-211320709.html"
   },
   {
    "category": "최근 뉴스",
    "direction": "중립",
-   "date": "12/1",
-   "finding": "Broadcom은 Nvidia를 Morgan Stanley의 최고 칩 선택으로 대체하고 61.7%의 상승 여력을 보입니다.",
-   "source": "TipRanks · 자동 번역",
-   "url": "https://finance.yahoo.com/technology/articles/broadcom-replaces-nvidia-morgan-stanley-213200980.html"
+   "date": "12/2",
+   "finding": "Cathie Wood, George Soros 및 또 다른 유명 투자자가 Broadcom을 소유하고 있습니다. 최근에 매수하고 매도한 사람은 다음과 같습니다.",
+   "source": "TIKR · 자동 번역",
+   "url": "https://www.tikr.com/blog/cathie-wood-george-soros-and-another-famous-investor-own-broadcom-heres-who-bought-and-sold-recently?ref=yahoofinance&tlnk=yf-261202-c8j4f976"
+  },
+  {
+   "category": "최근 뉴스",
+   "direction": "부정",
+   "date": "12/2",
+   "finding": "Broadcom 주식은 2009년 이후 4번째로 4개월 연속 하락했습니다. 역사는 다음 일을 말해줍니다.",
+   "source": "Motley Fool · 자동 번역",
+   "url": "https://www.fool.com/investing/2026/12/02/broadcom-stock-just-fell-4-months-in-a-row-for-only-the-4th-time-since-2009-history-says-what-came-next/"
   }
  ],
  "caveats": "숫자와 기사 제목을 규칙에 따라 자동으로 모은 자료입니다. 주가는 실적 자체보다 '기대 대비'에 반응하고, 기사 번역은 어색할 수 있습니다. 투자 권유가 아닙니다."

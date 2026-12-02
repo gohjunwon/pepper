@@ -1,24 +1,18 @@
+10-Year Note Auction
 3-Month Bill Auction
+3-Year Note Auction
+30-Year Bond Auction
 4-Week Bill Auction
 6-Month Bill Auction
 8-Week Bill Auction
+ADP Employment Change Weekly
 ADP Nonfarm Employment Change
 API Weekly Crude Oil Stock
 Atlanta Fed GDPNow
 Building Permits
 Business Inventories
+CB Consumer Confidence
 CB Employment Trends Index
-CFTC Aluminium speculative net positions
-CFTC Copper speculative net positions
-CFTC Corn speculative net positions
-CFTC Crude Oil speculative net positions
-CFTC Gold speculative net positions
-CFTC Nasdaq 100 speculative net positions
-CFTC Natural Gas speculative net positions
-CFTC S&P 500 speculative net positions
-CFTC Silver speculative net positions
-CFTC Soybeans speculative net positions
-CFTC Wheat speculative net positions
 CPI
 CPI Index, n.s.a.
 CPI Index, s.a
@@ -26,7 +20,6 @@ CPI, n.s.a
 Capacity Utilization Rate
 Challenger Job Cuts
 Chicago Fed National Activity
-Chicago PMI
 Cleveland CPI
 Construction Spending
 Consumer Credit
@@ -38,7 +31,6 @@ Core Retail Sales
 Crude Oil Imports
 Crude Oil Inventories
 Cushing Crude Oil Inventories
-Dallas Fed Mfg Business Index
 Dallas Fed Services Revenues
 Distillate Fuel Production
 Durables Excluding Defense
@@ -48,6 +40,7 @@ EIA Weekly Distillates Stocks
 EIA Weekly Refinery Utilization Rates
 Existing Home Sales
 Export Price Index
+Exports
 FOMC Member Bowman Speaks
 FOMC Press Conference
 FOMC Statement
@@ -70,6 +63,7 @@ ISM Non-Manufacturing New Orders
 ISM Non-Manufacturing PMI
 ISM Non-Manufacturing Prices
 Import Price Index
+Imports
 Industrial Production
 Initial Jobless Claims
 Interest Rate Projection - 1st Yr
@@ -90,9 +84,9 @@ Mortgage Refinance Index
 NAHB Housing Market Index
 NFIB Small Business Optimism
 NY Empire State Manufacturing Index
+NY Fed 1-Year Consumer Inflation Expectations
 Natural Gas Storage
 Nonfarm Productivity
-OPEC Meeting
 Overall Net Capital Flow
 PPI
 PPI ex. Food/Energy/Transport
@@ -110,6 +104,9 @@ Retail Control
 Retail Inventories Ex Auto
 Retail Sales
 Retail Sales Ex Gas/Autos
+Richmond Manufacturing Index
+Richmond Manufacturing Shipments
+Richmond Services Index
 S&P Global Composite PMI
 S&P Global Manufacturing PMI
 S&P Global Services PMI
@@ -121,6 +118,6 @@ Total Vehicle Sales
 Trade Balance
 US Foreign Buying, T-bonds
 Unit Labor Costs
-United States - Christmas - Early close at 13:00
+WASDE Report
 Wholesale Inventories
 Wholesale Trade Sales

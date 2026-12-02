@@ -1,14 +1,14 @@
 {
  "ticker": "COST",
  "name": "코스트코",
- "updatedAt": "2026-12-01T03:58:57Z",
+ "updatedAt": "2026-12-02T11:53:33Z",
  "nextEarnings": {
   "kst": "12/11(금) 아침 6시 이후",
   "us": "12/10 장 마감 후",
   "estimate": "4.89"
  },
  "verdict": "긍정 단서 우세",
- "summary": "자동으로 모은 숫자 단서 8개 중 긍정 4개, 부정 1개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
+ "summary": "자동으로 모은 숫자 단서 8개 중 긍정 4개, 부정 0개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
  "signals": [
   {
    "category": "애널리스트 전망 변화",
@@ -52,27 +52,27 @@
   },
   {
    "category": "최근 뉴스",
-   "direction": "부정",
-   "date": "12/1",
-   "finding": "Michael Burry는 방금 시장의 '장군'이 몰락하고 코스트코도 그 중 하나라고 경고했습니다. 1,000주를 보유한 68세 미망인이 금요일에 30,000달러를 얻었고 코스트코는 2007년 시장 정점 이후 49% 하락했습니다.",
-   "source": "24/7 Wall St. · 자동 번역",
-   "url": "https://247wallst.com/investing/2026/11/30/michael-burry-just-warned-that-the-markets-generals-fall-last-and-counts-costco-among-them-a-68-year-old-widow-with-1000-shares-gets-30000-on-friday-and-costco-fell-49-after-the-2007-market/"
+   "direction": "중립",
+   "date": "12/2",
+   "finding": "코스트코 주식은 12월 10일 실적을 앞두고 하락",
+   "source": "GuruFocus.com · 자동 번역",
+   "url": "https://finance.yahoo.com/markets/stocks/articles/costco-stocks-move-lower-ahead-185437048.html"
   },
   {
    "category": "최근 뉴스",
    "direction": "중립",
-   "date": "12/1",
-   "finding": "코스트코의 가격은 주당 1,000달러가 넘습니다. 멤버십 비용을 지불하는 데 필요한 비용은 다음과 같습니다.",
-   "source": "Motley Fool · 자동 번역",
-   "url": "https://www.fool.com/investing/2026/11/30/costco-costs-more-than-usd1-000-a-share-here-s-how-many-it-takes-to-pay-for-your-membership/"
+   "date": "12/2",
+   "finding": "Michael Burry는 Apple, Coca-Cola, JPMorgan 및 Costco에 베팅합니다.",
+   "source": "Proactive · 자동 번역",
+   "url": "https://www.proactiveinvestors.com/companies/news/1102758/michael-burry-bets-against-apple-coca-cola-jpmorgan-and-costco-1102758.html"
   },
   {
    "category": "최근 뉴스",
    "direction": "중립",
-   "date": "12/1",
-   "finding": "코스트코가 또 특별 배당금을 지급했습니다. 20년 전 1,000달러 투자의 가치는 다음과 같습니다.",
-   "source": "24/7 Wall St. · 자동 번역",
-   "url": "https://247wallst.com/investing/2026/11/30/costco-just-paid-another-special-dividend-heres-what-a-1000-investment-20-years-ago-would-be-worth/"
+   "date": "12/2",
+   "finding": "Michael Burry는 시장 위험이 증가함에 따라 Apple, Costco 및 JPMorgan을 단락시킵니다.",
+   "source": "GuruFocus.com · 자동 번역",
+   "url": "https://finance.yahoo.com/markets/stocks/articles/michael-burry-shorts-apple-costco-160139256.html"
   }
  ],
  "caveats": "숫자와 기사 제목을 규칙에 따라 자동으로 모은 자료입니다. 주가는 실적 자체보다 '기대 대비'에 반응하고, 기사 번역은 어색할 수 있습니다. 투자 권유가 아닙니다."

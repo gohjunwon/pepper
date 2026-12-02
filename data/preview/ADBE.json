@@ -1,20 +1,20 @@
 {
  "ticker": "ADBE",
  "name": "Adobe",
- "updatedAt": "2026-12-01T03:58:57Z",
+ "updatedAt": "2026-12-02T11:53:33Z",
  "nextEarnings": {
   "kst": "12/10(목) 아침 6시 이후",
   "us": "12/9 장 마감 후",
   "estimate": "5.11"
  },
- "verdict": "엇갈림",
- "summary": "자동으로 모은 숫자 단서 6개 중 긍정 2개, 부정 3개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
+ "verdict": "긍정 단서 우세",
+ "summary": "자동으로 모은 숫자 단서 8개 중 긍정 5개, 부정 2개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
  "signals": [
   {
    "category": "애널리스트 전망 변화",
    "direction": "중립",
    "date": "최근 90일",
-   "finding": "이번 분기 주당순이익(EPS) 예상치가 90일 전 6.32달러에서 지금 6.33달러로 +0.2% 바뀌었습니다.",
+   "finding": "이번 분기 주당순이익(EPS) 예상치가 90일 전 6.33달러에서 지금 6.33달러로 -0.1% 바뀌었습니다.",
    "source": "Yahoo Finance 애널리스트 전망",
    "url": "https://finance.yahoo.com/quote/ADBE/analysis"
   },
@@ -52,11 +52,27 @@
   },
   {
    "category": "최근 뉴스",
-   "direction": "부정",
+   "direction": "긍정",
+   "date": "12/2",
+   "finding": "가격 예측: 150% AI 성장 이정표 이후 내 Adobe 가격 목표",
+   "source": "24/7 Wall St. · 자동 번역",
+   "url": "https://247wallst.com/investing/2026/12/01/price-prediction-my-adobe-price-target-after-its-150-ai-growth-milestone/"
+  },
+  {
+   "category": "최근 뉴스",
+   "direction": "긍정",
+   "date": "12/2",
+   "finding": "강력한 사이버 먼데이 지출로 사이버 위크 매출이 기대 이상으로 증가, Adobe 데이터 쇼",
+   "source": "MT Newswires · 자동 번역",
+   "url": "https://finance.yahoo.com/media-advertising/articles/strong-cyber-monday-spending-drives-171628804.html"
+  },
+  {
+   "category": "최근 뉴스",
+   "direction": "긍정",
    "date": "12/1",
-   "finding": "시장 이익에도 불구하고 Adobe Systems(ADBE) 주가 하락: 주목해야 할 중요한 사실",
-   "source": "Zacks · 자동 번역",
-   "url": "https://finance.yahoo.com/markets/stocks/articles/adobe-systems-adbe-stock-drops-214502551.html"
+   "finding": "사이버먼데이, 역대 최대 온라인 쇼핑일 기록 경신",
+   "source": "Yahoo Finance · 자동 번역",
+   "url": "https://finance.yahoo.com/markets/article/cyber-monday-breaks-record-for-biggest-online-shopping-day-ever-adobe-says-155448703.html"
   }
  ],
  "caveats": "숫자와 기사 제목을 규칙에 따라 자동으로 모은 자료입니다. 주가는 실적 자체보다 '기대 대비'에 반응하고, 기사 번역은 어색할 수 있습니다. 투자 권유가 아닙니다."

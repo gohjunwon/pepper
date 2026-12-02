@@ -1,20 +1,20 @@
 {
  "ticker": "SNPS",
  "name": "Synopsys",
- "updatedAt": "2026-12-01T03:58:57Z",
+ "updatedAt": "2026-12-02T11:53:33Z",
  "nextEarnings": {
   "kst": "12/9(수) 아침 6시 이후",
   "us": "12/8 장 마감 후",
   "estimate": "3.09"
  },
  "verdict": "긍정 단서 우세",
- "summary": "자동으로 모은 숫자 단서 5개 중 긍정 4개, 부정 0개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
+ "summary": "자동으로 모은 숫자 단서 4개 중 긍정 3개, 부정 0개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
  "signals": [
   {
    "category": "애널리스트 전망 변화",
-   "direction": "긍정",
+   "direction": "중립",
    "date": "최근 90일",
-   "finding": "이번 분기 주당순이익(EPS) 예상치가 90일 전 3.99달러에서 지금 4.13달러로 +3.4% 바뀌었습니다.",
+   "finding": "이번 분기 주당순이익(EPS) 예상치가 90일 전 4.13달러에서 지금 4.13달러로 +0.1% 바뀌었습니다.",
    "source": "Yahoo Finance 애널리스트 전망",
    "url": "https://finance.yahoo.com/quote/SNPS/analysis"
   },
@@ -41,14 +41,6 @@
    "finding": "최근 4분기 중 4번 예상보다 좋은 EPS를 냈습니다(평균 차이 +5.6%).",
    "source": "Yahoo Finance 실적 기록",
    "url": "https://finance.yahoo.com/quote/SNPS/analysis"
-  },
-  {
-   "category": "최근 뉴스",
-   "direction": "중립",
-   "date": "11/27",
-   "finding": "JPMorgan U.S. Tech Leaders ETF(JTEK)가 매입한 것: 11월 25일 Synopsys가 주도함",
-   "source": "GuruFocus.com · 자동 번역",
-   "url": "https://finance.yahoo.com/markets/stocks/articles/jpmorgan-u-tech-leaders-etf-110516067.html"
   }
  ],
  "caveats": "숫자와 기사 제목을 규칙에 따라 자동으로 모은 자료입니다. 주가는 실적 자체보다 '기대 대비'에 반응하고, 기사 번역은 어색할 수 있습니다. 투자 권유가 아닙니다."
