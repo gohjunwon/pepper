@@ -1,11 +1,11 @@
 {
- "updatedAt": "2026-12-03T15:58:39Z",
+ "updatedAt": "2026-12-03T16:02:28Z",
  "today": [
   {
    "ticker": "NTSK",
    "name": "Netskope",
    "level": "고위험",
-   "catalyst": "오늘 장 (+29.5% (장중))",
+   "catalyst": "오늘 장 (+29.4% (장중))",
    "thesis": "Netskope 주가는 실적 개선과 강력한 지침으로 상승. Investing.com -- Netskope Inc(NASDAQ:NTSK)는 수요일 2027 회계연도 3분기 실적을 발표했습니다. 조정된 수익과 수익 모두 애널리스트 추정치를 상회하며 시간 외 거래에서 주가가 10% 상승했습니다. (기사 12/3 07:12 한국 시각)",
    "risk": "실적 발표 직후 급등은 며칠 안에 되돌려지는 경우가 많습니다.",
    "source": "Investing.com · 자동 번역",
@@ -15,41 +15,41 @@
    "ticker": "SAIC",
    "name": "Science Applications Internatio",
    "level": "고위험",
-   "catalyst": "오늘 장 (+15.9% (장중))",
+   "catalyst": "오늘 장 (+16.9% (장중))",
    "thesis": "SAIC(SAIC)가 3분기 수익 및 매출 추정치를 상회했습니다. SAIC(SAIC)는 2026년 10월 종료된 분기에 각각 +31.76% 및 +7.27%의 수익 및 수익 서프라이즈를 제공했습니다. (기사 12/3 21:05 한국 시각)",
    "risk": "실적 발표 직후 급등은 며칠 안에 되돌려지는 경우가 많습니다.",
    "source": "Zacks · 자동 번역",
    "url": "https://finance.yahoo.com/markets/stocks/articles/saic-saic-beats-q3-earnings-120503228.html"
   },
   {
-   "ticker": "NET",
-   "name": "Cloudflare",
+   "ticker": "RGTI",
+   "name": "Rigetti Computing",
    "level": "고위험",
-   "catalyst": "오늘 장 (+15.6% (장중))",
-   "thesis": "Cloudflare(NET)는 증가하는 사이버 보안 및 AI 수요로부터 혜택을 받고 있습니다. 투자 관리 회사인 Artisan Partners는 \"Artisan Mid Cap Fund\"에 대한 2026년 3분기 투자자 편지를 발표했습니다. (기사 12/4 00:48 한국 시각)",
-   "risk": "증권사 의견 하나로 오른 주가는 쉽게 되돌아올 수 있습니다.",
-   "source": "Insider Monkey · 자동 번역",
-   "url": "https://finance.yahoo.com/technology/ai/articles/cloudflare-net-benefiting-rising-cybersecurity-154845592.html"
+   "catalyst": "오늘 장 (+15.7% (장중))",
+   "thesis": "Rigetti Computing(RGTI), 양자 오류 수정에 1,500만 달러 투자. Rigetti Computing(NasdaqCM:RGTI)은 양자 오류 수정 기술을 발전시키기 위해 Riverlane에 1,500만 달러를 투자하고 있습니다. (기사 12/3 03:14 한국 시각)",
+   "risk": "단발성 소식이면 상승이 오래가지 않을 수 있습니다.",
+   "source": "Simply Wall St. · 자동 번역",
+   "url": "https://finance.yahoo.com/technology/ai/articles/rigetti-computing-rgti-invests-15-181432335.html"
+  },
+  {
+   "ticker": "QBTS",
+   "name": "D-Wave Quantum",
+   "level": "고위험",
+   "catalyst": "오늘 장 (+15.3% (장중))",
+   "thesis": "D Wave Quantum(QBTS), 새로운 파트너십을 통해 생물학적 발견에 돌입. D-Wave Quantum(NasdaqGS: QBTS)은 양자 컴퓨팅을 생물학적 발견에 적용하기 위해 생명과학 기업 Sarborg와 새로운 파트너십을 체결했습니다. (기사 12/3 02:12 한국 시각)",
+   "risk": "단발성 소식이면 상승이 오래가지 않을 수 있습니다.",
+   "source": "Simply Wall St. · 자동 번역",
+   "url": "https://finance.yahoo.com/technology/ai/articles/d-wave-quantum-qbts-enters-171215767.html"
   },
   {
    "ticker": "BIIB",
    "name": "Biogen",
    "level": "고위험",
-   "catalyst": "오늘 장 (+15.1% (장중))",
+   "catalyst": "오늘 장 (+15.0% (장중))",
    "thesis": "바이오젠, 실험적 루푸스 치료에 대한 혼합 3상 결과 후 역손실 공유. 바이오젠(NASDAQ:BIIB) 주가는 생명공학 회사가 연구용 루푸스 치료제인 리티프(litif)에 대한 혼합된 3상 임상 시험 결과를 보고한 후 목요일에 초기 5% 하락에서 회복되어 2% 상승 거래되었습니다. (기사 12/4 00:03 한국 시각)",
    "risk": "임상 결과는 해석이 갈리기 쉽고, 다음 단계 실패 가능성이 남아 있습니다.",
    "source": "InvestorsHub · 자동 번역",
    "url": "https://investorshub.advfn.com/market-news/article/41219/biogen-shares-reverse-losses-after-mixed-phase-3-results-for-experimental-lupus-treatment"
-  },
-  {
-   "ticker": "ZS",
-   "name": "지스케일러",
-   "level": "보통",
-   "catalyst": "오늘 장 (+14.6% (장중))",
-   "thesis": "Mizuho가 목표를 $200로 줄임에 따라 CrowdStrike 주식은 1.98% 하락했습니다. Zscaler 거래는 계속해서 주가에 부담을 주고 있으며, 강력한 분기와 확장된 AWS 파트너십을 무색하게 만들고 있습니다. (기사 12/3 20:39 한국 시각)",
-   "risk": "실적 발표 직후 급등은 며칠 안에 되돌려지는 경우가 많습니다.",
-   "source": "GuruFocus.com · 자동 번역",
-   "url": "https://finance.yahoo.com/markets/stocks/articles/crowdstrike-stocks-slip-1-98-113903889.html"
   }
  ],
  "upcoming": [
