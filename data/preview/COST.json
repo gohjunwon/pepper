@@ -1,7 +1,7 @@
 {
  "ticker": "COST",
  "name": "코스트코",
- "updatedAt": "2026-12-02T11:53:33Z",
+ "updatedAt": "2026-12-03T15:58:39Z",
  "nextEarnings": {
   "kst": "12/11(금) 아침 6시 이후",
   "us": "12/10 장 마감 후",
@@ -14,7 +14,7 @@
    "category": "애널리스트 전망 변화",
    "direction": "긍정",
    "date": "최근 90일",
-   "finding": "이번 분기 주당순이익(EPS) 예상치가 90일 전 4.87달러에서 지금 4.92달러로 +1.1% 바뀌었습니다.",
+   "finding": "이번 분기 주당순이익(EPS) 예상치가 90일 전 4.85달러에서 지금 4.93달러로 +1.5% 바뀌었습니다.",
    "source": "Yahoo Finance 애널리스트 전망",
    "url": "https://finance.yahoo.com/quote/COST/analysis"
   },
@@ -30,7 +30,7 @@
    "category": "매출 전망",
    "direction": "긍정",
    "date": "이번 분기",
-   "finding": "이번 분기 매출 예상 평균은 745억 달러로, 작년 같은 분기보다 +10.7%입니다.",
+   "finding": "이번 분기 매출 예상 평균은 747억 달러로, 작년 같은 분기보다 +10.9%입니다.",
    "source": "Yahoo Finance 애널리스트 전망",
    "url": "https://finance.yahoo.com/quote/COST/analysis"
   },
@@ -53,26 +53,26 @@
   {
    "category": "최근 뉴스",
    "direction": "중립",
-   "date": "12/2",
-   "finding": "코스트코 주식은 12월 10일 실적을 앞두고 하락",
-   "source": "GuruFocus.com · 자동 번역",
-   "url": "https://finance.yahoo.com/markets/stocks/articles/costco-stocks-move-lower-ahead-185437048.html"
+   "date": "12/4",
+   "finding": "코스트코는 AI로 인한 전력망 재앙에 대한 미국인들의 두려움을 이용하고 있습니다.",
+   "source": "Yahoo Finance · 자동 번역",
+   "url": "https://finance.yahoo.com/markets/stocks/article/costco-is-cashing-in-on-americans-fear-of-an-ai-fueled-power-grid-catastrophe-154853822.html"
   },
   {
    "category": "최근 뉴스",
    "direction": "중립",
-   "date": "12/2",
-   "finding": "Michael Burry는 Apple, Coca-Cola, JPMorgan 및 Costco에 베팅합니다.",
-   "source": "Proactive · 자동 번역",
-   "url": "https://www.proactiveinvestors.com/companies/news/1102758/michael-burry-bets-against-apple-coca-cola-jpmorgan-and-costco-1102758.html"
+   "date": "12/3",
+   "finding": "코스트코 11월 순매출은 11.9% 증가한 264억 5천만 달러",
+   "source": "Retail Insight Network · 자동 번역",
+   "url": "https://www.retail-insight-network.com/news/costco-november-net-sales-rise-11-9/"
   },
   {
    "category": "최근 뉴스",
    "direction": "중립",
-   "date": "12/2",
-   "finding": "Michael Burry는 시장 위험이 증가함에 따라 Apple, Costco 및 JPMorgan을 단락시킵니다.",
-   "source": "GuruFocus.com · 자동 번역",
-   "url": "https://finance.yahoo.com/markets/stocks/articles/michael-burry-shorts-apple-costco-160139256.html"
+   "date": "12/3",
+   "finding": "코스트코(COST) 수익 증가 예상: 다음 주 출시에 앞서 알아야 할 사항",
+   "source": "Zacks · 자동 번역",
+   "url": "https://finance.yahoo.com/markets/stocks/articles/costco-cost-earnings-expected-grow-140003437.html"
   }
  ],
  "caveats": "숫자와 기사 제목을 규칙에 따라 자동으로 모은 자료입니다. 주가는 실적 자체보다 '기대 대비'에 반응하고, 기사 번역은 어색할 수 있습니다. 투자 권유가 아닙니다."

@@ -1,42 +1,10 @@
 {
- "updatedAt": "2026-12-02T11:53:33Z",
+ "updatedAt": "2026-12-03T15:58:39Z",
  "items": [
-  {
-   "ticker": "CRM",
-   "name": "세일즈포스",
-   "updatedAt": "2026-12-02T11:53:33Z",
-   "source": "upcoming",
-   "verdict": "긍정 단서 우세",
-   "date": "2026-12-02"
-  },
-  {
-   "ticker": "BMO",
-   "name": "Bank Of Montreal",
-   "updatedAt": "2026-12-02T11:53:33Z",
-   "source": "upcoming",
-   "verdict": "긍정 단서 우세",
-   "date": "2026-12-02"
-  },
-  {
-   "ticker": "BNS",
-   "name": "Bank of Nova",
-   "updatedAt": "2026-12-02T11:53:33Z",
-   "source": "upcoming",
-   "verdict": "긍정 단서 우세",
-   "date": "2026-12-02"
-  },
-  {
-   "ticker": "SNOW",
-   "name": "스노우플레이크",
-   "updatedAt": "2026-12-02T11:53:33Z",
-   "source": "upcoming",
-   "verdict": "긍정 단서 우세",
-   "date": "2026-12-02"
-  },
   {
    "ticker": "RY",
    "name": "Royal Bank Of",
-   "updatedAt": "2026-12-02T11:53:33Z",
+   "updatedAt": "2026-12-03T15:58:39Z",
    "source": "upcoming",
    "verdict": "긍정 단서 우세",
    "date": "2026-12-03"
@@ -44,7 +12,7 @@
   {
    "ticker": "TD",
    "name": "Toronto Dominion Bank",
-   "updatedAt": "2026-12-02T11:53:33Z",
+   "updatedAt": "2026-12-03T15:58:39Z",
    "source": "upcoming",
    "verdict": "긍정 단서 우세",
    "date": "2026-12-03"
@@ -52,15 +20,23 @@
   {
    "ticker": "CM",
    "name": "Canadian Imperial Bank",
-   "updatedAt": "2026-12-02T11:53:33Z",
+   "updatedAt": "2026-12-03T15:58:39Z",
    "source": "upcoming",
    "verdict": "긍정 단서 우세",
    "date": "2026-12-03"
   },
   {
+   "ticker": "BHP",
+   "name": "BHP",
+   "updatedAt": "2026-12-03T15:58:39Z",
+   "source": "upcoming",
+   "verdict": "엇갈림",
+   "date": "2026-12-08"
+  },
+  {
    "ticker": "SNPS",
    "name": "Synopsys",
-   "updatedAt": "2026-12-02T11:53:33Z",
+   "updatedAt": "2026-12-03T15:58:39Z",
    "source": "upcoming",
    "verdict": "긍정 단서 우세",
    "date": "2026-12-08"
@@ -68,7 +44,7 @@
   {
    "ticker": "AZO",
    "name": "AutoZone",
-   "updatedAt": "2026-12-02T11:53:33Z",
+   "updatedAt": "2026-12-03T15:58:39Z",
    "source": "upcoming",
    "verdict": "엇갈림",
    "date": "2026-12-08"
@@ -76,23 +52,23 @@
   {
    "ticker": "AVGO",
    "name": "Broadcom",
-   "updatedAt": "2026-12-02T11:53:33Z",
-   "source": "upcoming",
-   "verdict": "엇갈림",
-   "date": "2026-12-09"
-  },
-  {
-   "ticker": "ADBE",
-   "name": "Adobe",
-   "updatedAt": "2026-12-02T11:53:33Z",
+   "updatedAt": "2026-12-03T15:58:39Z",
    "source": "upcoming",
    "verdict": "긍정 단서 우세",
    "date": "2026-12-09"
   },
   {
+   "ticker": "ADBE",
+   "name": "Adobe",
+   "updatedAt": "2026-12-03T15:58:39Z",
+   "source": "upcoming",
+   "verdict": "엇갈림",
+   "date": "2026-12-09"
+  },
+  {
    "ticker": "COST",
    "name": "코스트코",
-   "updatedAt": "2026-12-02T11:53:33Z",
+   "updatedAt": "2026-12-03T15:58:39Z",
    "source": "upcoming",
    "verdict": "긍정 단서 우세",
    "date": "2026-12-10"

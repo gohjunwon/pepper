@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-02T11:53:33Z",
+ "updatedAt": "2026-12-03T15:58:39Z",
  "items": [
   {
    "date": "",
@@ -7,19 +7,9 @@
    "title": "오늘 시장 흐름",
    "time": "",
    "us": "",
-   "detail": "월스트리트의 모든 주요 은행이 제공하는 2027년 주식 시장 예측은 다음과 같습니다.",
-   "source": "Business Insider · 자동 번역",
-   "url": "https://news.google.com/rss/articles/CBMikAFBVV95cUxNMjVsbVhreVNIRDByWWsySWNaRlQtUGZsT3doMTM1MU9mUXBCOUZibnB4N3M0cGJJVURQYlA0ZkJad3V5SGJ1eHRiY2hQSlctNXF2U1NXOEFzNWxyQkstRUIxR19NWTB1Y0ZVYmZiNzBzV1N2LU1XMEJucERaWmdTZGhHMmwxUU92dlA2MFZSNDQ?oc=5"
-  },
-  {
-   "date": "",
-   "kind": "RISK",
-   "title": "오늘 시장 흐름",
-   "time": "",
-   "us": "",
-   "detail": "월스트리트는 11월 11일로 12월을 시작했습니다: 오늘의 차트",
+   "detail": "월스트리트의 공포지수가 급락하고 있어 앞으로 주식시장이 안정될 것이라는 신호입니다.",
    "source": "Yahoo Finance · 자동 번역",
-   "url": "https://news.google.com/rss/articles/CBMixgFBVV95cUxPRUxFVUoyQmlSSnJtb1JSY2E0WmozTFdVdzR1RmJBUXBBZmRINW13dklyWENkMmNveVBuN3RpbzZiR29UYlFHM3lfOE5abzk4eEhtQU80WlNLbl83QzhmSWFDRWtSbHpsZ1lpdGt6aUVSRDl0RVhabDdYTHNqc1R6SkFpNk5jWUpwR3lQT05iYVUwbmZCaEt2VWc3T0U3QklMSmlKOU9NVTd2STJydzZZZnJqNHRfRU9ZQkhjZWxIdFhCcy0xV3c?oc=5"
+   "url": "https://news.google.com/rss/articles/CBMizAFBVV95cUxNRHBDTk8zWS1ZZVUydUxBRUR3MVNDSTY0ZWkteGRXbGE3TWpnQjhiX0NzdVAyVDZxTWo2enhLTmNhNjF4aEpKR29WOWFGbWhhcTI0bmUyUlRKdmktelY0c1FzWEFadHVYYUpiY195V1NYeGs2a2cwN3pqdnRXSEpLS3oyWTBUR1hEMjZ4eGxfUlI0X1hncTRTZl9kRDk0a3E0dkFxcGIwYTAyVUVGOWtpWE1Najk4Z09PLUNHTHJhQ2o2YVlVQ0NJSzdGazM?oc=5"
   },
   {
    "date": "",
@@ -27,29 +17,19 @@
    "title": "오늘 시장 흐름",
    "time": "",
    "us": "",
-   "detail": "오늘, 12월 1일 주식 시장: 잔혹한 11월 이후 주식이 반등했습니다. 월스트리트가 12월 랠리를 준비하고 있나요?",
-   "source": "The Motley Fool · 자동 번역",
-   "url": "https://news.google.com/rss/articles/CBMigwJBVV95cUxNcEZ1WHVDcWdFUkNxU1hhZC1veENFMkduRDN2WkpwTGNELTVkOVpkek1NMjJhVHBQZ2s5UkNTMXVRek9jeVlHc1JPaHV6OWxCN3hXcEhJYll5b190WDNfXzhRbU1iQnZmUnRoZWZGRnNSVzl1bXNiRmU3SVFqNTFzLXE5eUU5NDZDUFdZNk5ydGk0Nmd3U2M0U3hrM0FRMURWR1BxSTIzckM0NFk5Z01ZMUQ1YXZ2TTdNanZUYmp6MVYzbGJCdTNrelRCTS1KdE5oeDh2SG1Na3FHdTRDQmdCTnZwRGFTNVpQZmg0aW53SWppNmQ5U0JfOEZuQjdFYlF1eExj?oc=5"
+   "detail": "월스트리트는 23시간 거래를 준비하고 있다. 무엇이 잘못될 수 있나요?",
+   "source": "Northeastern Global News · 자동 번역",
+   "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxORk1VZWxXbXdQeFBpY0xRbldMMU9HTW9ZdTJzbk0xX0xvYUp4a1lPNHU2RDZBTmlEdjB0eWZoSnVDcE1MRndGRUlUd0trWnpzaE40QkxxcVgtMFNraUJuQmxaaXJlYnRBcENhcjNBaGFWbHY4UTYwOEQwblBCRmE1ZHlaZ3J4dw?oc=5"
   },
   {
-   "date": "2026-12-03",
-   "kind": "ECO",
-   "title": "ISM 제조업 지수",
-   "time": "한국 12/3 새벽 0:00",
-   "us": "12/2 오전 10:00(동부)",
-   "detail": "예상치 -, 이전 52.4.",
-   "source": "Nasdaq 경제 일정",
-   "url": "https://www.nasdaq.com/market-activity/economic-calendar"
-  },
-  {
-   "date": "2026-12-03",
-   "kind": "ECO",
-   "title": "구인 건수(JOLTS)",
-   "time": "한국 12/3 새벽 0:00",
-   "us": "12/2 오전 10:00(동부)",
-   "detail": "예상치 7.440M, 이전 7.525M.",
-   "source": "Nasdaq 경제 일정",
-   "url": "https://www.nasdaq.com/market-activity/economic-calendar"
+   "date": "",
+   "kind": "RISK",
+   "title": "오늘 시장 흐름",
+   "time": "",
+   "us": "",
+   "detail": "오늘의 주식 시장: 오전 거래에서 다우, S&P 500, 나스닥에 주목",
+   "source": "24/7 Wall St. · 자동 번역",
+   "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxOR1F6aENWdmhMdDBPbUZRMlBXbWtWbXp3YVBtRkJCYV9mT1VvT3FPbjZvTUhYY0lidzdHYXYxWm1UQVAwaUJzbWJfVno4UnFrbnZTLWpQaUVnd21VTFA2X1BIak94WmNJcEQ0c1NqbGFxU3dQNlNSOWtHNEJKMW5WTVVuZVp2RkJwT0U5Nm5zNlppZG90enR3aXczMnQxX2psSG1udDVBTDFYSmR1NFg4WHpB?oc=5"
   },
   {
    "date": "2026-12-03",
@@ -57,7 +37,7 @@
    "title": "고용보고서(비농업 일자리)",
    "time": "한국 12/3 밤 10:15",
    "us": "12/3 오전 08:15(동부)",
-   "detail": "미국 고용 상황을 보여 주는 가장 중요한 지표입니다. 예상치 80K, 이전 86K.",
+   "detail": "미국 고용 상황을 보여 주는 가장 중요한 지표입니다. 예상치 80K, 이전 67K.",
    "source": "Nasdaq 경제 일정",
    "url": "https://www.nasdaq.com/market-activity/economic-calendar"
   },
@@ -67,7 +47,7 @@
    "title": "신규 실업수당 청구",
    "time": "한국 12/4 밤 10:30",
    "us": "12/4 오전 08:30(동부)",
-   "detail": "예상치 188K, 이전 189K.",
+   "detail": "예상치 192K, 이전 191K.",
    "source": "Nasdaq 경제 일정",
    "url": "https://www.nasdaq.com/market-activity/economic-calendar"
   },
@@ -78,16 +58,6 @@
    "time": "한국 12/5 새벽 0:00",
    "us": "12/4 오전 10:00(동부)",
    "detail": "예상치 -, 이전 53.8.",
-   "source": "Nasdaq 경제 일정",
-   "url": "https://www.nasdaq.com/market-activity/economic-calendar"
-  },
-  {
-   "date": "2026-12-09",
-   "kind": "ECO",
-   "title": "ADP 민간 고용",
-   "time": "한국 12/9 밤 10:15",
-   "us": "12/9 오전 08:15(동부)",
-   "detail": "예상치 -, 이전 21.00K.",
    "source": "Nasdaq 경제 일정",
    "url": "https://www.nasdaq.com/market-activity/economic-calendar"
   },
@@ -168,6 +138,36 @@
    "time": "한국 12/24 새벽 0:00",
    "us": "12/23 오전 10:00(동부)",
    "detail": "예상치 -, 이전 103.3.",
+   "source": "Nasdaq 경제 일정",
+   "url": "https://www.nasdaq.com/market-activity/economic-calendar"
+  },
+  {
+   "date": "2026-12-24",
+   "kind": "ECO",
+   "title": "내구재 주문",
+   "time": "한국 12/24 밤 10:30",
+   "us": "12/24 오전 08:30(동부)",
+   "detail": "예상치 -, 이전 0.5%.",
+   "source": "Nasdaq 경제 일정",
+   "url": "https://www.nasdaq.com/market-activity/economic-calendar"
+  },
+  {
+   "date": "2026-12-24",
+   "kind": "ECO",
+   "title": "근원 PCE 물가",
+   "time": "한국 12/24 밤 10:30",
+   "us": "12/24 오전 08:30(동부)",
+   "detail": "연준이 가장 중요하게 보는 물가 지표입니다. 예상치 -, 이전 0.3%.",
+   "source": "Nasdaq 경제 일정",
+   "url": "https://www.nasdaq.com/market-activity/economic-calendar"
+  },
+  {
+   "date": "2026-12-24",
+   "kind": "ECO",
+   "title": "국내총생산(GDP)",
+   "time": "한국 12/24 밤 10:30",
+   "us": "12/24 오전 08:30(동부)",
+   "detail": "예상치 -, 이전 4.3%.",
    "source": "Nasdaq 경제 일정",
    "url": "https://www.nasdaq.com/market-activity/economic-calendar"
   },

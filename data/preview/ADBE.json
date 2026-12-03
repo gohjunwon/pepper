@@ -1,14 +1,14 @@
 {
  "ticker": "ADBE",
  "name": "Adobe",
- "updatedAt": "2026-12-02T11:53:33Z",
+ "updatedAt": "2026-12-03T15:58:39Z",
  "nextEarnings": {
   "kst": "12/10(목) 아침 6시 이후",
   "us": "12/9 장 마감 후",
   "estimate": "5.11"
  },
- "verdict": "긍정 단서 우세",
- "summary": "자동으로 모은 숫자 단서 8개 중 긍정 5개, 부정 2개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
+ "verdict": "엇갈림",
+ "summary": "자동으로 모은 숫자 단서 6개 중 긍정 2개, 부정 2개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
  "signals": [
   {
    "category": "애널리스트 전망 변화",
@@ -52,27 +52,11 @@
   },
   {
    "category": "최근 뉴스",
-   "direction": "긍정",
+   "direction": "중립",
    "date": "12/2",
-   "finding": "가격 예측: 150% AI 성장 이정표 이후 내 Adobe 가격 목표",
-   "source": "24/7 Wall St. · 자동 번역",
-   "url": "https://247wallst.com/investing/2026/12/01/price-prediction-my-adobe-price-target-after-its-150-ai-growth-milestone/"
-  },
-  {
-   "category": "최근 뉴스",
-   "direction": "긍정",
-   "date": "12/2",
-   "finding": "강력한 사이버 먼데이 지출로 사이버 위크 매출이 기대 이상으로 증가, Adobe 데이터 쇼",
-   "source": "MT Newswires · 자동 번역",
-   "url": "https://finance.yahoo.com/media-advertising/articles/strong-cyber-monday-spending-drives-171628804.html"
-  },
-  {
-   "category": "최근 뉴스",
-   "direction": "긍정",
-   "date": "12/1",
-   "finding": "사이버먼데이, 역대 최대 온라인 쇼핑일 기록 경신",
-   "source": "Yahoo Finance · 자동 번역",
-   "url": "https://finance.yahoo.com/markets/article/cyber-monday-breaks-record-for-biggest-online-shopping-day-ever-adobe-says-155448703.html"
+   "finding": "Adobe 보유자는 보고일에 대부분 손실을 입었습니다.",
+   "source": "Trefis · 자동 번역",
+   "url": "https://www.trefis.com/stock/adbe/articles/630383/adobe-holders-have-mostly-lost-on-report-days/2026-12-02"
   }
  ],
  "caveats": "숫자와 기사 제목을 규칙에 따라 자동으로 모은 자료입니다. 주가는 실적 자체보다 '기대 대비'에 반응하고, 기사 번역은 어색할 수 있습니다. 투자 권유가 아닙니다."

@@ -1,314 +1,6 @@
 {
- "updatedAt": "2026-12-02T11:53:33Z",
+ "updatedAt": "2026-12-03T15:58:39Z",
  "rows": [
-  {
-   "symbol": "CRM",
-   "name": "Salesforce, Inc.",
-   "reportDate": "2026-12-02",
-   "estimate": "2.41",
-   "timeOfTheDay": "post-market"
-  },
-  {
-   "symbol": "BMO",
-   "name": "Bank Of Montreal",
-   "reportDate": "2026-12-02",
-   "estimate": "2.66",
-   "timeOfTheDay": "pre-market"
-  },
-  {
-   "symbol": "BNS",
-   "name": "Bank of Nova Scotia (The)",
-   "reportDate": "2026-12-02",
-   "estimate": "1.54",
-   "timeOfTheDay": "pre-market"
-  },
-  {
-   "symbol": "SNOW",
-   "name": "Snowflake Inc.",
-   "reportDate": "2026-12-02",
-   "estimate": "0.32",
-   "timeOfTheDay": "post-market"
-  },
-  {
-   "symbol": "FIVE",
-   "name": "Five Below, Inc.",
-   "reportDate": "2026-12-02",
-   "estimate": "1.18",
-   "timeOfTheDay": "post-market"
-  },
-  {
-   "symbol": "NTSK",
-   "name": "Netskope, Inc.",
-   "reportDate": "2026-12-02",
-   "estimate": "0.21",
-   "timeOfTheDay": "post-market"
-  },
-  {
-   "symbol": "DCI",
-   "name": "Donaldson Company, Inc.",
-   "reportDate": "2026-12-02",
-   "estimate": "0.97",
-   "timeOfTheDay": "pre-market"
-  },
-  {
-   "symbol": "DSGX",
-   "name": "The Descartes Systems Group Inc.",
-   "reportDate": "2026-12-02",
-   "estimate": "0.61",
-   "timeOfTheDay": "post-market"
-  },
-  {
-   "symbol": "M",
-   "name": "Macy's Inc",
-   "reportDate": "2026-12-02",
-   "estimate": "0.16",
-   "timeOfTheDay": "pre-market"
-  },
-  {
-   "symbol": "VFS",
-   "name": "VinFast Auto Ltd.",
-   "reportDate": "2026-12-02",
-   "estimate": "",
-   "timeOfTheDay": "pre-market"
-  },
-  {
-   "symbol": "SIG",
-   "name": "Signet Jewelers Limited",
-   "reportDate": "2026-12-02",
-   "estimate": "0.84",
-   "timeOfTheDay": "pre-market"
-  },
-  {
-   "symbol": "AEO",
-   "name": "American Eagle Outfitters, Inc.",
-   "reportDate": "2026-12-02",
-   "estimate": "0.49",
-   "timeOfTheDay": "post-market"
-  },
-  {
-   "symbol": "KEN",
-   "name": "Kenon Holdings Ltd.",
-   "reportDate": "2026-12-02",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
-  {
-   "symbol": "BLBD",
-   "name": "Blue Bird Corporation",
-   "reportDate": "2026-12-02",
-   "estimate": "1.33",
-   "timeOfTheDay": "post-market"
-  },
-  {
-   "symbol": "CBRL",
-   "name": "Cracker Barrel Old Country Store, Inc.",
-   "reportDate": "2026-12-02",
-   "estimate": "0",
-   "timeOfTheDay": "pre-market"
-  },
-  {
-   "symbol": "AI",
-   "name": "C3.ai, Inc.",
-   "reportDate": "2026-12-02",
-   "estimate": "0.58",
-   "timeOfTheDay": "post-market"
-  },
-  {
-   "symbol": "CXM",
-   "name": "Sprinklr, Inc.",
-   "reportDate": "2026-12-02",
-   "estimate": "0.05",
-   "timeOfTheDay": "pre-market"
-  },
-  {
-   "symbol": "NWCL",
-   "name": "newcleo plc",
-   "reportDate": "2026-12-02",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
-  {
-   "symbol": "PHR",
-   "name": "Phreesia, Inc.",
-   "reportDate": "2026-12-02",
-   "estimate": "0.13",
-   "timeOfTheDay": "post-market"
-  },
-  {
-   "symbol": "YB",
-   "name": "Yuanbao Inc.",
-   "reportDate": "2026-12-02",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
-  {
-   "symbol": "MEI",
-   "name": "Methode Electronics, Inc.",
-   "reportDate": "2026-12-02",
-   "estimate": "0.32",
-   "timeOfTheDay": ""
-  },
-  {
-   "symbol": "WDH",
-   "name": "Waterdrop Inc.",
-   "reportDate": "2026-12-02",
-   "estimate": "",
-   "timeOfTheDay": "pre-market"
-  },
-  {
-   "symbol": "UCFI",
-   "name": "CN Healthy Food Tech Group Corp.",
-   "reportDate": "2026-12-02",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
-  {
-   "symbol": "AOUT",
-   "name": "American Outdoor Brands, Inc.",
-   "reportDate": "2026-12-02",
-   "estimate": "0.33",
-   "timeOfTheDay": "post-market"
-  },
-  {
-   "symbol": "EH",
-   "name": "EHang Holdings Limited",
-   "reportDate": "2026-12-02",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
-  {
-   "symbol": "SY",
-   "name": "So-Young International Inc.",
-   "reportDate": "2026-12-02",
-   "estimate": "",
-   "timeOfTheDay": "pre-market"
-  },
-  {
-   "symbol": "LEE",
-   "name": "Lee Enterprises, Incorporated",
-   "reportDate": "2026-12-02",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
-  {
-   "symbol": "TLYS",
-   "name": "Tilly's, Inc.",
-   "reportDate": "2026-12-02",
-   "estimate": "0.09",
-   "timeOfTheDay": "post-market"
-  },
-  {
-   "symbol": "CAAS",
-   "name": "China Automotive Systems, Inc.",
-   "reportDate": "2026-12-02",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
-  {
-   "symbol": "HNNA",
-   "name": "Hennessy Advisors, Inc.",
-   "reportDate": "2026-12-02",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
-  {
-   "symbol": "LITB",
-   "name": "LightInTheBox Holding Co., Ltd.",
-   "reportDate": "2026-12-02",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
-  {
-   "symbol": "SJ",
-   "name": "Scienjoy Holding Corporation",
-   "reportDate": "2026-12-02",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
-  {
-   "symbol": "AACG",
-   "name": "ATA Creativity Global",
-   "reportDate": "2026-12-02",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
-  {
-   "symbol": "BRLS",
-   "name": "Borealis Foods Inc.",
-   "reportDate": "2026-12-02",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
-  {
-   "symbol": "OPHI",
-   "name": "OptiPhi Computing Ltd.",
-   "reportDate": "2026-12-02",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
-  {
-   "symbol": "PTIV",
-   "name": "Pineapple Financial Inc.",
-   "reportDate": "2026-12-02",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
-  {
-   "symbol": "CETY",
-   "name": "Clean Energy Technologies, Inc.",
-   "reportDate": "2026-12-02",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
-  {
-   "symbol": "REBN",
-   "name": "Reborn Coffee, Inc.",
-   "reportDate": "2026-12-02",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
-  {
-   "symbol": "ALAR",
-   "name": "Alarum Technologies Ltd.",
-   "reportDate": "2026-12-02",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
-  {
-   "symbol": "EOCN",
-   "name": "Eocene Ltd.",
-   "reportDate": "2026-12-02",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
-  {
-   "symbol": "EDVA",
-   "name": "Endovia Health Sciences, Inc.",
-   "reportDate": "2026-12-02",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
-  {
-   "symbol": "BRTX",
-   "name": "BioRestorative Therapies, Inc.",
-   "reportDate": "2026-12-02",
-   "estimate": "2.60",
-   "timeOfTheDay": ""
-  },
-  {
-   "symbol": "SRTM",
-   "name": "Stratum Holdings Corp.",
-   "reportDate": "2026-12-02",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
-  {
-   "symbol": "AEXA",
-   "name": "American Exceptionalism Acquisition Corp. A",
-   "reportDate": "2026-12-02",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
   {
    "symbol": "RY",
    "name": "Royal Bank Of Canada",
@@ -341,21 +33,21 @@
    "symbol": "KR",
    "name": "Kroger Company (The)",
    "reportDate": "2026-12-03",
-   "estimate": "1.17",
+   "estimate": "1.16",
    "timeOfTheDay": "pre-market"
   },
   {
    "symbol": "DG",
    "name": "Dollar General Corporation",
    "reportDate": "2026-12-03",
-   "estimate": "1.40",
+   "estimate": "1.41",
    "timeOfTheDay": "pre-market"
   },
   {
    "symbol": "ULTA",
    "name": "Ulta Beauty, Inc.",
    "reportDate": "2026-12-03",
-   "estimate": "5.65",
+   "estimate": "5.71",
    "timeOfTheDay": "post-market"
   },
   {
@@ -371,13 +63,6 @@
    "reportDate": "2026-12-03",
    "estimate": "0.53",
    "timeOfTheDay": "post-market"
-  },
-  {
-   "symbol": "BF.A",
-   "name": "Brown Forman Corporation",
-   "reportDate": "2026-12-03",
-   "estimate": "",
-   "timeOfTheDay": "pre-market"
   },
   {
    "symbol": "BF.B",
@@ -429,13 +114,6 @@
    "timeOfTheDay": "post-market"
   },
   {
-   "symbol": "PATH",
-   "name": "UiPath, Inc.",
-   "reportDate": "2026-12-03",
-   "estimate": "0.10",
-   "timeOfTheDay": "post-market"
-  },
-  {
    "symbol": "SAIC",
    "name": "Science Applications International Corporation",
    "reportDate": "2026-12-03",
@@ -443,18 +121,11 @@
    "timeOfTheDay": "pre-market"
   },
   {
-   "symbol": "PVH",
-   "name": "PVH Corp.",
+   "symbol": "PATH",
+   "name": "UiPath, Inc.",
    "reportDate": "2026-12-03",
-   "estimate": "2.60",
-   "timeOfTheDay": "pre-market"
-  },
-  {
-   "symbol": "DOO",
-   "name": "BRP Inc.",
-   "reportDate": "2026-12-03",
-   "estimate": "0.56",
-   "timeOfTheDay": "pre-market"
+   "estimate": "0.10",
+   "timeOfTheDay": "post-market"
   },
   {
    "symbol": "AGX",
@@ -464,18 +135,18 @@
    "timeOfTheDay": "post-market"
   },
   {
-   "symbol": "WLY",
-   "name": "John Wiley & Sons, Inc.",
+   "symbol": "DOO",
+   "name": "BRP Inc.",
    "reportDate": "2026-12-03",
-   "estimate": "1.24",
-   "timeOfTheDay": ""
+   "estimate": "0.56",
+   "timeOfTheDay": "pre-market"
   },
   {
-   "symbol": "WLYB",
-   "name": "John Wiley & Sons, Inc.",
+   "symbol": "PVH",
+   "name": "PVH Corp.",
    "reportDate": "2026-12-03",
-   "estimate": "",
-   "timeOfTheDay": ""
+   "estimate": "2.60",
+   "timeOfTheDay": "pre-market"
   },
   {
    "symbol": "IDT",
@@ -497,13 +168,6 @@
    "reportDate": "2026-12-03",
    "estimate": "0.26",
    "timeOfTheDay": ""
-  },
-  {
-   "symbol": "REX",
-   "name": "REX American Resources Corporation",
-   "reportDate": "2026-12-03",
-   "estimate": "",
-   "timeOfTheDay": "pre-market"
   },
   {
    "symbol": "PD",
@@ -534,6 +198,13 @@
    "timeOfTheDay": "pre-market"
   },
   {
+   "symbol": "CSIQ",
+   "name": "Canadian Solar Inc.",
+   "reportDate": "2026-12-03",
+   "estimate": "1.05",
+   "timeOfTheDay": "pre-market"
+  },
+  {
    "symbol": "CAL",
    "name": "Caleres, Inc.",
    "reportDate": "2026-12-03",
@@ -545,13 +216,6 @@
    "name": "Build-A-Bear Workshop, Inc.",
    "reportDate": "2026-12-03",
    "estimate": "0.42",
-   "timeOfTheDay": "pre-market"
-  },
-  {
-   "symbol": "CSIQ",
-   "name": "Canadian Solar Inc.",
-   "reportDate": "2026-12-03",
-   "estimate": "1.05",
    "timeOfTheDay": "pre-market"
   },
   {
@@ -597,13 +261,6 @@
    "timeOfTheDay": ""
   },
   {
-   "symbol": "BNR",
-   "name": "Burning Rock Biotech Limited",
-   "reportDate": "2026-12-03",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
-  {
    "symbol": "ICG",
    "name": "Intchains Group Limited",
    "reportDate": "2026-12-03",
@@ -618,13 +275,6 @@
    "timeOfTheDay": ""
   },
   {
-   "symbol": "DSC",
-   "name": "DSC Holdings Ltd.",
-   "reportDate": "2026-12-03",
-   "estimate": "0.11",
-   "timeOfTheDay": "pre-market"
-  },
-  {
    "symbol": "LX",
    "name": "LexinFintech Holdings Ltd.",
    "reportDate": "2026-12-03",
@@ -636,7 +286,7 @@
    "name": "TechPrecision Corporation",
    "reportDate": "2026-12-03",
    "estimate": "",
-   "timeOfTheDay": ""
+   "timeOfTheDay": "post-market"
   },
   {
    "symbol": "BZAI",
@@ -644,13 +294,6 @@
    "reportDate": "2026-12-03",
    "estimate": "0.17",
    "timeOfTheDay": ""
-  },
-  {
-   "symbol": "DXLG",
-   "name": "Destination XL Group, Inc.",
-   "reportDate": "2026-12-03",
-   "estimate": "",
-   "timeOfTheDay": "pre-market"
   },
   {
    "symbol": "MNY",
@@ -695,23 +338,9 @@
    "timeOfTheDay": ""
   },
   {
-   "symbol": "CRMT",
-   "name": "America's Car-Mart, Inc.",
-   "reportDate": "2026-12-03",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
-  {
    "symbol": "ITP",
    "name": "IT Tech Packaging, Inc.",
    "reportDate": "2026-12-03",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
-  {
-   "symbol": "KT",
-   "name": "KT Corporation",
-   "reportDate": "2026-12-04",
    "estimate": "",
    "timeOfTheDay": ""
   },
@@ -744,6 +373,13 @@
    "timeOfTheDay": ""
   },
   {
+   "symbol": "CMCM",
+   "name": "Cheetah Mobile Inc.",
+   "reportDate": "2026-12-04",
+   "estimate": "",
+   "timeOfTheDay": "pre-market"
+  },
+  {
    "symbol": "JFIN",
    "name": "Jiayin Group Inc.",
    "reportDate": "2026-12-04",
@@ -763,13 +399,6 @@
    "reportDate": "2026-12-04",
    "estimate": "",
    "timeOfTheDay": ""
-  },
-  {
-   "symbol": "CMCM",
-   "name": "Cheetah Mobile Inc.",
-   "reportDate": "2026-12-04",
-   "estimate": "",
-   "timeOfTheDay": "pre-market"
   },
   {
    "symbol": "TOUR",
@@ -803,7 +432,7 @@
    "symbol": "ENLV",
    "name": "Enlivex Ltd.",
    "reportDate": "2026-12-04",
-   "estimate": "4.48",
+   "estimate": "",
    "timeOfTheDay": ""
   },
   {
@@ -849,17 +478,17 @@
    "timeOfTheDay": ""
   },
   {
-   "symbol": "LOT",
-   "name": "Lotus Technology Inc.",
-   "reportDate": "2026-12-07",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
-  {
    "symbol": "GDEV",
    "name": "GDEV Inc.",
    "reportDate": "2026-12-07",
    "estimate": "1.33",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "LOT",
+   "name": "Lotus Technology Inc.",
+   "reportDate": "2026-12-07",
+   "estimate": "",
    "timeOfTheDay": ""
   },
   {
@@ -884,6 +513,13 @@
    "timeOfTheDay": ""
   },
   {
+   "symbol": "BHP",
+   "name": "BHP Group Limited",
+   "reportDate": "2026-12-08",
+   "estimate": "",
+   "timeOfTheDay": ""
+  },
+  {
    "symbol": "SNPS",
    "name": "Synopsys, Inc.",
    "reportDate": "2026-12-08",
@@ -894,7 +530,7 @@
    "symbol": "AZO",
    "name": "AutoZone, Inc.",
    "reportDate": "2026-12-08",
-   "estimate": "36.04",
+   "estimate": "36.06",
    "timeOfTheDay": "pre-market"
   },
   {
@@ -908,7 +544,7 @@
    "symbol": "CASY",
    "name": "Caseys General Stores, Inc.",
    "reportDate": "2026-12-08",
-   "estimate": "5.92",
+   "estimate": "5.78",
    "timeOfTheDay": "post-market"
   },
   {
@@ -971,7 +607,7 @@
    "symbol": "ASO",
    "name": "Academy Sports and Outdoors, Inc.",
    "reportDate": "2026-12-08",
-   "estimate": "1.21",
+   "estimate": "1.22",
    "timeOfTheDay": "pre-market"
   },
   {
@@ -979,7 +615,7 @@
    "name": "Korn Ferry ",
    "reportDate": "2026-12-08",
    "estimate": "1.36",
-   "timeOfTheDay": ""
+   "timeOfTheDay": "pre-market"
   },
   {
    "symbol": "THO",
@@ -1001,6 +637,27 @@
    "reportDate": "2026-12-08",
    "estimate": "0.67",
    "timeOfTheDay": "pre-market"
+  },
+  {
+   "symbol": "WLY",
+   "name": "John Wiley & Sons, Inc.",
+   "reportDate": "2026-12-08",
+   "estimate": "1.24",
+   "timeOfTheDay": "pre-market"
+  },
+  {
+   "symbol": "WLYB",
+   "name": "John Wiley & Sons, Inc.",
+   "reportDate": "2026-12-08",
+   "estimate": "",
+   "timeOfTheDay": "pre-market"
+  },
+  {
+   "symbol": "DRVN",
+   "name": "Driven Brands Holdings Inc.",
+   "reportDate": "2026-12-08",
+   "estimate": "0.27",
+   "timeOfTheDay": ""
   },
   {
    "symbol": "GIII",
@@ -1034,15 +691,8 @@
    "symbol": "BNED",
    "name": "Barnes & Noble Education, Inc",
    "reportDate": "2026-12-08",
-   "estimate": "0.67",
+   "estimate": "0.82",
    "timeOfTheDay": "post-market"
-  },
-  {
-   "symbol": "DBI",
-   "name": "Designer Brands Inc.",
-   "reportDate": "2026-12-08",
-   "estimate": "0.30",
-   "timeOfTheDay": "pre-market"
   },
   {
    "symbol": "ARQQ",
@@ -1052,6 +702,13 @@
    "timeOfTheDay": ""
   },
   {
+   "symbol": "GLOO",
+   "name": "Gloo Holdings, Inc.",
+   "reportDate": "2026-12-08",
+   "estimate": "0.12",
+   "timeOfTheDay": "post-market"
+  },
+  {
    "symbol": "GENC",
    "name": "Gencor Industries Inc.",
    "reportDate": "2026-12-08",
@@ -1059,18 +716,11 @@
    "timeOfTheDay": ""
   },
   {
-   "symbol": "PLAY",
-   "name": "Dave & Buster's Entertainment, Inc.",
+   "symbol": "DBI",
+   "name": "Designer Brands Inc.",
    "reportDate": "2026-12-08",
-   "estimate": "1.46",
-   "timeOfTheDay": ""
-  },
-  {
-   "symbol": "GLOO",
-   "name": "Gloo Holdings, Inc.",
-   "reportDate": "2026-12-08",
-   "estimate": "0.12",
-   "timeOfTheDay": "post-market"
+   "estimate": "0.27",
+   "timeOfTheDay": "pre-market"
   },
   {
    "symbol": "ESOA",
@@ -1087,11 +737,60 @@
    "timeOfTheDay": ""
   },
   {
+   "symbol": "ZENA",
+   "name": "ZenaTech, Inc.",
+   "reportDate": "2026-12-08",
+   "estimate": "0.18",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "AVXL",
+   "name": "Anavex Life Sciences Corp.",
+   "reportDate": "2026-12-08",
+   "estimate": "0.11",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "DAVA",
+   "name": "Endava plc",
+   "reportDate": "2026-12-08",
+   "estimate": "0.03",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "AFJK",
+   "name": "Aimei Health Technology Co., Ltd",
+   "reportDate": "2026-12-08",
+   "estimate": "",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "EVTL",
+   "name": "Vertical Aerospace Ltd.",
+   "reportDate": "2026-12-08",
+   "estimate": "0.29",
+   "timeOfTheDay": ""
+  },
+  {
    "symbol": "ANTA",
    "name": "Antalpha Platform Holding Company",
    "reportDate": "2026-12-08",
    "estimate": "0.09",
    "timeOfTheDay": "pre-market"
+  },
+  {
+   "symbol": "VERU",
+   "name": "Veru Inc.",
+   "reportDate": "2026-12-08",
+   "estimate": "0.34",
+   "timeOfTheDay": "pre-market"
+  },
+  {
+   "symbol": "YRD",
+   "name": "Yiren Digital Ltd.",
+   "reportDate": "2026-12-08",
+   "estimate": "",
+   "timeOfTheDay": ""
   },
   {
    "symbol": "YQ",
@@ -1139,7 +838,7 @@
    "symbol": "CHWY",
    "name": "Chewy, Inc.",
    "reportDate": "2026-12-09",
-   "estimate": "0.20",
+   "estimate": "0.19",
    "timeOfTheDay": "pre-market"
   },
   {
@@ -1185,6 +884,13 @@
    "timeOfTheDay": "post-market"
   },
   {
+   "symbol": "NWCL",
+   "name": "newcleo plc",
+   "reportDate": "2026-12-09",
+   "estimate": "",
+   "timeOfTheDay": ""
+  },
+  {
    "symbol": "CGNT",
    "name": "Cognyte Software Ltd.",
    "reportDate": "2026-12-09",
@@ -1206,6 +912,13 @@
    "timeOfTheDay": "pre-market"
   },
   {
+   "symbol": "UCFI",
+   "name": "CN Healthy Food Tech Group Corp.",
+   "reportDate": "2026-12-09",
+   "estimate": "",
+   "timeOfTheDay": ""
+  },
+  {
    "symbol": "JACK",
    "name": "Jack In The Box Inc.",
    "reportDate": "2026-12-09",
@@ -1224,7 +937,7 @@
    "name": "Amtech Systems, Inc.",
    "reportDate": "2026-12-09",
    "estimate": "0.12",
-   "timeOfTheDay": ""
+   "timeOfTheDay": "post-market"
   },
   {
    "symbol": "ELVA",
@@ -1234,10 +947,24 @@
    "timeOfTheDay": ""
   },
   {
+   "symbol": "EH",
+   "name": "EHang Holdings Limited",
+   "reportDate": "2026-12-09",
+   "estimate": "",
+   "timeOfTheDay": ""
+  },
+  {
    "symbol": "USAU",
    "name": "U.S. Gold Corp.",
    "reportDate": "2026-12-09",
    "estimate": "0.42",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "CAAS",
+   "name": "China Automotive Systems, Inc.",
+   "reportDate": "2026-12-09",
+   "estimate": "",
    "timeOfTheDay": ""
   },
   {
@@ -1262,6 +989,20 @@
    "timeOfTheDay": "post-market"
   },
   {
+   "symbol": "LITB",
+   "name": "LightInTheBox Holding Co., Ltd.",
+   "reportDate": "2026-12-09",
+   "estimate": "",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "SJ",
+   "name": "Scienjoy Holding Corporation",
+   "reportDate": "2026-12-09",
+   "estimate": "",
+   "timeOfTheDay": ""
+  },
+  {
    "symbol": "CULP",
    "name": "Culp, Inc.",
    "reportDate": "2026-12-09",
@@ -1276,10 +1017,80 @@
    "timeOfTheDay": "post-market"
   },
   {
+   "symbol": "AACG",
+   "name": "ATA Creativity Global",
+   "reportDate": "2026-12-09",
+   "estimate": "",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "BRLS",
+   "name": "Borealis Foods Inc.",
+   "reportDate": "2026-12-09",
+   "estimate": "",
+   "timeOfTheDay": ""
+  },
+  {
    "symbol": "SKIL",
    "name": "Skillsoft Corp.",
    "reportDate": "2026-12-09",
    "estimate": "1.11",
+   "timeOfTheDay": "post-market"
+  },
+  {
+   "symbol": "OPHI",
+   "name": "OptiPhi Computing Ltd.",
+   "reportDate": "2026-12-09",
+   "estimate": "",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "CETY",
+   "name": "Clean Energy Technologies, Inc.",
+   "reportDate": "2026-12-09",
+   "estimate": "",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "REBN",
+   "name": "Reborn Coffee, Inc.",
+   "reportDate": "2026-12-09",
+   "estimate": "",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "ALAR",
+   "name": "Alarum Technologies Ltd.",
+   "reportDate": "2026-12-09",
+   "estimate": "",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "EOCN",
+   "name": "Eocene Ltd.",
+   "reportDate": "2026-12-09",
+   "estimate": "",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "EDVA",
+   "name": "Endovia Health Sciences, Inc.",
+   "reportDate": "2026-12-09",
+   "estimate": "",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "BRTX",
+   "name": "BioRestorative Therapies, Inc.",
+   "reportDate": "2026-12-09",
+   "estimate": "2.60",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "AEXA",
+   "name": "American Exceptionalism Acquisition Corp. A",
+   "reportDate": "2026-12-09",
+   "estimate": "",
    "timeOfTheDay": ""
   },
   {
@@ -1339,17 +1150,17 @@
    "timeOfTheDay": ""
   },
   {
-   "symbol": "NX",
-   "name": "Quanex Building Products Corporation",
-   "reportDate": "2026-12-10",
-   "estimate": "0.71",
-   "timeOfTheDay": ""
-  },
-  {
    "symbol": "UROY",
    "name": "Uranium Royalty Corp.",
    "reportDate": "2026-12-10",
    "estimate": "0.01",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "NX",
+   "name": "Quanex Building Products Corporation",
+   "reportDate": "2026-12-10",
+   "estimate": "0.71",
    "timeOfTheDay": ""
   },
   {
@@ -1381,13 +1192,6 @@
    "timeOfTheDay": ""
   },
   {
-   "symbol": "LOVE",
-   "name": "The Lovesac Company",
-   "reportDate": "2026-12-10",
-   "estimate": "0.69",
-   "timeOfTheDay": "pre-market"
-  },
-  {
    "symbol": "IMPP",
    "name": "Imperial Petroleum Inc.",
    "reportDate": "2026-12-10",
@@ -1395,10 +1199,24 @@
    "timeOfTheDay": ""
   },
   {
+   "symbol": "LOVE",
+   "name": "The Lovesac Company",
+   "reportDate": "2026-12-10",
+   "estimate": "0.69",
+   "timeOfTheDay": "pre-market"
+  },
+  {
    "symbol": "VRA",
    "name": "Vera Bradley, Inc.",
    "reportDate": "2026-12-10",
    "estimate": "0.20",
+   "timeOfTheDay": "pre-market"
+  },
+  {
+   "symbol": "DLTH",
+   "name": "Duluth Holdings Inc.",
+   "reportDate": "2026-12-10",
+   "estimate": "0.32",
    "timeOfTheDay": "pre-market"
   },
   {
@@ -1413,13 +1231,6 @@
    "name": "Hooker Furnishings Corporation",
    "reportDate": "2026-12-10",
    "estimate": "0.15",
-   "timeOfTheDay": "pre-market"
-  },
-  {
-   "symbol": "DLTH",
-   "name": "Duluth Holdings Inc.",
-   "reportDate": "2026-12-10",
-   "estimate": "0.32",
    "timeOfTheDay": "pre-market"
   },
   {
@@ -1451,17 +1262,17 @@
    "timeOfTheDay": ""
   },
   {
-   "symbol": "BCTX",
-   "name": "BriaCell Therapeutics Corp.",
-   "reportDate": "2026-12-10",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
-  {
    "symbol": "CMTL",
    "name": "Comtech Telecommunications Corp.",
    "reportDate": "2026-12-10",
    "estimate": "0.27",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "BCTX",
+   "name": "BriaCell Therapeutics Corp.",
+   "reportDate": "2026-12-10",
+   "estimate": "",
    "timeOfTheDay": ""
   },
   {
@@ -1540,6 +1351,13 @@
    "reportDate": "2026-12-14",
    "estimate": "",
    "timeOfTheDay": ""
+  },
+  {
+   "symbol": "PLAY",
+   "name": "Dave & Buster's Entertainment, Inc.",
+   "reportDate": "2026-12-14",
+   "estimate": "1.46",
+   "timeOfTheDay": "post-market"
   },
   {
    "symbol": "VIRC",
@@ -1661,13 +1479,6 @@
    "timeOfTheDay": ""
   },
   {
-   "symbol": "VERU",
-   "name": "Veru Inc.",
-   "reportDate": "2026-12-16",
-   "estimate": "0.34",
-   "timeOfTheDay": ""
-  },
-  {
    "symbol": "YI",
    "name": "111, Inc.",
    "reportDate": "2026-12-16",
@@ -1692,7 +1503,7 @@
    "symbol": "ACN",
    "name": "Accenture plc",
    "reportDate": "2026-12-17",
-   "estimate": "3.91",
+   "estimate": "3.90",
    "timeOfTheDay": "pre-market"
   },
   {
@@ -1748,7 +1559,7 @@
    "symbol": "KMX",
    "name": "CarMax Inc",
    "reportDate": "2026-12-17",
-   "estimate": "0.43",
+   "estimate": "0.41",
    "timeOfTheDay": "pre-market"
   },
   {
@@ -1773,18 +1584,18 @@
    "timeOfTheDay": ""
   },
   {
-   "symbol": "SCHL",
-   "name": "Scholastic Corporation",
-   "reportDate": "2026-12-17",
-   "estimate": "3.52",
-   "timeOfTheDay": ""
-  },
-  {
    "symbol": "FCEL",
    "name": "FuelCell Energy, Inc.",
    "reportDate": "2026-12-17",
    "estimate": "0.31",
    "timeOfTheDay": "pre-market"
+  },
+  {
+   "symbol": "SCHL",
+   "name": "Scholastic Corporation",
+   "reportDate": "2026-12-17",
+   "estimate": "3.52",
+   "timeOfTheDay": ""
   },
   {
    "symbol": "IA",
@@ -1941,10 +1752,10 @@
    "timeOfTheDay": ""
   },
   {
-   "symbol": "NCPL",
-   "name": "Netcapital Inc.",
+   "symbol": "HSCS",
+   "name": "HeartSciences Inc.",
    "reportDate": "2026-12-21",
-   "estimate": "",
+   "estimate": "0.74",
    "timeOfTheDay": ""
   },
   {
@@ -1955,10 +1766,10 @@
    "timeOfTheDay": ""
   },
   {
-   "symbol": "HSCS",
-   "name": "HeartSciences Inc.",
+   "symbol": "NCPL",
+   "name": "Netcapital Inc.",
    "reportDate": "2026-12-21",
-   "estimate": "0.74",
+   "estimate": "",
    "timeOfTheDay": ""
   },
   {

@@ -1,20 +1,20 @@
 {
  "ticker": "TD",
  "name": "Toronto Dominion Bank",
- "updatedAt": "2026-12-02T11:53:33Z",
+ "updatedAt": "2026-12-03T15:58:39Z",
  "nextEarnings": {
   "kst": "12/3(목) 밤",
   "us": "12/3 장 시작 전",
   "estimate": "1.76"
  },
  "verdict": "긍정 단서 우세",
- "summary": "자동으로 모은 숫자 단서 4개 중 긍정 3개, 부정 1개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
+ "summary": "자동으로 모은 숫자 단서 6개 중 긍정 2개, 부정 0개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
  "signals": [
   {
    "category": "애널리스트 전망 변화",
-   "direction": "부정",
+   "direction": "중립",
    "date": "최근 90일",
-   "finding": "이번 분기 주당순이익(EPS) 예상치가 90일 전 2.54달러에서 지금 2.49달러로 -1.6% 바뀌었습니다.",
+   "finding": "이번 분기 주당순이익(EPS) 예상치가 90일 전 2.73달러에서 지금 2.72달러로 -0.2% 바뀌었습니다.",
    "source": "Yahoo Finance 애널리스트 전망",
    "url": "https://finance.yahoo.com/quote/TD/analysis"
   },
@@ -22,15 +22,7 @@
    "category": "전망 수정 건수",
    "direction": "긍정",
    "date": "최근 30일",
-   "finding": "최근 30일 동안 EPS 예상치를 올린 애널리스트 9명, 내린 애널리스트 2명입니다.",
-   "source": "Yahoo Finance 애널리스트 전망",
-   "url": "https://finance.yahoo.com/quote/TD/analysis"
-  },
-  {
-   "category": "매출 전망",
-   "direction": "긍정",
-   "date": "이번 분기",
-   "finding": "이번 분기 매출 예상 평균은 153억 달러로, 작년 같은 분기보다 +6.2%입니다.",
+   "finding": "최근 30일 동안 EPS 예상치를 올린 애널리스트 5명, 내린 애널리스트 2명입니다.",
    "source": "Yahoo Finance 애널리스트 전망",
    "url": "https://finance.yahoo.com/quote/TD/analysis"
   },
@@ -38,9 +30,33 @@
    "category": "과거 실적 기록",
    "direction": "긍정",
    "date": "최근 4분기",
-   "finding": "최근 4분기 중 4번 예상보다 좋은 EPS를 냈습니다(평균 차이 +8.4%).",
+   "finding": "최근 4분기 중 3번 예상보다 좋은 EPS를 냈습니다(평균 차이 +5.8%).",
    "source": "Yahoo Finance 실적 기록",
    "url": "https://finance.yahoo.com/quote/TD/analysis"
+  },
+  {
+   "category": "최근 뉴스",
+   "direction": "중립",
+   "date": "12/3",
+   "finding": "분기별 수익 상승으로 TD 은행 배당금 인상",
+   "source": "The Wall Street Journal · 자동 번역",
+   "url": "https://www.wsj.com/finance/banking/td-bank-dividend-lifted-as-quarterly-earnings-climb-c392663b?siteid=yhoof2&yptr=yahoo"
+  },
+  {
+   "category": "최근 뉴스",
+   "direction": "중립",
+   "date": "12/3",
+   "finding": "TD는 예상보다 부진한 부와 보험 실적을 기록했지만 재무 목표는 늘렸습니다.",
+   "source": "Financial Post · 자동 번역",
+   "url": "https://financialpost.com/finance/banking/td-posts-weaker-wealth-insurance-results/"
+  },
+  {
+   "category": "최근 뉴스",
+   "direction": "중립",
+   "date": "12/3",
+   "finding": "Toronto Dominion Bank (TSX:TD) 주식은 할인된 가격으로 거래될 것으로 보입니다.",
+   "source": "Simply Wall St. · 자동 번역",
+   "url": "https://finance.yahoo.com/markets/stocks/articles/toronto-dominion-bank-tsx-td-121332283.html"
   }
  ],
  "caveats": "숫자와 기사 제목을 규칙에 따라 자동으로 모은 자료입니다. 주가는 실적 자체보다 '기대 대비'에 반응하고, 기사 번역은 어색할 수 있습니다. 투자 권유가 아닙니다."

@@ -1,64 +1,6 @@
 {
- "updatedAt": "2026-12-02T11:53:33Z",
+ "updatedAt": "2026-12-03T15:58:39Z",
  "items": [
-  {
-   "date": "2026-12-02",
-   "event": "TPG 모기지(MITT)와의 합병을 표결하는 특별 주주총회",
-   "kind": "AGM",
-   "name": "체리힐 모기지",
-   "source": "SEC 공시",
-   "ticker": "CHMI",
-   "time": "밤 11:00",
-   "url": "https://www.sec.gov/Archives/edgar/data/0001514281/000162828026065451/mitt-424b3prospectus102026.htm",
-   "us": "12/2 오전 9:00"
-  },
-  {
-   "date": "2026-12-02",
-   "kind": "ER",
-   "name": "주요 실적",
-   "event": "주요 실적: Bank Of Montreal(BMO), Bank of Nova(BNS)",
-   "time": "12/2 밤(미국 장 시작 전 발표)",
-   "us": "12/2 장 시작 전",
-   "note": "시가총액 200억 달러 이상",
-   "source": "Nasdaq 실적 달력",
-   "url": "https://www.nasdaq.com/market-activity/earnings",
-   "auto": "er"
-  },
-  {
-   "date": "2026-12-03",
-   "event": "연례 투자자의 날(피츠버그, 웹캐스트)",
-   "kind": "EV",
-   "name": "보이저 테크놀로지스",
-   "source": "Barchart",
-   "ticker": "VOYG",
-   "time": "12/3 밤 무렵부터(시각 미공개)",
-   "url": "https://www.webull.com/news/15742775298515968",
-   "us": "12/3"
-  },
-  {
-   "date": "2026-12-03",
-   "kind": "ER",
-   "name": "주요 실적",
-   "event": "주요 실적: 세일즈포스(CRM), 스노우플레이크(SNOW)",
-   "time": "12/3 아침 6시 이후(미국 장 마감 후 발표)",
-   "us": "12/2 장 마감 후",
-   "note": "시가총액 200억 달러 이상",
-   "source": "Nasdaq 실적 달력",
-   "url": "https://www.nasdaq.com/market-activity/earnings",
-   "auto": "er"
-  },
-  {
-   "date": "2026-12-03",
-   "kind": "ER",
-   "name": "주요 실적",
-   "event": "주요 실적: Royal Bank Of(RY), Toronto Dominion Bank(TD), Canadian Imperial Bank(CM), 크로거(KR), 달러제너럴(DG)",
-   "time": "12/3 밤(미국 장 시작 전 발표)",
-   "us": "12/3 장 시작 전",
-   "note": "시가총액 200억 달러 이상",
-   "source": "Nasdaq 실적 달력",
-   "url": "https://www.nasdaq.com/market-activity/earnings",
-   "auto": "er"
-  },
   {
    "date": "2026-12-04",
    "kind": "ER",
@@ -93,6 +35,18 @@
    "time": "12/7 밤 ~ 12/8 사이",
    "url": "https://www.hematology.org/Annual-Meeting",
    "us": "12/7"
+  },
+  {
+   "date": "2026-12-08",
+   "kind": "ER",
+   "name": "주요 실적",
+   "event": "주요 실적: BHP(BHP)",
+   "time": "12/8 발표 시각 미정",
+   "us": "12/8 ",
+   "note": "시가총액 200억 달러 이상",
+   "source": "Nasdaq 실적 달력",
+   "url": "https://www.nasdaq.com/market-activity/earnings",
+   "auto": "er"
   },
   {
    "date": "2026-12-08",
