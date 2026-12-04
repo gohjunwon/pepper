@@ -1,6 +1,17 @@
 {
- "updatedAt": "2026-12-04T21:32:23Z",
- "today": [],
+ "updatedAt": "2026-12-04T22:45:27Z",
+ "today": [
+  {
+   "ticker": "NVO",
+   "name": "Novo Nordisk",
+   "level": "고위험",
+   "catalyst": "오늘 장 (+0.1% (시간외))",
+   "thesis": "Novo Nordisk(NYSE: NVO), 2027년 1월 메디케어 보장으로 최고 용량 오젬픽 알약에 대한 FDA 장애물 통과. (기사 12/4 23:46 한국 시각)",
+   "risk": "승인 소식은 이미 주가에 반영됐을 수 있고, 출시·판매 속도가 기대보다 느릴 수 있습니다.",
+   "source": "Foreign Policy Journal · 자동 번역",
+   "url": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxQSmo3ZzlSU3ZlRG96cUtlU0tzZDFKWG81XzIxbWhFNmFRa3NkYWY1VTRHZTlvQ3BKMU9iWkpsZVBVYlhhNTF0dzNJOGM0Y21FMkVYdGNPa2d0cmJpdG5tTWg4OUhObnY3cWN5dlZDRUpkVThFVWo3NDk5ZmJHX1hBS2V3dHhjSmhuR0Q4d3RUeXZhMGpKcUprZXQ1M0EzUmo3ZnhScjhqc25KNFlJZTF6aXA5bWY1Q0ZDMXhJRk9JZ1dLMFVBUWlTa0JJajF4ZmxDNWhVN3A4Z1hHWm9TOUJLOEs0eDNwX0NzSXFMcnFhb0Jha3hF?oc=5"
+  }
+ ],
  "upcoming": [
   {
    "ticker": "SNPS",
