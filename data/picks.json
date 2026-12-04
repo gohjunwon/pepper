@@ -1,57 +1,6 @@
 {
- "updatedAt": "2026-12-04T15:24:11Z",
- "today": [
-  {
-   "ticker": "DOCU",
-   "name": "DocuSign",
-   "level": "고위험",
-   "catalyst": "오늘 장 (+16.6% (장중))",
-   "thesis": "DOCU 주식이 밤새 상승: CEO는 '엔터프라이즈 AI 에이전트'를 위한 계약 인프라로 DocuSign을 선전합니다. DocuSign의 3분기 수익과 수익은 예상치를 상회했으며, IAM 채택이 강화되고 2027 회계연도 전망이 높아져 소매업 심리가 높아졌습니다. (기사 12/4 15:18 한국 시각)",
-   "risk": "실적 발표 직후 급등은 며칠 안에 되돌려지는 경우가 많습니다.",
-   "source": "Stocktwits · 자동 번역",
-   "url": "https://stocktwits.com/news-articles/markets/equity/docu-stock-rises-overnight-ceo-touts-docu-sign-as-the-agreement-infrastructure-for-enterprise-ai-agents/cN54VYRR9rh"
-  },
-  {
-   "ticker": "S",
-   "name": "SentinelOne",
-   "level": "보통",
-   "catalyst": "오늘 장 (+13.0% (장중))",
-   "thesis": "SentinelOne은 기록적인 수익성을 달성하고 3억 달러 규모의 자사주 매입을 달성했습니다. 비GAAP 영업이익률은 전년 동기 6.8%에서 14.4%로 두 배 이상 증가했습니다. (기사 12/4 20:57 한국 시각)",
-   "risk": "단발성 소식이면 상승이 오래가지 않을 수 있습니다.",
-   "source": "GuruFocus.com · 자동 번역",
-   "url": "https://finance.yahoo.com/markets/stocks/articles/sentinelone-jumps-record-profitability-300-115706480.html"
-  },
-  {
-   "ticker": "VSXY",
-   "name": "Victorias Secret &",
-   "level": "보통",
-   "catalyst": "오늘 장 (+10.6% (장중))",
-   "thesis": "UBS가 빅토리아 시크릿에 대해 강세를 보임에 따라 VSXY 주식은 시판 전 가격 상승 - 투자자가 알아야 할 사항은 다음과 같습니다. 더플라이(The Fly)에 따르면 UBS는 빅토리아 시크릿을 '중립'에서 '매수'로 상향 조정하고 목표 주가를 100달러에서 110달러로 올렸다. (기사 12/4 20:39 한국 시각)",
-   "risk": "증권사 의견 하나로 오른 주가는 쉽게 되돌아올 수 있습니다.",
-   "source": "Stocktwits · 자동 번역",
-   "url": "https://stocktwits.com/news-articles/markets/equity/vsxy-stock-edges-higher-premarket-as-ubs-turns-bullish-on-victoria-s-secret-here-s-what-investors-need-to-know/cN54HJaR9ru"
-  },
-  {
-   "ticker": "TTAN",
-   "name": "ServiceTitan",
-   "level": "보통",
-   "catalyst": "오늘 장 (+10.5% (장중))",
-   "thesis": "ServiceTitan Inc(TTAN)(2027년 3분기) 실적 발표 하이라이트: 기록적인 무료 현금 흐름, 최대 증가. AI 생성: ServiceTitan Inc(TTAN)는 19% 매출 성장과 기록적인 무료 현금 흐름 5,460만 달러를 기록했으며 FY27 Max 등록 전망을 거의 800개 위치로 높이고 AI 기반 서비스를 공개했습니다. (기사 12/4 09:20 한국 시각)",
-   "risk": "단발성 소식이면 상승이 오래가지 않을 수 있습니다.",
-   "source": "GuruFocus.com · 자동 번역",
-   "url": "https://finance.yahoo.com/markets/stocks/articles/servicetitan-inc-ttan-q3-2027-002025467.html"
-  },
-  {
-   "ticker": "ULTA",
-   "name": "Ulta Beauty",
-   "level": "보통",
-   "catalyst": "오늘 장 (+6.9% (장중))",
-   "thesis": "Ulta Beauty 3분기 실적이 판매 강세를 앞지르고 FY26 전망이 높아졌습니다. Ulta Beauty는 3분기 수익 및 매출 추정치를 상회하고 탄력적인 뷰티 수요, 강력한 카테고리 성장 및 마진 확장을 통해 2026 회계연도 전망을 높였습니다. (기사 12/4 22:07 한국 시각)",
-   "risk": "실적 발표 직후 급등은 며칠 안에 되돌려지는 경우가 많습니다.",
-   "source": "Zacks · 자동 번역",
-   "url": "https://finance.yahoo.com/markets/stocks/articles/ulta-beauty-q3-earnings-beat-130700975.html"
-  }
- ],
+ "updatedAt": "2026-12-04T21:01:13Z",
+ "today": [],
  "upcoming": [
   {
    "ticker": "RY",
