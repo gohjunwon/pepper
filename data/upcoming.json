@@ -1,18 +1,6 @@
 {
- "updatedAt": "2026-12-03T15:58:39Z",
+ "updatedAt": "2026-12-04T21:32:23Z",
  "items": [
-  {
-   "date": "2026-12-04",
-   "kind": "ER",
-   "name": "주요 실적",
-   "event": "주요 실적: Veeva Systems(VEEV), Ulta Beauty(ULTA), Samsara(IOT)",
-   "time": "12/4 아침 6시 이후(미국 장 마감 후 발표)",
-   "us": "12/3 장 마감 후",
-   "note": "시가총액 200억 달러 이상",
-   "source": "Nasdaq 실적 달력",
-   "url": "https://www.nasdaq.com/market-activity/earnings",
-   "auto": "er"
-  },
   {
    "date": "2026-12-05",
    "event": "분기 리밸런싱 변경 종목 발표. 편입 종목은 인덱스 펀드 매수가 몰릴 수 있습니다.",
@@ -257,8 +245,8 @@
    "kind": "ER",
    "name": "주요 실적",
    "event": "주요 실적: Jabil(JBL)",
-   "time": "12/16 발표 시각 미정",
-   "us": "12/16 ",
+   "time": "12/16 밤(미국 장 시작 전 발표)",
+   "us": "12/16 장 시작 전",
    "note": "시가총액 200억 달러 이상",
    "source": "Nasdaq 실적 달력",
    "url": "https://www.nasdaq.com/market-activity/earnings",

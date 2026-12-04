@@ -1,0 +1,71 @@
+{
+ "ticker": "ORCL",
+ "name": "Oracle",
+ "updatedAt": "2026-12-04T21:32:23Z",
+ "nextEarnings": {
+  "kst": "12/15(화) 아침 6시 이후",
+  "us": "12/14 장 마감 후",
+  "estimate": "1.56"
+ },
+ "verdict": "엇갈림",
+ "summary": "자동으로 모은 숫자 단서 7개 중 긍정 2개, 부정 2개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
+ "signals": [
+  {
+   "category": "애널리스트 전망 변화",
+   "direction": "중립",
+   "date": "최근 90일",
+   "finding": "이번 분기 주당순이익(EPS) 예상치가 90일 전 1.89달러에서 지금 1.89달러로 +0.0% 바뀌었습니다.",
+   "source": "Yahoo Finance 애널리스트 전망",
+   "url": "https://finance.yahoo.com/quote/ORCL/analysis"
+  },
+  {
+   "category": "전망 수정 건수",
+   "direction": "부정",
+   "date": "최근 30일",
+   "finding": "최근 30일 동안 EPS 예상치를 올린 애널리스트 1명, 내린 애널리스트 4명입니다.",
+   "source": "Yahoo Finance 애널리스트 전망",
+   "url": "https://finance.yahoo.com/quote/ORCL/analysis"
+  },
+  {
+   "category": "매출 전망",
+   "direction": "긍정",
+   "date": "이번 분기",
+   "finding": "이번 분기 매출 예상 평균은 213억 달러로, 작년 같은 분기보다 +32.8%입니다.",
+   "source": "Yahoo Finance 애널리스트 전망",
+   "url": "https://finance.yahoo.com/quote/ORCL/analysis"
+  },
+  {
+   "category": "과거 실적 기록",
+   "direction": "긍정",
+   "date": "최근 4분기",
+   "finding": "최근 4분기 중 4번 예상보다 좋은 EPS를 냈습니다(평균 차이 +15.4%).",
+   "source": "Yahoo Finance 실적 기록",
+   "url": "https://finance.yahoo.com/quote/ORCL/analysis"
+  },
+  {
+   "category": "최근 뉴스",
+   "direction": "중립",
+   "date": "12/5",
+   "finding": "오라클은 올해 43% 하락했습니다. 12월 14일에 주목해야 할 숫자는 부채입니다.",
+   "source": "Motley Fool · 자동 번역",
+   "url": "https://www.fool.com/investing/2026/12/04/oracle-is-down-43-this-year-debt-is-the-number-to-watch-on-dec-14/"
+  },
+  {
+   "category": "최근 뉴스",
+   "direction": "부정",
+   "date": "12/5",
+   "finding": "OpenAI 수익 정체로 6,640억 달러 백로그 테스트로 Oracle 주가 7.98% 하락",
+   "source": "GuruFocus.com · 자동 번역",
+   "url": "https://finance.yahoo.com/markets/stocks/articles/oracle-stocks-slide-7-98-192302860.html"
+  },
+  {
+   "category": "최근 뉴스",
+   "direction": "중립",
+   "date": "12/5",
+   "finding": "억만장자들은 알파벳을 팔고 아마존과 오라클에 몰려들었습니다. 검색이 기관의 대중을 잃는 이유",
+   "source": "24/7 Wall St. · 자동 번역",
+   "url": "https://247wallst.com/investing/2026/12/04/billionaires-sold-alphabet-and-piled-into-amazon-and-oracle-why-search-is-losing-the-institutional-crowd/"
+  }
+ ],
+ "caveats": "숫자와 기사 제목을 규칙에 따라 자동으로 모은 자료입니다. 주가는 실적 자체보다 '기대 대비'에 반응하고, 기사 번역은 어색할 수 있습니다. 투자 권유가 아닙니다."
+}

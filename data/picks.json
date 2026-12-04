@@ -1,37 +1,7 @@
 {
- "updatedAt": "2026-12-04T21:31:31Z",
+ "updatedAt": "2026-12-04T21:32:23Z",
  "today": [],
  "upcoming": [
-  {
-   "ticker": "RY",
-   "name": "Royal Bank Of",
-   "level": "보통",
-   "catalyst": "실적 발표 2026-12-03",
-   "thesis": "애널리스트 전망·과거 실적 기록 등 숫자 단서가 긍정 쪽으로 기울어 있습니다(실적 미리보기 참고).",
-   "risk": "기대가 이미 높으면 좋은 실적에도 주가가 내릴 수 있습니다.",
-   "source": "실적 미리보기",
-   "url": ""
-  },
-  {
-   "ticker": "TD",
-   "name": "Toronto Dominion Bank",
-   "level": "보통",
-   "catalyst": "실적 발표 2026-12-03",
-   "thesis": "애널리스트 전망·과거 실적 기록 등 숫자 단서가 긍정 쪽으로 기울어 있습니다(실적 미리보기 참고).",
-   "risk": "기대가 이미 높으면 좋은 실적에도 주가가 내릴 수 있습니다.",
-   "source": "실적 미리보기",
-   "url": ""
-  },
-  {
-   "ticker": "CM",
-   "name": "Canadian Imperial Bank",
-   "level": "보통",
-   "catalyst": "실적 발표 2026-12-03",
-   "thesis": "애널리스트 전망·과거 실적 기록 등 숫자 단서가 긍정 쪽으로 기울어 있습니다(실적 미리보기 참고).",
-   "risk": "기대가 이미 높으면 좋은 실적에도 주가가 내릴 수 있습니다.",
-   "source": "실적 미리보기",
-   "url": ""
-  },
   {
    "ticker": "SNPS",
    "name": "Synopsys",
@@ -51,6 +21,36 @@
    "risk": "기대가 이미 높으면 좋은 실적에도 주가가 내릴 수 있습니다.",
    "source": "실적 미리보기",
    "url": ""
+  },
+  {
+   "ticker": "COST",
+   "name": "코스트코",
+   "level": "보통",
+   "catalyst": "실적 발표 2026-12-10",
+   "thesis": "애널리스트 전망·과거 실적 기록 등 숫자 단서가 긍정 쪽으로 기울어 있습니다(실적 미리보기 참고).",
+   "risk": "기대가 이미 높으면 좋은 실적에도 주가가 내릴 수 있습니다.",
+   "source": "실적 미리보기",
+   "url": ""
+  },
+  {
+   "ticker": "VNDA",
+   "name": "반다 제약",
+   "level": "고위험",
+   "catalyst": "2026-12-12 퀴미자(전신 농포성 건선) FDA 결정 목표일",
+   "thesis": "퀴미자(전신 농포성 건선) FDA 결정 목표일",
+   "risk": "결과에 따라 크게 오르거나 내릴 수 있습니다(승인·성공 여부 예측 아님).",
+   "source": "BiopharmaWatch",
+   "url": "https://www.biopharmawatch.com/blog/q4-2026-pdufa-dates"
+  },
+  {
+   "ticker": "AUTL",
+   "name": "오톨루스",
+   "level": "고위험",
+   "catalyst": "2026-12-13 ASH: AUTO8(경쇄 아밀로이드증) 1상 중간 결과",
+   "thesis": "ASH: AUTO8(경쇄 아밀로이드증) 1상 중간 결과",
+   "risk": "결과에 따라 크게 오르거나 내릴 수 있습니다(승인·성공 여부 예측 아님).",
+   "source": "Readouts.io",
+   "url": "https://www.readouts.io/catalysts"
   }
  ]
 }

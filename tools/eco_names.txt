@@ -1,12 +1,12 @@
+10-Year Note Auction
 3-Month Bill Auction
 3-Year Note Auction
 30-Year Bond Auction
 4-Week Bill Auction
 6-Month Bill Auction
 8-Week Bill Auction
-ADP Nonfarm Employment Change
-All Car Sales
-All Truck Sales
+ADP Employment Change Weekly
+API Weekly Crude Oil Stock
 Atlanta Fed GDPNow
 Building Permits
 Business Inventories
@@ -39,10 +39,12 @@ Durable Goods Orders
 Durables Excluding Defense
 Durables Excluding Transport
 EIA Refinery Crude Runs 
+EIA Short-Term Energy Outlook
 EIA Weekly Distillates Stocks
 EIA Weekly Refinery Utilization Rates
 Existing Home Sales
 Export Price Index
+Exports
 FOMC Economic Projections
 FOMC Press Conference
 FOMC Statement
@@ -65,6 +67,7 @@ ISM Non-Manufacturing New Orders
 ISM Non-Manufacturing PMI
 ISM Non-Manufacturing Prices
 Import Price Index
+Imports
 Industrial Production
 Initial Jobless Claims
 Interest Rate Projection - 1st Yr
@@ -82,10 +85,12 @@ Manufacturing Production
 Mortgage Market Index
 Mortgage Refinance Index
 NAHB Housing Market Index
+NFIB Small Business Optimism
 NY Empire State Manufacturing Index
 NY Fed 1-Year Consumer Inflation Expectations
 Natural Gas Storage
 New Home Sales
+Nonfarm Productivity
 Overall Net Capital Flow
 PCE Price index
 PCE Prices
@@ -105,6 +110,7 @@ Philly Fed Prices Paid
 Real Consumer Spending
 Real Earnings
 Real Personal Consumption
+Redbook
 Reserve Balances with Federal Reserve Banks
 Retail Control
 Retail Inventories Ex Auto
@@ -119,8 +125,9 @@ S&P Global Services PMI
 TIC Net Long-Term Transactions
 TIC Net Long-Term Transactions including Swaps
 Thomson Reuters IPSOS PCSI
-Total Vehicle Sales
+Trade Balance
 US Foreign Buying, T-bonds
+Unit Labor Costs
 United States - Christmas - Early close at 13:00
 WASDE Report
 Wholesale Inventories

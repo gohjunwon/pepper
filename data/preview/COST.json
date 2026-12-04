@@ -1,20 +1,20 @@
 {
  "ticker": "COST",
  "name": "코스트코",
- "updatedAt": "2026-12-03T15:58:39Z",
+ "updatedAt": "2026-12-04T21:32:23Z",
  "nextEarnings": {
   "kst": "12/11(금) 아침 6시 이후",
   "us": "12/10 장 마감 후",
-  "estimate": "4.89"
+  "estimate": "4.88"
  },
  "verdict": "긍정 단서 우세",
- "summary": "자동으로 모은 숫자 단서 8개 중 긍정 4개, 부정 0개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
+ "summary": "자동으로 모은 숫자 단서 7개 중 긍정 6개, 부정 0개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
  "signals": [
   {
    "category": "애널리스트 전망 변화",
    "direction": "긍정",
    "date": "최근 90일",
-   "finding": "이번 분기 주당순이익(EPS) 예상치가 90일 전 4.85달러에서 지금 4.93달러로 +1.5% 바뀌었습니다.",
+   "finding": "이번 분기 주당순이익(EPS) 예상치가 90일 전 4.85달러에서 지금 4.93달러로 +1.6% 바뀌었습니다.",
    "source": "Yahoo Finance 애널리스트 전망",
    "url": "https://finance.yahoo.com/quote/COST/analysis"
   },
@@ -30,7 +30,7 @@
    "category": "매출 전망",
    "direction": "긍정",
    "date": "이번 분기",
-   "finding": "이번 분기 매출 예상 평균은 747억 달러로, 작년 같은 분기보다 +10.9%입니다.",
+   "finding": "이번 분기 매출 예상 평균은 748억 달러로, 작년 같은 분기보다 +11.1%입니다.",
    "source": "Yahoo Finance 애널리스트 전망",
    "url": "https://finance.yahoo.com/quote/COST/analysis"
   },
@@ -52,27 +52,19 @@
   },
   {
    "category": "최근 뉴스",
-   "direction": "중립",
+   "direction": "긍정",
+   "date": "12/5",
+   "finding": "다음 주 수익에 앞서 COST 주식에 집중: RBC는 강력한 비교 매출 성장을 기대하지만 Costco의 가치 평가를 표시합니다.",
+   "source": "Stocktwits · 자동 번역",
+   "url": "https://stocktwits.com/news-articles/markets/equity/cost-stock-in-focus-ahead-of-earnings-next-week-rbc-expects-strong-comparable-sales-growth-but-flags-costco-s-valuation/cN5I2ksR9sW"
+  },
+  {
+   "category": "최근 뉴스",
+   "direction": "긍정",
    "date": "12/4",
-   "finding": "코스트코는 AI로 인한 전력망 재앙에 대한 미국인들의 두려움을 이용하고 있습니다.",
-   "source": "Yahoo Finance · 자동 번역",
-   "url": "https://finance.yahoo.com/markets/stocks/article/costco-is-cashing-in-on-americans-fear-of-an-ai-fueled-power-grid-catastrophe-154853822.html"
-  },
-  {
-   "category": "최근 뉴스",
-   "direction": "중립",
-   "date": "12/3",
-   "finding": "코스트코 11월 순매출은 11.9% 증가한 264억 5천만 달러",
-   "source": "Retail Insight Network · 자동 번역",
-   "url": "https://www.retail-insight-network.com/news/costco-november-net-sales-rise-11-9/"
-  },
-  {
-   "category": "최근 뉴스",
-   "direction": "중립",
-   "date": "12/3",
-   "finding": "코스트코(COST) 수익 증가 예상: 다음 주 출시에 앞서 알아야 할 사항",
-   "source": "Zacks · 자동 번역",
-   "url": "https://finance.yahoo.com/markets/stocks/articles/costco-cost-earnings-expected-grow-140003437.html"
+   "finding": "코스트코의 비밀 성장 엔진은 투자자에게 많은 돈을 벌 수 있습니다",
+   "source": "24/7 Wall St. · 자동 번역",
+   "url": "https://247wallst.com/investing/2026/12/04/costcos-secret-growth-engine-could-make-investors-a-lot-of-money/"
   }
  ],
  "caveats": "숫자와 기사 제목을 규칙에 따라 자동으로 모은 자료입니다. 주가는 실적 자체보다 '기대 대비'에 반응하고, 기사 번역은 어색할 수 있습니다. 투자 권유가 아닙니다."

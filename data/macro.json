@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-03T15:58:39Z",
+ "updatedAt": "2026-12-04T21:32:23Z",
  "items": [
   {
    "date": "",
@@ -7,9 +7,9 @@
    "title": "오늘 시장 흐름",
    "time": "",
    "us": "",
-   "detail": "월스트리트의 공포지수가 급락하고 있어 앞으로 주식시장이 안정될 것이라는 신호입니다.",
-   "source": "Yahoo Finance · 자동 번역",
-   "url": "https://news.google.com/rss/articles/CBMizAFBVV95cUxNRHBDTk8zWS1ZZVUydUxBRUR3MVNDSTY0ZWkteGRXbGE3TWpnQjhiX0NzdVAyVDZxTWo2enhLTmNhNjF4aEpKR29WOWFGbWhhcTI0bmUyUlRKdmktelY0c1FzWEFadHVYYUpiY195V1NYeGs2a2cwN3pqdnRXSEpLS3oyWTBUR1hEMjZ4eGxfUlI0X1hncTRTZl9kRDk0a3E0dkFxcGIwYTAyVUVGOWtpWE1Najk4Z09PLUNHTHJhQ2o2YVlVQ0NJSzdGazM?oc=5"
+   "detail": "기술 관련 우려, 약한 급여 데이터로 인한 주식 하락: 시장 랩",
+   "source": "Bloomberg.com · 자동 번역",
+   "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxPWWNya1Q2QnhYYTBSbXZDYzgwQzA4YktTaktBSEQ2WEhsUEFMRGs0ZGcxRWhudzVvZ0NBeE1Pa1hhMnNlMzBUXzdVQUJFRXBab1E5TU1XSHVmVDdPRFFtSFdOUzhBaXotQ2lEVUJKZ1E1Mm04WkF0bnR1SC1WMURkZ3RVT0U2Q2NmYURIVjJSQU50Tm9Z?oc=5"
   },
   {
    "date": "",
@@ -17,9 +17,9 @@
    "title": "오늘 시장 흐름",
    "time": "",
    "us": "",
-   "detail": "월스트리트는 23시간 거래를 준비하고 있다. 무엇이 잘못될 수 있나요?",
-   "source": "Northeastern Global News · 자동 번역",
-   "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxORk1VZWxXbXdQeFBpY0xRbldMMU9HTW9ZdTJzbk0xX0xvYUp4a1lPNHU2RDZBTmlEdjB0eWZoSnVDcE1MRndGRUlUd0trWnpzaE40QkxxcVgtMFNraUJuQmxaaXJlYnRBcENhcjNBaGFWbHY4UTYwOEQwblBCRmE1ZHlaZ3J4dw?oc=5"
+   "detail": "월스트리트 주간 연준 금리 전망, 미국 주식시장 반등 시험할 듯",
+   "source": "Reuters · 자동 번역",
+   "url": "https://news.google.com/rss/articles/CBMiywFBVV95cUxOMHNFaXh0S0JlOFJXZkVGbnIxeDd4T2pJMmpocnhjLW9hcU5ELVBrWWtLMV93WlY5TjFITmxHSTh1THdCT0c4anFNUGsxMVBNOFkzaHh3MTdjWGdLcm1hcS11N3Jmb2U3QlBROUQtc2ZkaGtLMGVlWDBwdUsydF92ZTNGbldMeHFhYVdGVjVsSmxxcTNUTUFrSkUxQnRqUGplN3B2Y0xEN1VqaUw1c1ZxNUVhNUZkMDFvU2dwTGpubkkwSE9KaVhSMU5JNA?oc=5"
   },
   {
    "date": "",
@@ -27,19 +27,9 @@
    "title": "오늘 시장 흐름",
    "time": "",
    "us": "",
-   "detail": "오늘의 주식 시장: 오전 거래에서 다우, S&P 500, 나스닥에 주목",
+   "detail": "오늘의 주식 시장: OpenAI의 큰 냄새가 기술주를 뒤흔들다",
    "source": "24/7 Wall St. · 자동 번역",
-   "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxOR1F6aENWdmhMdDBPbUZRMlBXbWtWbXp3YVBtRkJCYV9mT1VvT3FPbjZvTUhYY0lidzdHYXYxWm1UQVAwaUJzbWJfVno4UnFrbnZTLWpQaUVnd21VTFA2X1BIak94WmNJcEQ0c1NqbGFxU3dQNlNSOWtHNEJKMW5WTVVuZVp2RkJwT0U5Nm5zNlppZG90enR3aXczMnQxX2psSG1udDVBTDFYSmR1NFg4WHpB?oc=5"
-  },
-  {
-   "date": "2026-12-03",
-   "kind": "ECO",
-   "title": "고용보고서(비농업 일자리)",
-   "time": "한국 12/3 밤 10:15",
-   "us": "12/3 오전 08:15(동부)",
-   "detail": "미국 고용 상황을 보여 주는 가장 중요한 지표입니다. 예상치 80K, 이전 67K.",
-   "source": "Nasdaq 경제 일정",
-   "url": "https://www.nasdaq.com/market-activity/economic-calendar"
+   "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxNR0VmbndtaWpxb0xHYlRPWmk0SVJUNUlkX3o4azIyUmE1UTktN1RYb1loYzlaRnNuNmd2aExvMXhJcDdmMXY5OHlKdmZadERxc0F5MmJoN2x3ZVNzMVB6TjFZaUc5NnJxcVFEUnNWMVVWaFhuenkxY01IV0pvZjB3Wi05dnBQYm5zQzdlYkdYQ3B0THdzd3FTeG12RWFidWhZc0E?oc=5"
   },
   {
    "date": "2026-12-04",
@@ -62,6 +52,16 @@
    "url": "https://www.nasdaq.com/market-activity/economic-calendar"
   },
   {
+   "date": "2026-12-09",
+   "kind": "ECO",
+   "title": "ADP 민간 고용",
+   "time": "한국 12/9 밤 10:15",
+   "us": "12/9 오전 08:15(동부)",
+   "detail": "예상치 -, 이전 21.00K.",
+   "source": "Nasdaq 경제 일정",
+   "url": "https://www.nasdaq.com/market-activity/economic-calendar"
+  },
+  {
    "date": "2026-12-10",
    "kind": "FED",
    "title": "FOMC 금리 결정",
@@ -77,7 +77,7 @@
    "title": "기존 주택 판매",
    "time": "한국 12/11 새벽 0:00",
    "us": "12/10 오전 10:00(동부)",
-   "detail": "예상치 -, 이전 3.75M.",
+   "detail": "예상치 -, 이전 -5.5%.",
    "source": "Nasdaq 경제 일정",
    "url": "https://www.nasdaq.com/market-activity/economic-calendar"
   },
@@ -87,7 +87,7 @@
    "title": "소비자물가(CPI)",
    "time": "한국 12/11 밤 10:30",
    "us": "12/11 오전 08:30(동부)",
-   "detail": "물가 흐름을 보여 주며 금리 전망에 큰 영향을 줍니다. 예상치 -, 이전 0.3%.",
+   "detail": "물가 흐름을 보여 주며 금리 전망에 큰 영향을 줍니다. 예상치 0.2%, 이전 0.3%.",
    "source": "Nasdaq 경제 일정",
    "url": "https://www.nasdaq.com/market-activity/economic-calendar"
   },
@@ -97,7 +97,7 @@
    "title": "신규 실업수당 청구",
    "time": "한국 12/11 밤 10:30",
    "us": "12/11 오전 08:30(동부)",
-   "detail": "",
+   "detail": "예상치 -, 이전 181K.",
    "source": "Nasdaq 경제 일정",
    "url": "https://www.nasdaq.com/market-activity/economic-calendar"
   },
