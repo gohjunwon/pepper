@@ -1,56 +1,6 @@
 {
- "updatedAt": "2026-12-04T21:32:23Z",
+ "updatedAt": "2026-12-05T21:21:41Z",
  "items": [
-  {
-   "date": "",
-   "kind": "RISK",
-   "title": "오늘 시장 흐름",
-   "time": "",
-   "us": "",
-   "detail": "기술 관련 우려, 약한 급여 데이터로 인한 주식 하락: 시장 랩",
-   "source": "Bloomberg.com · 자동 번역",
-   "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxPWWNya1Q2QnhYYTBSbXZDYzgwQzA4YktTaktBSEQ2WEhsUEFMRGs0ZGcxRWhudzVvZ0NBeE1Pa1hhMnNlMzBUXzdVQUJFRXBab1E5TU1XSHVmVDdPRFFtSFdOUzhBaXotQ2lEVUJKZ1E1Mm04WkF0bnR1SC1WMURkZ3RVT0U2Q2NmYURIVjJSQU50Tm9Z?oc=5"
-  },
-  {
-   "date": "",
-   "kind": "RISK",
-   "title": "오늘 시장 흐름",
-   "time": "",
-   "us": "",
-   "detail": "월스트리트 주간 연준 금리 전망, 미국 주식시장 반등 시험할 듯",
-   "source": "Reuters · 자동 번역",
-   "url": "https://news.google.com/rss/articles/CBMiywFBVV95cUxOMHNFaXh0S0JlOFJXZkVGbnIxeDd4T2pJMmpocnhjLW9hcU5ELVBrWWtLMV93WlY5TjFITmxHSTh1THdCT0c4anFNUGsxMVBNOFkzaHh3MTdjWGdLcm1hcS11N3Jmb2U3QlBROUQtc2ZkaGtLMGVlWDBwdUsydF92ZTNGbldMeHFhYVdGVjVsSmxxcTNUTUFrSkUxQnRqUGplN3B2Y0xEN1VqaUw1c1ZxNUVhNUZkMDFvU2dwTGpubkkwSE9KaVhSMU5JNA?oc=5"
-  },
-  {
-   "date": "",
-   "kind": "RISK",
-   "title": "오늘 시장 흐름",
-   "time": "",
-   "us": "",
-   "detail": "오늘의 주식 시장: OpenAI의 큰 냄새가 기술주를 뒤흔들다",
-   "source": "24/7 Wall St. · 자동 번역",
-   "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxNR0VmbndtaWpxb0xHYlRPWmk0SVJUNUlkX3o4azIyUmE1UTktN1RYb1loYzlaRnNuNmd2aExvMXhJcDdmMXY5OHlKdmZadERxc0F5MmJoN2x3ZVNzMVB6TjFZaUc5NnJxcVFEUnNWMVVWaFhuenkxY01IV0pvZjB3Wi05dnBQYm5zQzdlYkdYQ3B0THdzd3FTeG12RWFidWhZc0E?oc=5"
-  },
-  {
-   "date": "2026-12-04",
-   "kind": "ECO",
-   "title": "신규 실업수당 청구",
-   "time": "한국 12/4 밤 10:30",
-   "us": "12/4 오전 08:30(동부)",
-   "detail": "예상치 192K, 이전 191K.",
-   "source": "Nasdaq 경제 일정",
-   "url": "https://www.nasdaq.com/market-activity/economic-calendar"
-  },
-  {
-   "date": "2026-12-05",
-   "kind": "ECO",
-   "title": "ISM 서비스업 지수",
-   "time": "한국 12/5 새벽 0:00",
-   "us": "12/4 오전 10:00(동부)",
-   "detail": "예상치 -, 이전 53.8.",
-   "source": "Nasdaq 경제 일정",
-   "url": "https://www.nasdaq.com/market-activity/economic-calendar"
-  },
   {
    "date": "2026-12-09",
    "kind": "ECO",
@@ -77,7 +27,7 @@
    "title": "기존 주택 판매",
    "time": "한국 12/11 새벽 0:00",
    "us": "12/10 오전 10:00(동부)",
-   "detail": "예상치 -, 이전 -5.5%.",
+   "detail": "예상치 3.65M, 이전 3.75M.",
    "source": "Nasdaq 경제 일정",
    "url": "https://www.nasdaq.com/market-activity/economic-calendar"
   },
@@ -97,7 +47,7 @@
    "title": "신규 실업수당 청구",
    "time": "한국 12/11 밤 10:30",
    "us": "12/11 오전 08:30(동부)",
-   "detail": "예상치 -, 이전 181K.",
+   "detail": "예상치 193K, 이전 181K.",
    "source": "Nasdaq 경제 일정",
    "url": "https://www.nasdaq.com/market-activity/economic-calendar"
   },

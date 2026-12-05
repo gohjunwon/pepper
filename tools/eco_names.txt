@@ -17,7 +17,6 @@ CPI Index, n.s.a.
 CPI Index, s.a
 CPI, n.s.a
 Capacity Utilization Rate
-Challenger Job Cuts
 Chicago Fed National Activity
 Cleveland CPI
 Consumer Credit
@@ -37,7 +36,6 @@ Dallas Fed PCE
 Distillate Fuel Production
 Durable Goods Orders
 Durables Excluding Defense
-Durables Excluding Transport
 EIA Refinery Crude Runs 
 EIA Short-Term Energy Outlook
 EIA Weekly Distillates Stocks
@@ -48,10 +46,7 @@ Exports
 FOMC Economic Projections
 FOMC Press Conference
 FOMC Statement
-Factory Orders
-Factory orders ex transportation
 Fed Interest Rate Decision
-Fed's Balance Sheet
 Federal Budget Balance
 GDP
 GDP Price Index
@@ -61,11 +56,6 @@ Gasoline Production
 Goods Orders Non Defense Ex Air
 Heating Oil Stockpiles
 Housing Starts
-ISM Non-Manufacturing Business Activity
-ISM Non-Manufacturing Employment
-ISM Non-Manufacturing New Orders
-ISM Non-Manufacturing PMI
-ISM Non-Manufacturing Prices
 Import Price Index
 Imports
 Industrial Production
@@ -111,7 +101,6 @@ Real Consumer Spending
 Real Earnings
 Real Personal Consumption
 Redbook
-Reserve Balances with Federal Reserve Banks
 Retail Control
 Retail Inventories Ex Auto
 Retail Sales

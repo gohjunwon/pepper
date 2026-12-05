@@ -1,14 +1,14 @@
 {
  "ticker": "AVGO",
  "name": "Broadcom",
- "updatedAt": "2026-12-04T21:32:23Z",
+ "updatedAt": "2026-12-05T21:21:41Z",
  "nextEarnings": {
   "kst": "12/10(목) 아침 6시 이후",
   "us": "12/9 장 마감 후",
   "estimate": "3.45"
  },
  "verdict": "긍정 단서 우세",
- "summary": "자동으로 모은 숫자 단서 7개 중 긍정 3개, 부정 1개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
+ "summary": "자동으로 모은 숫자 단서 4개 중 긍정 3개, 부정 0개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
  "signals": [
   {
    "category": "애널리스트 전망 변화",
@@ -41,30 +41,6 @@
    "finding": "최근 4분기 중 4번 예상보다 좋은 EPS를 냈습니다(평균 차이 +2.5%).",
    "source": "Yahoo Finance 실적 기록",
    "url": "https://finance.yahoo.com/quote/AVGO/analysis"
-  },
-  {
-   "category": "최근 뉴스",
-   "direction": "중립",
-   "date": "12/5",
-   "finding": "Broadcom 주식의 급격한 변동을 위한 월스트리트 버팀대",
-   "source": "GuruFocus.com · 자동 번역",
-   "url": "https://finance.yahoo.com/markets/stocks/articles/wall-street-braces-wild-swing-201444235.html"
-  },
-  {
-   "category": "최근 뉴스",
-   "direction": "부정",
-   "date": "12/5",
-   "finding": "OpenAI 의심 확산으로 Broadcom 주가 수익 5일 전 6.31% 하락",
-   "source": "GuruFocus.com · 자동 번역",
-   "url": "https://finance.yahoo.com/markets/stocks/articles/broadcom-stocks-drop-6-31-182442095.html"
-  },
-  {
-   "category": "최근 뉴스",
-   "direction": "중립",
-   "date": "12/5",
-   "finding": "Broadcom의 수익 위험은 다음 주에 있습니다.",
-   "source": "Trefis · 자동 번역",
-   "url": "https://www.trefis.com/stock/avgo/articles/631305/broadcom-s-earnings-risk-lies-in-the-weeks-after/2026-12-04"
   }
  ],
  "caveats": "숫자와 기사 제목을 규칙에 따라 자동으로 모은 자료입니다. 주가는 실적 자체보다 '기대 대비'에 반응하고, 기사 번역은 어색할 수 있습니다. 투자 권유가 아닙니다."

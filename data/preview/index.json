@@ -1,10 +1,10 @@
 {
- "updatedAt": "2026-12-04T21:32:23Z",
+ "updatedAt": "2026-12-05T21:21:41Z",
  "items": [
   {
    "ticker": "BHP",
    "name": "BHP",
-   "updatedAt": "2026-12-04T21:32:23Z",
+   "updatedAt": "2026-12-05T21:21:41Z",
    "source": "upcoming",
    "verdict": "엇갈림",
    "date": "2026-12-08"
@@ -12,7 +12,7 @@
   {
    "ticker": "SNPS",
    "name": "Synopsys",
-   "updatedAt": "2026-12-04T21:32:23Z",
+   "updatedAt": "2026-12-05T21:21:41Z",
    "source": "upcoming",
    "verdict": "긍정 단서 우세",
    "date": "2026-12-08"
@@ -20,15 +20,15 @@
   {
    "ticker": "AZO",
    "name": "AutoZone",
-   "updatedAt": "2026-12-04T21:32:23Z",
+   "updatedAt": "2026-12-05T21:21:41Z",
    "source": "upcoming",
-   "verdict": "엇갈림",
+   "verdict": "긍정 단서 우세",
    "date": "2026-12-08"
   },
   {
    "ticker": "AVGO",
    "name": "Broadcom",
-   "updatedAt": "2026-12-04T21:32:23Z",
+   "updatedAt": "2026-12-05T21:21:41Z",
    "source": "upcoming",
    "verdict": "긍정 단서 우세",
    "date": "2026-12-09"
@@ -36,7 +36,7 @@
   {
    "ticker": "ADBE",
    "name": "Adobe",
-   "updatedAt": "2026-12-04T21:32:23Z",
+   "updatedAt": "2026-12-05T21:21:41Z",
    "source": "upcoming",
    "verdict": "엇갈림",
    "date": "2026-12-09"
@@ -44,7 +44,7 @@
   {
    "ticker": "COST",
    "name": "코스트코",
-   "updatedAt": "2026-12-04T21:32:23Z",
+   "updatedAt": "2026-12-05T21:21:41Z",
    "source": "upcoming",
    "verdict": "긍정 단서 우세",
    "date": "2026-12-10"
@@ -52,9 +52,9 @@
   {
    "ticker": "ORCL",
    "name": "Oracle",
-   "updatedAt": "2026-12-04T21:32:23Z",
+   "updatedAt": "2026-12-05T21:21:41Z",
    "source": "upcoming",
-   "verdict": "엇갈림",
+   "verdict": "긍정 단서 우세",
    "date": "2026-12-14"
   }
  ]

@@ -1,69 +1,6 @@
 {
- "updatedAt": "2026-12-04T21:32:23Z",
+ "updatedAt": "2026-12-05T21:21:41Z",
  "rows": [
-  {
-   "symbol": "AREC",
-   "name": "American Resources Corporation",
-   "reportDate": "2026-12-04",
-   "estimate": "0.08",
-   "timeOfTheDay": ""
-  },
-  {
-   "symbol": "SIDU",
-   "name": "Sidus Space, Inc.",
-   "reportDate": "2026-12-04",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
-  {
-   "symbol": "TORO",
-   "name": "Toro Corp.",
-   "reportDate": "2026-12-04",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
-  {
-   "symbol": "PVL",
-   "name": "Permianville Royalty Trust",
-   "reportDate": "2026-12-04",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
-  {
-   "symbol": "TOUR",
-   "name": "Tuniu Corporation",
-   "reportDate": "2026-12-04",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
-  {
-   "symbol": "AAME",
-   "name": "Atlantic American Corporation",
-   "reportDate": "2026-12-04",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
-  {
-   "symbol": "CELU",
-   "name": "Celularity Inc.",
-   "reportDate": "2026-12-04",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
-  {
-   "symbol": "SCLX",
-   "name": "Scilex Holding Company",
-   "reportDate": "2026-12-04",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
-  {
-   "symbol": "ENLV",
-   "name": "Enlivex Ltd.",
-   "reportDate": "2026-12-04",
-   "estimate": "",
-   "timeOfTheDay": ""
-  },
   {
    "symbol": "TOL",
    "name": "Toll Brothers, Inc.",
@@ -1658,6 +1595,27 @@
    "name": "DEFSEC Technologies Inc.",
    "reportDate": "2027-01-04",
    "estimate": "",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "AIR",
+   "name": "AAR Corp.",
+   "reportDate": "2027-01-05",
+   "estimate": "1.39",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "PENG",
+   "name": "Penguin Solutions, Inc.",
+   "reportDate": "2027-01-05",
+   "estimate": "0.88",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "ANGO",
+   "name": "AngioDynamics, Inc.",
+   "reportDate": "2027-01-05",
+   "estimate": "0.11",
    "timeOfTheDay": ""
   }
  ]

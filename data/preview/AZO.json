@@ -1,14 +1,14 @@
 {
  "ticker": "AZO",
  "name": "AutoZone",
- "updatedAt": "2026-12-04T21:32:23Z",
+ "updatedAt": "2026-12-05T21:21:41Z",
  "nextEarnings": {
   "kst": "12/8(화) 밤",
   "us": "12/8 장 시작 전",
   "estimate": "36.06"
  },
- "verdict": "엇갈림",
- "summary": "자동으로 모은 숫자 단서 7개 중 긍정 2개, 부정 2개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
+ "verdict": "긍정 단서 우세",
+ "summary": "자동으로 모은 숫자 단서 7개 중 긍정 3개, 부정 1개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
  "signals": [
   {
    "category": "애널리스트 전망 변화",
@@ -20,9 +20,9 @@
   },
   {
    "category": "전망 수정 건수",
-   "direction": "부정",
+   "direction": "긍정",
    "date": "최근 30일",
-   "finding": "최근 30일 동안 EPS 예상치를 올린 애널리스트 2명, 내린 애널리스트 10명입니다.",
+   "finding": "최근 30일 동안 EPS 예상치를 올린 애널리스트 1명, 내린 애널리스트 0명입니다.",
    "source": "Yahoo Finance 애널리스트 전망",
    "url": "https://finance.yahoo.com/quote/AZO/analysis"
   },
