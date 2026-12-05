@@ -1,6 +1,6 @@
 {
  "session": "미국 12/7(월) 장 = 한국 12/7 밤 11:30 ~ 12/8 아침 6:00",
- "updatedAt": "2026-12-05T08:29:52Z",
+ "updatedAt": "2026-12-05T18:26:57Z",
  "note": "장 시작 전 기준 자동 수집 · 등락률 옆 괄호는 장전·장중·시간외 구분 · 기사 제목·요약은 자동 번역이라 어색할 수 있습니다 · 급등했어도 관련 기사가 확인되지 않은 종목은 넣지 않습니다",
  "items": [
   {
@@ -22,6 +22,16 @@
    "reason": "JYELEI의 FDA 승인으로 주가가 18% 상승함에 따라 Alvotech(NASDAQ:ALVO) 페니 주식 투자자가 알아야 할 사항. (기사 12/5 03:28 한국 시각)",
    "source": "kalkine.com · 자동 번역",
    "url": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxPaEJRTnFqNm1XUjJlbHVReTF5WXRlb0ZKWDg2RnQyQ0FHMjgzTzlhWFFQMDZxeE50NVRNYmlkak5uRHNXNUE2aGRTWHdVempsTGEzSENhLXdBY3ZKeDFIcGo2XzFEQzNwMEp4UnR0ZEJ2ZUJtaEZtdTBjUFBDbHgyRkhBRzJCMEc2Z25vRXZtUVFvbnpDSU9yc05QOUMxczhrWXNxdjJoQmo1c0tRTndNR2ppUHJJTlQxUDNnLUVqMzZYMkRtdEZVbmFqVUNTQ0hkVUtvOQ?oc=5"
+  },
+  {
+   "v": 2,
+   "ticker": "VRTX",
+   "name": "버텍스",
+   "move": "-1.7% (시간외)",
+   "kind": "FDA",
+   "reason": "Vertex Pharmaceuticals (NASDAQ:VRTX) Confronts FDA Delay In Expansion Plans. (기사 12/5 22:14 한국 시각)",
+   "source": "Kalkine Media · 자동 번역",
+   "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxNMTNIcDUxZWxOM1YwcFFubTdoQzZPeFBuOExsR0xLTUM3SXZpR0JuQmtsZF92VW9CRDBkZ05TaDZYSkF2MjZxdnF3WkRFWVRoamlKa3l4ZWczV0ZEX3hoLWRNZEFRbW1GMHdqdWNQVUZTc3A1MFo0OXpZZy1ROFE4M010RnZEejhNdUN3Zjg3UldvQWJtanBibXpOUVZyNEo3XzhGOWFHUEc1SG5mSXk1VUZIWlc3djh0ZHc?oc=5"
   }
  ]
 }
