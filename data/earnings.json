@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-05T21:21:41Z",
+ "updatedAt": "2026-12-06T21:23:12Z",
  "rows": [
   {
    "symbol": "TOL",
@@ -1616,6 +1616,125 @@
    "name": "AngioDynamics, Inc.",
    "reportDate": "2027-01-05",
    "estimate": "0.11",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "STZ",
+   "name": "Constellation Brands Inc",
+   "reportDate": "2027-01-06",
+   "estimate": "2.74",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "JEF",
+   "name": "Jefferies Financial Group Inc.",
+   "reportDate": "2027-01-06",
+   "estimate": "0.79",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "MSM",
+   "name": "MSC Industrial Direct Company, Inc.",
+   "reportDate": "2027-01-06",
+   "estimate": "1.28",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "ACI",
+   "name": "Albertsons Companies, Inc.",
+   "reportDate": "2027-01-06",
+   "estimate": "0.61",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "PSMT",
+   "name": "PriceSmart, Inc.",
+   "reportDate": "2027-01-06",
+   "estimate": "",
+   "timeOfTheDay": "post-market"
+  },
+  {
+   "symbol": "APLD",
+   "name": "Applied Digital Corporation",
+   "reportDate": "2027-01-06",
+   "estimate": "0.44",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "AZZ",
+   "name": "AZZ Inc.",
+   "reportDate": "2027-01-06",
+   "estimate": "1.82",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "UNF",
+   "name": "Unifirst Corporation",
+   "reportDate": "2027-01-06",
+   "estimate": "2.28",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "CALM",
+   "name": "Cal-Maine Foods, Inc.",
+   "reportDate": "2027-01-06",
+   "estimate": "",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "RGC",
+   "name": "Regencell Bioscience Holdings Limited",
+   "reportDate": "2027-01-06",
+   "estimate": "",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "APOG",
+   "name": "Apogee Enterprises, Inc.",
+   "reportDate": "2027-01-06",
+   "estimate": "0.81",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "KRUS",
+   "name": "Kura Sushi USA, Inc.",
+   "reportDate": "2027-01-06",
+   "estimate": "0.25",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "RELL",
+   "name": "Richardson Electronics, Ltd.",
+   "reportDate": "2027-01-06",
+   "estimate": "0.15",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "PCYO",
+   "name": "Pure Cycle Corporation",
+   "reportDate": "2027-01-06",
+   "estimate": "",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "SAR",
+   "name": "Saratoga Investment Corp",
+   "reportDate": "2027-01-06",
+   "estimate": "0.50",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "FC",
+   "name": "Franklin Covey Company",
+   "reportDate": "2027-01-06",
+   "estimate": "0.14",
+   "timeOfTheDay": ""
+  },
+  {
+   "symbol": "RGP",
+   "name": "Resources Connection, Inc.",
+   "reportDate": "2027-01-06",
+   "estimate": "0.23",
    "timeOfTheDay": ""
   }
  ]

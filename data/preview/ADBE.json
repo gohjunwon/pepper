@@ -1,7 +1,7 @@
 {
  "ticker": "ADBE",
  "name": "Adobe",
- "updatedAt": "2026-12-05T21:21:41Z",
+ "updatedAt": "2026-12-06T21:23:12Z",
  "nextEarnings": {
   "kst": "12/10(목) 아침 6시 이후",
   "us": "12/9 장 마감 후",
@@ -53,6 +53,14 @@
   {
    "category": "최근 뉴스",
    "direction": "중립",
+   "date": "12/6",
+   "finding": "이번 주 시장에서 기대할 사항: AVGO, GME, ADBE, LULU, COST 수익, Fed 회의, CPI 등",
+   "source": "Stocktwits · 자동 번역",
+   "url": "https://stocktwits.com/news-articles/markets/equity/what-to-expect-markets-this-week-dec-6-2026/cN5fQw7R9tE"
+  },
+  {
+   "category": "최근 뉴스",
+   "direction": "중립",
    "date": "12/5",
    "finding": "Adobe와 Microsoft는 모두 Anthropic에 답해야 합니다. 내가 보기에는 단 1개만 잘 보호되어 있는 것 같습니다.",
    "source": "Motley Fool · 자동 번역",
@@ -65,14 +73,6 @@
    "finding": "Michael Burry, 수익 충돌 후 BBW 주식 추가: 장난감 소매업체를 Adobe, Lululemon과 비교",
    "source": "Stocktwits · 자동 번역",
    "url": "https://stocktwits.com/news-articles/markets/equity/michael-burry-adds-bbw-stock-after-earnings-crash-compares-toy-retailer-to-adobe-lululemon/cN5IdquR9sS"
-  },
-  {
-   "category": "최근 뉴스",
-   "direction": "중립",
-   "date": "12/4",
-   "finding": "Gear Up for Adobe(ADBE) 4분기 수익: 주요 지표에 대한 월스트리트 추정",
-   "source": "Zacks · 자동 번역",
-   "url": "https://finance.yahoo.com/markets/stocks/articles/gear-adobe-adbe-q4-earnings-131503277.html"
   }
  ],
  "caveats": "숫자와 기사 제목을 규칙에 따라 자동으로 모은 자료입니다. 주가는 실적 자체보다 '기대 대비'에 반응하고, 기사 번역은 어색할 수 있습니다. 투자 권유가 아닙니다."

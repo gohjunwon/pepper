@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-05T21:21:41Z",
+ "updatedAt": "2026-12-06T21:23:12Z",
  "items": [
   {
    "date": "2026-12-07",
@@ -398,6 +398,18 @@
    "source": "NYSE",
    "url": "https://www.nyse.com/markets/hours-calendars",
    "auto": "mk"
+  },
+  {
+   "date": "2027-01-06",
+   "kind": "ER",
+   "name": "주요 실적",
+   "event": "주요 실적: Constellation Brands(STZ)",
+   "time": "1/6 발표 시각 미정",
+   "us": "1/6 ",
+   "note": "시가총액 200억 달러 이상",
+   "source": "Nasdaq 실적 달력",
+   "url": "https://www.nasdaq.com/market-activity/earnings",
+   "auto": "er"
   },
   {
    "date": "11월 말(날짜 미정)",

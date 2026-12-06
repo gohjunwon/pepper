@@ -1,14 +1,14 @@
 {
  "ticker": "SNPS",
  "name": "Synopsys",
- "updatedAt": "2026-12-05T21:21:41Z",
+ "updatedAt": "2026-12-06T21:23:12Z",
  "nextEarnings": {
   "kst": "12/9(수) 아침 6시 이후",
   "us": "12/8 장 마감 후",
   "estimate": "3.09"
  },
  "verdict": "긍정 단서 우세",
- "summary": "자동으로 모은 숫자 단서 6개 중 긍정 3개, 부정 0개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
+ "summary": "자동으로 모은 숫자 단서 7개 중 긍정 3개, 부정 0개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
  "signals": [
   {
    "category": "애널리스트 전망 변화",
@@ -41,6 +41,14 @@
    "finding": "최근 4분기 중 4번 예상보다 좋은 EPS를 냈습니다(평균 차이 +5.6%).",
    "source": "Yahoo Finance 실적 기록",
    "url": "https://finance.yahoo.com/quote/SNPS/analysis"
+  },
+  {
+   "category": "최근 뉴스",
+   "direction": "중립",
+   "date": "12/6",
+   "finding": "Synopsys Stock 팬 여러분, 달력에 12월 8일을 표시해 두세요.",
+   "source": "Barchart · 자동 번역",
+   "url": "https://www.barchart.com/story/news/9156682/dear-synopsys-stock-fans-mark-your-calendars-for-december-8"
   },
   {
    "category": "최근 뉴스",

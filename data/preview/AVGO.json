@@ -1,14 +1,14 @@
 {
  "ticker": "AVGO",
  "name": "Broadcom",
- "updatedAt": "2026-12-05T21:21:41Z",
+ "updatedAt": "2026-12-06T21:23:12Z",
  "nextEarnings": {
   "kst": "12/10(목) 아침 6시 이후",
   "us": "12/9 장 마감 후",
   "estimate": "3.45"
  },
  "verdict": "긍정 단서 우세",
- "summary": "자동으로 모은 숫자 단서 4개 중 긍정 3개, 부정 0개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
+ "summary": "자동으로 모은 숫자 단서 7개 중 긍정 3개, 부정 0개입니다. 애널리스트 전망·과거 기록·최근 기사 제목만 본 것이라 매장 방문·카드 결제 같은 현장 자료는 들어 있지 않습니다.",
  "signals": [
   {
    "category": "애널리스트 전망 변화",
@@ -41,6 +41,30 @@
    "finding": "최근 4분기 중 4번 예상보다 좋은 EPS를 냈습니다(평균 차이 +2.5%).",
    "source": "Yahoo Finance 실적 기록",
    "url": "https://finance.yahoo.com/quote/AVGO/analysis"
+  },
+  {
+   "category": "최근 뉴스",
+   "direction": "중립",
+   "date": "12/7",
+   "finding": "Fed 금리, 주택 판매, Broadcom, Costco, Toll Brothers, Lululemon 등 이번 주에 시청할 콘텐츠",
+   "source": "Barrons.com · 자동 번역",
+   "url": "https://www.barrons.com/articles/fed-interest-rates-home-sales-broadcom-costco-toll-brothers-lululemon-stocks-088711b8?siteid=yhoof2&yptr=yahoo"
+  },
+  {
+   "category": "최근 뉴스",
+   "direction": "중립",
+   "date": "12/7",
+   "finding": "Broadcom Inc.(AVGO): 맞춤형 AI 칩이 호황을 누리고 있지만 주식은 그렇지 않습니다.",
+   "source": "Insider Monkey · 자동 번역",
+   "url": "https://finance.yahoo.com/markets/stocks/articles/broadcom-inc-avgo-custom-ai-155213328.html"
+  },
+  {
+   "category": "최근 뉴스",
+   "direction": "중립",
+   "date": "12/6",
+   "finding": "이번 주 시장에서 기대할 사항: AVGO, GME, ADBE, LULU, COST 수익, Fed 회의, CPI 등",
+   "source": "Stocktwits · 자동 번역",
+   "url": "https://stocktwits.com/news-articles/markets/equity/what-to-expect-markets-this-week-dec-6-2026/cN5fQw7R9tE"
   }
  ],
  "caveats": "숫자와 기사 제목을 규칙에 따라 자동으로 모은 자료입니다. 주가는 실적 자체보다 '기대 대비'에 반응하고, 기사 번역은 어색할 수 있습니다. 투자 권유가 아닙니다."
