@@ -1,6 +1,6 @@
 {
  "session": "미국 12/7(월) 장 = 한국 12/7 밤 11:30 ~ 12/8 아침 6:00",
- "updatedAt": "2026-12-05T21:21:41Z",
+ "updatedAt": "2026-12-06T00:36:46Z",
  "note": "장 시작 전 기준 자동 수집 · 등락률 옆 괄호는 장전·장중·시간외 구분 · 기사 제목·요약은 자동 번역이라 어색할 수 있습니다 · 급등했어도 관련 기사가 확인되지 않은 종목은 넣지 않습니다",
  "items": [
   {
@@ -12,6 +12,16 @@
    "reason": "Novo Nordisk(NYSE: NVO), 2027년 1월 메디케어 보장으로 최고 용량 오젬픽 알약에 대한 FDA 장애물 통과. (기사 12/4 23:46 한국 시각)",
    "source": "Foreign Policy Journal · 자동 번역",
    "url": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxQSmo3ZzlSU3ZlRG96cUtlU0tzZDFKWG81XzIxbWhFNmFRa3NkYWY1VTRHZTlvQ3BKMU9iWkpsZVBVYlhhNTF0dzNJOGM0Y21FMkVYdGNPa2d0cmJpdG5tTWg4OUhObnY3cWN5dlZDRUpkVThFVWo3NDk5ZmJHX1hBS2V3dHhjSmhuR0Q4d3RUeXZhMGpKcUprZXQ1M0EzUmo3ZnhScjhqc25KNFlJZTF6aXA5bWY1Q0ZDMXhJRk9JZ1dLMFVBUWlTa0JJajF4ZmxDNWhVN3A4Z1hHWm9TOUJLOEs0eDNwX0NzSXFMcnFhb0Jha3hF?oc=5"
+  },
+  {
+   "v": 2,
+   "ticker": "MRK",
+   "name": "Merck &",
+   "move": "-0.0% (시간외)",
+   "kind": "FDA",
+   "reason": "머크(NYSE:MRK), 새로운 FDA 신청으로 종양학 파이프라인 강화. (기사 12/5 22:10 한국 시각)",
+   "source": "Kalkine Media · 자동 번역",
+   "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxOQXNtd1psaUhpclF1dGNUUml2MFRUY1hMbk1TLTZUN3RVcFZjQVYtNEpYU1pzbUxHaU1yYi1sLV9kNnA5QXhmTUp2XzFqYVJ1bkV1Z05TaUotM3c1ekRHZ2lub3B2YnFYa08wX0tfdElTSnhjZXNEMkFlZmEtcFpNYTNIUzY0OFpScENrc3R0NnExb0NnMVlHamFjZkFSUWswdklQTHRjQWJqSDZKajBKbFFIQndJUQ?oc=5"
   },
   {
    "v": 2,
@@ -29,7 +39,7 @@
    "name": "버텍스",
    "move": "-1.7% (시간외)",
    "kind": "FDA",
-   "reason": "Vertex Pharmaceuticals (NASDAQ:VRTX) Confronts FDA Delay In Expansion Plans. (기사 12/5 22:14 한국 시각)",
+   "reason": "Vertex Pharmaceuticals(NASDAQ:VRTX), FDA 확장 계획 지연에 직면. (기사 12/5 22:14 한국 시각)",
    "source": "Kalkine Media · 자동 번역",
    "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxNMTNIcDUxZWxOM1YwcFFubTdoQzZPeFBuOExsR0xLTUM3SXZpR0JuQmtsZF92VW9CRDBkZ05TaDZYSkF2MjZxdnF3WkRFWVRoamlKa3l4ZWczV0ZEX3hoLWRNZEFRbW1GMHdqdWNQVUZTc3A1MFo0OXpZZy1ROFE4M010RnZEejhNdUN3Zjg3UldvQWJtanBibXpOUVZyNEo3XzhGOWFHUEc1SG5mSXk1VUZIWlc3djh0ZHc?oc=5"
   }
