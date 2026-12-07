@@ -36,6 +36,7 @@ KEEP_BARS = 40
 EVERY_MIN = 10          # 한 바퀴가 이보다 빨리 끝나면 남은 시간만큼 쉼
 RATE = 18               # 키움 차트 조회 한도(초당 20회)보다 조금 낮게
 WORKERS = 8
+MAX_PAGES = 5           # 한 종목당 최대 쪽 수(1쪽 = 100봉). 세션 시작까지만 받음
 UA = {"User-Agent": "Mozilla/5.0"}
 
 TEMPLATE = {"kiwoom_appkey": "", "kiwoom_secretkey": "", "github_token": "",
@@ -104,24 +105,42 @@ def _wait_turn():
         time.sleep(t - now)
 
 
-def minute_bars(sym, stex, tok=None):
-    """키움 usa06011 미국주식 분 차트(1분). stex: ND 나스닥 / NY 뉴욕 / NA 아멕스"""
-    h = {"Content-Type": "application/json;charset=UTF-8", "authorization": "Bearer " + (tok or token()),
-         "api-id": "usa06011", "cont-yn": "N", "next-key": ""}
-    body = {"stex_tp": stex, "stk_cd": sym, "tic_scope": "1", "upd_stkpc_tp": "0", "exrt_appl_tp": "0"}
+def _post(h, body):
     for attempt in range(3):
         try:
             _wait_turn()
             r = requests.post(BASE + "/api/us/chart", headers=h, json=body, timeout=15)
             if r.status_code == 429:
                 time.sleep(1.5); continue
-            j = r.json()
-            break
+            return r.json(), r.headers
         except Exception:
             time.sleep(1)
-    else:
-        return None
-    rows = j.get("result_list") or []
+    return None, None
+
+
+def minute_bars(sym, stex, tok=None, since=None, max_pages=MAX_PAGES):
+    """키움 usa06011 미국주식 분 차트(1분). stex: ND 나스닥 / NY 뉴욕 / NA 아멕스
+    한 번에 100봉씩 오므로, since(한국시간)보다 옛날 봉이 나올 때까지 다음 쪽을 이어 받음"""
+    h = {"Content-Type": "application/json;charset=UTF-8", "authorization": "Bearer " + (tok or token()),
+         "api-id": "usa06011", "cont-yn": "N", "next-key": ""}
+    body = {"stex_tp": stex, "stk_cd": sym, "tic_scope": "1", "upd_stkpc_tp": "0", "exrt_appl_tp": "0"}
+    rows = []
+    stop_raw = None
+    if since is not None and _TZ is not None:
+        stop_raw = since.astimezone(_TZ).replace(tzinfo=None)
+    for _ in range(max_pages):
+        j, hd = _post(h, body)
+        if not j:
+            break
+        page = j.get("result_list") or []
+        rows += page
+        if not page or str(hd.get("cont-yn", "N")).upper() != "Y" or not hd.get("next-key"):
+            break
+        if stop_raw is not None:
+            oldest = pd.to_datetime(min(str(x.get("cntr_tm", ""))[:14] for x in page), format="%Y%m%d%H%M%S", errors="coerce")
+            if pd.notna(oldest) and oldest <= stop_raw:
+                break
+        h["cont-yn"], h["next-key"] = "Y", hd.get("next-key")
     if not rows:
         return None
     df = pd.DataFrame(rows)
@@ -138,23 +157,40 @@ def minute_bars(sym, stex, tok=None):
 
 
 def detect_tz(tok=None):
-    """키움 차트 시각이 한국시간인지 뉴욕시간인지 한 번만 판단.
-    거래가 가장 많은 정규장(뉴욕 09:30~16:00 = 한국 23:30~06:00)이 몇 시에 찍히는지로 봄 — 언제 실행해도 됨"""
+    """키움 차트 시각이 한국시간인지 뉴욕시간인지 한 번만 판단 (2026-12-07 점검 결과: 뉴욕시간)
+    ① 거래 중이면 가장 최근 봉 시각이 지금의 뉴욕/한국 시각 중 어디에 가까운지
+    ② 아니면 여러 쪽을 받아 거래가 가장 많은 시각이 정규장(뉴욕 9~16시)인지"""
     global _TZ
     mode = CFG.get("time_zone_of_kiwoom_chart", "auto")
     if mode in ("KST", "ET"):
         _TZ = KST if mode == "KST" else ET
         return _TZ
-    for sym, ex in (("AAPL", "ND"), ("MSFT", "ND"), ("TSLA", "ND"), ("JPM", "NY")):
-        d = minute_bars(sym, ex, tok)
+    for sym, ex in (("AAPL", "ND"), ("TSLA", "ND"), ("NVDA", "ND"), ("JPM", "NY")):
+        d = minute_bars(sym, ex, tok, max_pages=1)
+        if d is None:
+            continue
+        last = d.index[-1]
+        dk = abs((datetime.now(KST).replace(tzinfo=None) - last).total_seconds())
+        de = abs((datetime.now(ET).replace(tzinfo=None) - last).total_seconds())
+        if min(dk, de) <= 20 * 60:
+            _TZ = ET if de < dk else KST
+            log(f"키움 차트 시각을 {'뉴욕' if _TZ is ET else '한국'} 시간으로 판단 (최근 봉 {last:%m-%d %H:%M}, {sym})")
+            return _TZ
+    for sym, ex in (("AAPL", "ND"), ("MSFT", "ND")):
+        d = minute_bars(sym, ex, tok, max_pages=12)
         if d is None or d["Volume"].sum() <= 0:
             continue
         hour = d.groupby(d.index.hour)["Volume"].sum().idxmax()
-        _TZ = ET if 9 <= hour <= 16 else KST
+        if 9 <= hour <= 15:
+            _TZ = ET
+        elif hour >= 22 or hour <= 5:
+            _TZ = KST
+        else:
+            continue
         log(f"키움 차트 시각을 {'뉴욕' if _TZ is ET else '한국'} 시간으로 판단 (거래 많은 시각 {hour}시, {sym})")
         return _TZ
-    _TZ = KST
-    log("키움 차트 시각을 판단하지 못해 한국시간으로 봅니다. kiwoom_config.json 에서 KST/ET 로 정할 수 있습니다.")
+    _TZ = ET
+    log("키움 차트 시각을 뉴욕시간으로 봅니다(점검 결과 기준). kiwoom_config.json 에서 KST/ET 로 정할 수 있습니다.")
     return _TZ
 
 
@@ -177,6 +213,18 @@ def session_kst(key="overnight", now=None):
     return SESSIONS[key][2] if dst else SESSIONS[key][1]
 
 
+def session_start(key, now=None):
+    """가장 최근(진행 중이거나 지난) 그 세션의 시작 시각(한국시간)"""
+    now = (now or datetime.now(KST)).astimezone(KST)
+    for back in range(0, 8):
+        day = (now - timedelta(days=back)).date()
+        st, _ = session_kst(key, datetime.combine(day, dtime(12, 0), tzinfo=KST))
+        start = datetime.combine(day, st, tzinfo=KST)
+        if start <= now and start.weekday() < 5:
+            return start
+    return now - timedelta(days=1)
+
+
 def current_session(now=None):
     """지금(마감 후 15분까지 포함) 진행 중인 세션 이름, 없으면 None"""
     now = (now or datetime.now(KST)).astimezone(KST)
@@ -197,11 +245,11 @@ def session_part(d, key):
     return on if on.empty else on[on.index.date == on.index.date[-1]]
 
 
-def fetch(sym, cache, hint="", tok=None):
+def fetch(sym, cache, hint="", tok=None, since=None, max_pages=MAX_PAGES):
     order = [cache[sym]] if sym in cache else []
     order += [e for e in ([hint] if hint else []) + ["ND", "NY", "NA"] if e not in order]
     for ex in order:
-        d = minute_bars(sym, ex, tok)
+        d = minute_bars(sym, ex, tok, since, max_pages)
         if d is not None:
             cache[sym] = ex
             return localize(d)
@@ -215,9 +263,29 @@ def universe():
 
 
 # ---------------- 판별 ----------------
+def candidate_windows(s):
+    """고정 구간 + 세션 전체 + 최근 300봉 안의 최저점·최고점부터 지금까지(삼각형은 보통 큰 꼭짓점에서 시작)"""
+    n = len(s)
+    ws = set(WINDOWS)
+    if 45 <= n <= 300:
+        ws.add(n)
+    tail = s.iloc[-300:]
+    m = len(tail)
+    body_lo = np.minimum(tail["Open"].values, tail["Close"].values)
+    body_hi = np.maximum(tail["Open"].values, tail["Close"].values)
+    starts = {int(np.argmin(body_lo)), int(np.argmax(body_hi)),
+              int(np.argmin(tail["Low"].values)), int(np.argmax(tail["High"].values))}
+    for i in starts:
+        for back in (0, 5, 10):          # 꼭짓점 몇 봉 앞부터도(처음 거래량 급증 포함)
+            w = m - i + back
+            if 45 <= w <= min(300, m):
+                ws.add(w)
+    return sorted(w for w in ws if w <= n)
+
+
 def best_hit(s):
     best = None
-    for w in sorted(set(WINDOWS + ([len(s)] if 45 <= len(s) <= 300 else []))):   # 세션 전체 구간도 검사
+    for w in candidate_windows(s):
         if len(s) < w:
             continue
         seg = s.iloc[-w:]
@@ -260,8 +328,10 @@ def scan_once(tickers, key="overnight"):
     found, got, done = [], 0, 0
     names = list(tickers)
 
+    since = session_start(key)
+
     def work(t):
-        d = fetch(t, cache, tickers.get(t, ""), tok)
+        d = fetch(t, cache, tickers.get(t, ""), tok, since)
         if d is None:
             return t, None, None
         s = session_part(d, key)
@@ -317,7 +387,7 @@ def upload(obj, key="overnight"):
 def check(sym):
     detect_tz()
     cache = json.load(open(EXCD_FILE)) if os.path.exists(EXCD_FILE) else {}
-    d = fetch(sym, cache)
+    d = fetch(sym, cache, max_pages=12)
     if d is not None:
         print(f"{sym}: 거래소구분 {cache.get(sym)}")
     if d is None:
@@ -327,9 +397,7 @@ def check(sym):
     for key in SESSIONS:
         s = session_part(d, key)
         print(f"  [{SESSIONS[key][0]}] 봉 {len(s)}개" + (f", {s.index[0]:%m-%d %H:%M}~{s.index[-1]:%H:%M}" if len(s) else ""))
-        for w in sorted(set(WINDOWS + ([len(s)] if 45 <= len(s) <= 300 else []))):
-            if len(s) < w:
-                continue
+        for w in candidate_windows(s):
             r = analyze(s.iloc[-w:])
             print(f"     {w}분: {r['reason']}" + (f" 점수 {r['score']}" if r["pass"] else ""))
 
