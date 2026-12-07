@@ -3,3 +3,4 @@ tools/kiwoom_config.json
 tools/.kiwoom_token.json
 tools/kiwoom_exchange.json
 tools/overnight.json
+tools/premarket.json

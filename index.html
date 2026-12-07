@@ -86,10 +86,10 @@ footer{color:var(--mute);font-size:13.5px;padding:30px max(5vw,18px) 40px;max-wi
     <h2>세션과 갱신</h2>
     <table>
       <tr><th>세션</th><th>한국시간 (겨울 / 서머타임)</th><th>자료</th></tr>
-      <tr><td>🌙 야간거래 (키움 '주간거래')</td><td>10:00~17:45 / 09:00~16:45</td><td>키움증권 REST API (내 노트북에서 10분마다)</td></tr>
-      <tr><td>🌅 프리마켓</td><td>18:00~23:30 / 17:00~22:30</td><td>Yahoo Finance</td></tr>
+      <tr><td>🌙 야간거래 (키움 '주간거래')</td><td>10:00~17:45 / 09:00~16:45</td><td>키움증권</td></tr>
+      <tr><td>🌅 프리마켓</td><td>18:00~23:30 / 17:00~22:30</td><td>키움증권</td></tr>
     </table>
-    <p>야간거래는 노트북에서 키움 검색 프로그램이 켜져 있을 때 10분마다, 프리마켓은 평일 한국 17:00~24:00 동안 약 15분마다 새로 검색합니다. 세션이 끝난 뒤에는 그 세션의 마지막 구간 결과가 남아 있습니다.</p>
+    <p>노트북에서 <b>Pepper 삼각수렴 검색</b>(키움증권) 프로그램이 켜져 있는 동안, 평일 두 세션 시간에 미국 전체 종목을 반복해서 검색합니다(한 바퀴 약 10분). 세션이 끝난 뒤에는 그 세션의 마지막 구간 결과가 남아 있습니다. 거래가 없었던 1분(거래량 0)은 봉으로 치지 않습니다.</p>
     <h2>찾는 조건</h2>
     <ul>
       <li>최근 60·90·120·180·240분과 세션 전체 중 가장 삼각형다운 구간을 고릅니다.</li>
@@ -107,7 +107,7 @@ footer{color:var(--mute);font-size:13.5px;padding:30px max(5vw,18px) 40px;max-wi
     <p>검사 종목: 미국 전체 상장 주식 (ETF·워런트·우선주 제외)</p>
   </section>
 </div></main>
-<footer>Pepper · 데이터: 키움증권 REST API(야간거래), Yahoo Finance(프리마켓) · 투자 판단의 책임은 본인에게 있습니다.</footer>
+<footer>Pepper · 데이터: 키움증권 REST API · 투자 판단의 책임은 본인에게 있습니다.</footer>
 
 <script>
 const $=s=>document.querySelector(s);
@@ -152,8 +152,8 @@ function render(id,d){
   let h="";
   if(!d.updatedAt){
     h+=`<div class="note warn">${id==="overnight"
-      ?"아직 야간거래 결과가 없습니다. 노트북에서 <b>Pepper 야간거래 검색</b>(키움증권)을 실행하면 평일 한국 낮 시간에 10분마다 올라옵니다."
-      :"아직 프리마켓 결과가 없습니다. 평일 한국 17:00 이후에 첫 검색 결과가 올라옵니다."}</div>`;
+      ?"아직 야간거래 결과가 없습니다. 노트북에서 <b>Pepper 삼각수렴 검색</b>(키움증권)을 켜 두면 평일 한국 낮 야간거래 시간에 올라옵니다."
+      :"아직 프리마켓 결과가 없습니다. 노트북에서 <b>Pepper 삼각수렴 검색</b>(키움증권)을 켜 두면 평일 저녁 프리마켓 시간에 올라옵니다."}</div>`;
     el.innerHTML=h;return;
   }
   h+=`<p class="meta">검색 <span class="num">${esc(d.updatedAt)}</span> · 데이터 마지막 봉 <span class="num">${esc(d.lastBar||"-")}</span> · 검사 ${d.scanned}종목 · 한국시간</p>`;

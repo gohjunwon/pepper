@@ -1,51 +1,17 @@
 name: Pepper 삼각수렴 검색
 
+# 검색은 노트북의 tools/kiwoom_scan.py(키움증권)가 하고 결과(data/overnight.json, data/premarket.json)를 직접 올립니다.
+# 야후 프리마켓 1분봉은 거래량이 0으로 와서 거래량 추이를 볼 수 없어 GitHub에서는 검색하지 않습니다.
+# 이 워크플로는 Cloudflare 알람(tools/cloudflare-worker.js)이 보내는 실행 신호가 오류 나지 않도록 남겨 둔 빈 작업입니다.
 on:
-  schedule:
-    # 프리마켓: 한국 평일 17:00~24:00(= UTC 08~15시) 15분마다 → data/premarket.json
-    # 야간거래(data/overnight.json)는 노트북의 tools/kiwoom_overnight.py가 키움증권으로 받아 직접 올림
-    - cron: "*/15 8-15 * * 1-5"
-  push:
-    branches: [main]
-    paths: ["scripts/**", ".github/workflows/update.yml"]
   workflow_dispatch:
     inputs:
       mode:
-        description: "auto / premarket (Cloudflare 알람이 보내는 today·all은 auto로 처리)"
+        description: "사용하지 않음"
         default: "auto"
 
-permissions:
-  contents: write
-
-concurrency:
-  group: pepper-data
-  cancel-in-progress: false
-
 jobs:
-  scan:
+  noop:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install -q yfinance pandas lxml requests
-      - name: 검색
-        env:
-          INMODE: ${{ github.event.inputs.mode }}
-          EVT: ${{ github.event_name }}
-        run: |
-          MODE=auto
-          case "$INMODE" in premarket) MODE="$INMODE";; esac
-          if [ "$EVT" = "push" ]; then MODE=premarket; fi
-          python scripts/scan.py "$MODE"
-      - name: 저장
-        run: |
-          git config user.name "pepper-bot"
-          git config user.email "pepper-bot@users.noreply.github.com"
-          git add data
-          git diff --cached --quiet && exit 0
-          git commit -q -m "검색 갱신 $(TZ=Asia/Seoul date '+%m/%d %H:%M')"
-          for i in 1 2 3; do git pull -q --rebase -X theirs origin main && git push -q && exit 0; sleep 5; done
-          exit 1
+      - run: echo "검색은 노트북(키움증권)에서 합니다."

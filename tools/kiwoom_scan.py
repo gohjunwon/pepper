@@ -1,13 +1,15 @@
-"""Pepper 야간거래 검색 — 키움증권 REST API로 노트북에서 실행
+"""Pepper 삼각수렴 검색 (야간거래·프리마켓) — 키움증권 REST API로 노트북에서 실행
 
-평일 야간거래(키움 '주간거래') 시간 동안 계속 반복해서
+평일 야간거래(키움 '주간거래')와 프리마켓 시간 동안 계속 반복해서
   1) 키움 REST 미국주식 분 차트(usa06011)로 미국 전체 상장 주식 1분봉을 받고
   2) 삼각수렴 + 거래량 감소 종목을 찾아
-  3) GitHub 사이트(data/overnight.json)에 올립니다.
+  3) GitHub 사이트(data/overnight.json, data/premarket.json)에 올립니다.
+  (야후 프리마켓 1분봉은 거래량이 모두 0으로 와서 거래량 추이를 볼 수 없으므로 두 세션 모두 키움으로 봅니다)
 
 처음 한 번: 같은 폴더의 kiwoom_config.json 에 키움 앱키·시크릿, GitHub 토큰을 넣으세요.
 실행: 'Pepper 야간거래 검색.bat' 더블클릭 (창을 닫으면 멈춥니다)
-점검만: python kiwoom_overnight.py check RBLX
+점검만: python kiwoom_scan.py check RBLX
+한 번만: python kiwoom_scan.py overnight   (또는 premarket)
 """
 import json, os, sys, time, base64, threading
 from concurrent.futures import ThreadPoolExecutor
@@ -158,17 +160,35 @@ def localize(df):
     return d[d.index.notna()]
 
 
-def session_kst(now=None):
-    """야간거래(키움 주간거래) 한국시간: 겨울 10:00~17:45, 서머타임 09:00~16:45"""
+SESSIONS = {   # 한국시간 (겨울 / 서머타임)
+    "overnight": ("야간거래", (dtime(10, 0), dtime(17, 50)), (dtime(9, 0), dtime(16, 50))),
+    "premarket": ("프리마켓", (dtime(18, 0), dtime(23, 30)), (dtime(17, 0), dtime(22, 30))),
+}
+
+
+def session_kst(key="overnight", now=None):
     now = now or datetime.now(ET)
     dst = bool(now.astimezone(ET).dst())
-    return (dtime(9, 0), dtime(16, 50)) if dst else (dtime(10, 0), dtime(17, 50))
+    return SESSIONS[key][2] if dst else SESSIONS[key][1]
 
 
-def overnight_part(d):
-    """가장 최근 야간거래 세션 봉만 (프리마켓 봉이 섞이지 않게 계절별 시간으로 자름)"""
-    st, en = session_kst()
-    on = d[(d.index.time >= st) & (d.index.time <= en)]
+def current_session(now=None):
+    """지금(마감 후 15분까지 포함) 진행 중인 세션 이름, 없으면 None"""
+    now = (now or datetime.now(KST)).astimezone(KST)
+    if now.weekday() >= 5:
+        return None
+    for key in SESSIONS:
+        st, en = session_kst(key, now)
+        end = (datetime.combine(now.date(), en) + timedelta(minutes=15)).time()
+        if st <= now.time() <= end:
+            return key
+    return None
+
+
+def session_part(d, key):
+    """가장 최근 그 세션의 봉만, 거래 없는 봉(거래량 0)은 뺌"""
+    st, en = session_kst(key)
+    on = d[(d.index.time >= st) & (d.index.time <= en) & (d["Volume"] > 0)]
     return on if on.empty else on[on.index.date == on.index.date[-1]]
 
 
@@ -229,17 +249,17 @@ def to_rows(hits):
     return rows
 
 
-def scan_once(tickers):
+def scan_once(tickers, key="overnight"):
     cache = json.load(open(EXCD_FILE)) if os.path.exists(EXCD_FILE) else {}
     tok = token()
-    hits, last, nbars, got, done = [], None, [], 0, 0
+    found, got, done = [], 0, 0
     names = list(tickers)
 
     def work(t):
         d = fetch(t, cache, tickers.get(t, ""), tok)
         if d is None:
             return t, None, None
-        s = overnight_part(d)
+        s = session_part(d, key)
         return t, s, (best_hit(s) if len(s) else None)
 
     with ThreadPoolExecutor(WORKERS) as ex:
@@ -250,35 +270,37 @@ def scan_once(tickers):
             if s is None:
                 continue
             got += 1
-            if s.empty:
-                continue
-            nbars.append(len(s))
-            last = s.index[-1] if last is None or s.index[-1] > last else last
-            if r:
-                hits.append((t, r))
+            if not s.empty:
+                found.append((t, s, r))
     json.dump(cache, open(EXCD_FILE, "w"), indent=0)
-    out = {"session": "야간거래", "source": "키움증권",
+    # 오늘 세션이 없는 종목이 예전 날짜 세션으로 섞이지 않도록, 가장 최근 세션 날짜만 남김
+    day = max((s.index[-1].date() for _, s, _ in found), default=None)
+    found = [(t, s, r) for t, s, r in found if s.index[-1].date() == day]
+    nbars = [len(s) for _, s, _ in found]
+    last = max((s.index[-1] for _, s, _ in found), default=None)
+    hits = [(t, r) for t, _, r in found if r]
+    out = {"session": SESSIONS[key][0], "source": "키움증권",
            "updatedAt": datetime.now(KST).strftime("%Y-%m-%d %H:%M"),
            "lastBar": last.strftime("%Y-%m-%d %H:%M") if last is not None else None,
            "scanned": got, "medianBars": int(np.median(nbars)) if nbars else 0, "hits": to_rows(hits)}
-    log(f"받은 종목 {got}개, 야간거래 봉 있는 종목 {len(nbars)}개(중앙값 {out['medianBars']}봉), 포착 {len(out['hits'])}개")
+    log(f"[{SESSIONS[key][0]}] 받은 종목 {got}개, 세션 봉 있는 종목 {len(nbars)}개(중앙값 {out['medianBars']}봉), 포착 {len(out['hits'])}개")
     return out
 
 
 # ---------------- GitHub에 올리기 ----------------
-def upload(obj):
+def upload(obj, key="overnight"):
     tok = CFG.get("github_token")
-    local = os.path.join(HERE, "overnight.json")
+    local = os.path.join(HERE, f"{key}.json")
     json.dump(obj, open(local, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     if not tok:
         log(f"GitHub 토큰이 없어 내 컴퓨터에만 저장: {local}"); return
-    url = f"https://api.github.com/repos/{REPO}/contents/data/overnight.json"
+    url = f"https://api.github.com/repos/{REPO}/contents/data/{key}.json"
     h = {"Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json"}
     content = base64.b64encode(json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode()).decode()
     for _ in range(3):
         sha = requests.get(url, headers=h, timeout=20).json().get("sha")
         r = requests.put(url, headers=h, timeout=30, json={
-            "message": f"야간거래 갱신(키움) {obj['updatedAt'][5:]}", "content": content, "sha": sha,
+            "message": f"{obj['session']} 갱신(키움) {obj['updatedAt'][5:]}", "content": content, "sha": sha,
             "committer": {"name": "pepper-kiwoom", "email": "pepper-bot@users.noreply.github.com"}})
         if r.status_code in (200, 201):
             log("사이트에 올렸습니다."); return
@@ -287,11 +309,6 @@ def upload(obj):
 
 
 # ---------------- 실행 ----------------
-def in_session(now):
-    st, en = session_kst()
-    return now.weekday() < 5 and st <= now.time() <= (datetime.combine(now.date(), en) + timedelta(minutes=15)).time()
-
-
 def check(sym):
     cache = json.load(open(EXCD_FILE)) if os.path.exists(EXCD_FILE) else {}
     d = fetch(sym, cache)
@@ -300,13 +317,15 @@ def check(sym):
     if d is None:
         print(f"{sym}: 키움에서 1분봉을 받지 못했습니다."); return
     print(f"{sym}: 받은 1분봉 {len(d)}개, {d.index[0]:%m-%d %H:%M} ~ {d.index[-1]:%m-%d %H:%M} (한국시간)")
-    s = overnight_part(d)
-    print(f"  야간거래 구간 봉 {len(s)}개" + (f", {s.index[0]:%H:%M}~{s.index[-1]:%H:%M}" if len(s) else ""))
-    for w in WINDOWS:
-        if len(s) < w:
-            print(f"  {w}분: 데이터 부족"); continue
-        r = analyze(s.iloc[-w:])
-        print(f"  {w}분: {r['reason']}" + (f" 점수 {r['score']}" if r["pass"] else ""))
+    print(f"  거래량 0인 봉 {int((d['Volume'] == 0).sum())}개")
+    for key in SESSIONS:
+        s = session_part(d, key)
+        print(f"  [{SESSIONS[key][0]}] 봉 {len(s)}개" + (f", {s.index[0]:%m-%d %H:%M}~{s.index[-1]:%H:%M}" if len(s) else ""))
+        for w in sorted(set(WINDOWS + ([len(s)] if 45 <= len(s) <= 300 else []))):
+            if len(s) < w:
+                continue
+            r = analyze(s.iloc[-w:])
+            print(f"     {w}분: {r['reason']}" + (f" 점수 {r['score']}" if r["pass"] else ""))
 
 
 def main():
@@ -314,27 +333,28 @@ def main():
     CFG = load_cfg()
     if len(sys.argv) > 2 and sys.argv[1] == "check":
         check(sys.argv[2].upper()); return
-    once = len(sys.argv) > 1 and sys.argv[1] == "once"
+    once = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in ("overnight", "premarket") else None
     tickers = universe()
-    st, en = session_kst()
-    log(f"검사 종목 {len(tickers)}개(미국 전체). 평일 한국 {st:%H:%M}~{en:%H:%M} 야간거래 동안 반복 검색합니다. 창을 닫으면 멈춥니다.")
+    o, p = session_kst("overnight"), session_kst("premarket")
+    log(f"검사 종목 {len(tickers)}개(미국 전체). 평일 야간거래 {o[0]:%H:%M}~{o[1]:%H:%M}, "
+        f"프리마켓 {p[0]:%H:%M}~{p[1]:%H:%M}(한국시간) 동안 반복 검색합니다. 창을 닫으면 멈춥니다.")
+    day = datetime.now(KST).date()
     while True:
-        now = datetime.now(KST)
-        if once or in_session(now):
+        key = once or current_session()
+        if key:
+            if datetime.now(KST).date() != day:
+                tickers, day = universe(), datetime.now(KST).date()
             t0 = time.time()
             try:
-                upload(scan_once(tickers))
+                upload(scan_once(tickers, key), key)
             except Exception as e:
                 log("오류:", e)
             if once:
                 return
             time.sleep(max(30, EVERY_MIN * 60 - (time.time() - t0)))
         else:
-            log("야간거래 시간이 아니라 기다리는 중…")
+            log("야간거래·프리마켓 시간이 아니라 기다리는 중…")
             time.sleep(300)
-            if not in_session(datetime.now(KST)):
-                continue
-            tickers = universe()             # 새 날이 시작되면 종목 목록도 새로
 
 
 if __name__ == "__main__":
