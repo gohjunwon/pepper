@@ -21,8 +21,7 @@ KST, ET = ZoneInfo("Asia/Seoul"), ZoneInfo("America/New_York")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data")
 UA = {"User-Agent": "Mozilla/5.0"}
-WINDOWS = [60, 120, 180, 240]
-EXTRA = ["RBLX"]
+WINDOWS = [60, 90, 120, 180, 240]
 KEEP_BARS = 40          # 차트용 봉 데이터를 저장할 상위 종목 수
 
 
@@ -31,36 +30,30 @@ def log(*a):
     print(*a, flush=True)
 
 
-# ---------------- 종목 목록 ----------------
+# ---------------- 종목 목록: 미국 전체 상장 주식 ----------------
 def universe():
-    def wiki(url):
-        return pd.read_html(StringIO(requests.get(url, headers=UA, timeout=30).text))
-    t = list(EXTRA)
-    try:
-        t += wiki("https://en.wikipedia.org/wiki/List_of_S%26P_500_companies")[0]["Symbol"].tolist()
-    except Exception as e:
-        log("S&P500 목록 실패", e)
-    try:
-        for tb in wiki("https://en.wikipedia.org/wiki/Nasdaq-100"):
-            if "Ticker" in tb.columns:
-                t += tb["Ticker"].tolist(); break
-    except Exception as e:
-        log("나스닥100 목록 실패", e)
-    return sorted({str(s).replace(".", "-").strip() for s in t if str(s).strip()})
+    from universe import all_us, yahoo_symbol
+    return sorted({yahoo_symbol(t) for t in all_us()})
 
 
 # ---------------- 프리마켓: 야후 ----------------
-def yahoo_1m(tickers, batch=80):
+def yahoo_1m(tickers, batch=100):
     import yfinance as yf
     out = {}
     for i in range(0, len(tickers), batch):
         chunk = tickers[i:i + batch]
-        log(f"[프리마켓] {i + 1}~{i + len(chunk)} / {len(tickers)}")
-        try:
-            data = yf.download(chunk, period="2d", interval="1m", prepost=True, group_by="ticker",
-                               threads=True, progress=False, auto_adjust=False)
-        except Exception as e:
-            log("다운로드 실패", e); continue
+        if i % 1000 == 0:
+            log(f"[프리마켓] {i + 1}~ / {len(tickers)}")
+        data = None
+        for attempt in range(3):
+            try:
+                data = yf.download(chunk, period="2d", interval="1m", prepost=True, group_by="ticker",
+                                   threads=True, progress=False, auto_adjust=False)
+                break
+            except Exception as e:
+                log("다운로드 재시도", attempt + 1, e); time.sleep(10)
+        if data is None or data.empty:
+            continue
         for t in chunk:
             try:
                 d = data[t] if isinstance(data.columns, pd.MultiIndex) else data
@@ -88,7 +81,7 @@ def scan(raw, part):
         nbars.append(len(s))
         last = s.index[-1] if last is None or s.index[-1] > last else last
         best = None
-        for w in WINDOWS:
+        for w in sorted(set(WINDOWS + ([len(s)] if 45 <= len(s) <= 300 else []))):   # 세션 전체 구간도 검사
             if len(s) < w:
                 continue
             seg = s.iloc[-w:]

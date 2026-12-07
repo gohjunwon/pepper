@@ -1,7 +1,7 @@
 """Pepper 야간거래 검색 — 키움증권 REST API로 노트북에서 실행
 
-평일 한국 09:00~18:05(야간거래 = 키움 '주간거래' 시간) 동안 10분마다
-  1) 키움 REST 미국주식 분 차트(usa06011)로 S&P500+나스닥100 1분봉을 받고
+평일 야간거래(키움 '주간거래') 시간 동안 계속 반복해서
+  1) 키움 REST 미국주식 분 차트(usa06011)로 미국 전체 상장 주식 1분봉을 받고
   2) 삼각수렴 + 거래량 감소 종목을 찾아
   3) GitHub 사이트(data/overnight.json)에 올립니다.
 
@@ -9,7 +9,8 @@
 실행: 'Pepper 야간거래 검색.bat' 더블클릭 (창을 닫으면 멈춥니다)
 점검만: python kiwoom_overnight.py check RBLX
 """
-import json, os, sys, time, base64
+import json, os, sys, time, base64, threading
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, time as dtime
 from io import StringIO
 from zoneinfo import ZoneInfo
@@ -29,10 +30,11 @@ EXCD_FILE = os.path.join(HERE, "kiwoom_exchange.json")
 TOKEN_FILE = os.path.join(HERE, ".kiwoom_token.json")
 BASE = "https://api.kiwoom.com"
 REPO = "gohjunwon/pepper"
-WINDOWS = [60, 120, 180, 240]
-EXTRA = ["RBLX"]
+WINDOWS = [60, 90, 120, 180, 240]
 KEEP_BARS = 40
-EVERY_MIN = 10
+EVERY_MIN = 10          # 한 바퀴가 이보다 빨리 끝나면 남은 시간만큼 쉼
+RATE = 18               # 키움 차트 조회 한도(초당 20회)보다 조금 낮게
+WORKERS = 8
 UA = {"User-Agent": "Mozilla/5.0"}
 
 TEMPLATE = {"kiwoom_appkey": "", "kiwoom_secretkey": "", "github_token": "",
@@ -88,15 +90,28 @@ def _num(x):
 _TZ = None   # 키움 차트 시각의 시간대(자동 판별 결과)
 
 
-def minute_bars(sym, stex):
+_lock, _next = threading.Lock(), [0.0]
+
+
+def _wait_turn():
+    """여러 줄로 동시에 받되 초당 RATE회를 넘지 않게"""
+    with _lock:
+        now = time.time()
+        t = max(now, _next[0])
+        _next[0] = t + 1.0 / RATE
+    if t > now:
+        time.sleep(t - now)
+
+
+def minute_bars(sym, stex, tok=None):
     """키움 usa06011 미국주식 분 차트(1분). stex: ND 나스닥 / NY 뉴욕 / NA 아멕스"""
-    h = {"Content-Type": "application/json;charset=UTF-8", "authorization": "Bearer " + token(),
+    h = {"Content-Type": "application/json;charset=UTF-8", "authorization": "Bearer " + (tok or token()),
          "api-id": "usa06011", "cont-yn": "N", "next-key": ""}
     body = {"stex_tp": stex, "stk_cd": sym, "tic_scope": "1", "upd_stkpc_tp": "0", "exrt_appl_tp": "0"}
     for attempt in range(3):
         try:
+            _wait_turn()
             r = requests.post(BASE + "/api/us/chart", headers=h, json=body, timeout=15)
-            time.sleep(0.06)                  # 차트 조회 초당 20회 이하
             if r.status_code == 429:
                 time.sleep(1.5); continue
             j = r.json()
@@ -143,44 +158,41 @@ def localize(df):
     return d[d.index.notna()]
 
 
+def session_kst(now=None):
+    """야간거래(키움 주간거래) 한국시간: 겨울 10:00~17:45, 서머타임 09:00~16:45"""
+    now = now or datetime.now(ET)
+    dst = bool(now.astimezone(ET).dst())
+    return (dtime(9, 0), dtime(16, 50)) if dst else (dtime(10, 0), dtime(17, 50))
+
+
 def overnight_part(d):
-    """가장 최근 야간거래 세션(한국 09:00~18:00) 봉만"""
-    on = d[(d.index.time >= dtime(9, 0)) & (d.index.time <= dtime(18, 0))]
+    """가장 최근 야간거래 세션 봉만 (프리마켓 봉이 섞이지 않게 계절별 시간으로 자름)"""
+    st, en = session_kst()
+    on = d[(d.index.time >= st) & (d.index.time <= en)]
     return on if on.empty else on[on.index.date == on.index.date[-1]]
 
 
-def fetch(sym, cache):
-    for ex in ([cache[sym]] if sym in cache else ["ND", "NY", "NA"]):
-        d = minute_bars(sym, ex)
+def fetch(sym, cache, hint="", tok=None):
+    order = [cache[sym]] if sym in cache else []
+    order += [e for e in ([hint] if hint else []) + ["ND", "NY", "NA"] if e not in order]
+    for ex in order:
+        d = minute_bars(sym, ex, tok)
         if d is not None:
             cache[sym] = ex
             return localize(d)
     return None
 
 
-# ---------------- 종목 목록 ----------------
+# ---------------- 종목 목록: 미국 전체 상장 주식 ----------------
 def universe():
-    def wiki(url):
-        return pd.read_html(StringIO(requests.get(url, headers=UA, timeout=30).text))
-    t = list(EXTRA)
-    try:
-        t += wiki("https://en.wikipedia.org/wiki/List_of_S%26P_500_companies")[0]["Symbol"].tolist()
-    except Exception as e:
-        log("S&P500 목록 실패", e)
-    try:
-        for tb in wiki("https://en.wikipedia.org/wiki/Nasdaq-100"):
-            if "Ticker" in tb.columns:
-                t += tb["Ticker"].tolist(); break
-    except Exception as e:
-        log("나스닥100 목록 실패", e)
-    # 키움은 BRK.B 처럼 점 표기를 쓰는 경우가 있어 원래 표기 유지
-    return sorted({str(s).strip() for s in t if str(s).strip()})
+    from universe import all_us
+    return all_us()          # {종목: 거래소 힌트}
 
 
 # ---------------- 판별 ----------------
 def best_hit(s):
     best = None
-    for w in WINDOWS:
+    for w in sorted(set(WINDOWS + ([len(s)] if 45 <= len(s) <= 300 else []))):   # 세션 전체 구간도 검사
         if len(s) < w:
             continue
         seg = s.iloc[-w:]
@@ -219,22 +231,31 @@ def to_rows(hits):
 
 def scan_once(tickers):
     cache = json.load(open(EXCD_FILE)) if os.path.exists(EXCD_FILE) else {}
-    hits, last, nbars, got = [], None, [], 0
-    for i, t in enumerate(tickers):
-        if i % 100 == 0:
-            log(f"받는 중 {i + 1}~{min(i + 100, len(tickers))} / {len(tickers)}")
-        d = fetch(t, cache)
+    tok = token()
+    hits, last, nbars, got, done = [], None, [], 0, 0
+    names = list(tickers)
+
+    def work(t):
+        d = fetch(t, cache, tickers.get(t, ""), tok)
         if d is None:
-            continue
-        got += 1
+            return t, None, None
         s = overnight_part(d)
-        if s.empty:
-            continue
-        nbars.append(len(s))
-        last = s.index[-1] if last is None or s.index[-1] > last else last
-        r = best_hit(s)
-        if r:
-            hits.append((t, r))
+        return t, s, (best_hit(s) if len(s) else None)
+
+    with ThreadPoolExecutor(WORKERS) as ex:
+        for t, s, r in ex.map(work, names):
+            done += 1
+            if done % 500 == 0:
+                log(f"{done} / {len(names)} 종목 확인")
+            if s is None:
+                continue
+            got += 1
+            if s.empty:
+                continue
+            nbars.append(len(s))
+            last = s.index[-1] if last is None or s.index[-1] > last else last
+            if r:
+                hits.append((t, r))
     json.dump(cache, open(EXCD_FILE, "w"), indent=0)
     out = {"session": "야간거래", "source": "키움증권",
            "updatedAt": datetime.now(KST).strftime("%Y-%m-%d %H:%M"),
@@ -267,12 +288,15 @@ def upload(obj):
 
 # ---------------- 실행 ----------------
 def in_session(now):
-    return now.weekday() < 5 and dtime(9, 0) <= now.time() <= dtime(18, 5)
+    st, en = session_kst()
+    return now.weekday() < 5 and st <= now.time() <= (datetime.combine(now.date(), en) + timedelta(minutes=15)).time()
 
 
 def check(sym):
     cache = json.load(open(EXCD_FILE)) if os.path.exists(EXCD_FILE) else {}
     d = fetch(sym, cache)
+    if d is not None:
+        print(f"{sym}: 거래소구분 {cache.get(sym)}")
     if d is None:
         print(f"{sym}: 키움에서 1분봉을 받지 못했습니다."); return
     print(f"{sym}: 받은 1분봉 {len(d)}개, {d.index[0]:%m-%d %H:%M} ~ {d.index[-1]:%m-%d %H:%M} (한국시간)")
@@ -292,7 +316,8 @@ def main():
         check(sys.argv[2].upper()); return
     once = len(sys.argv) > 1 and sys.argv[1] == "once"
     tickers = universe()
-    log(f"검사 종목 {len(tickers)}개. 평일 한국 09:00~18:05 동안 {EVERY_MIN}분마다 검색합니다. 창을 닫으면 멈춥니다.")
+    st, en = session_kst()
+    log(f"검사 종목 {len(tickers)}개(미국 전체). 평일 한국 {st:%H:%M}~{en:%H:%M} 야간거래 동안 반복 검색합니다. 창을 닫으면 멈춥니다.")
     while True:
         now = datetime.now(KST)
         if once or in_session(now):
@@ -307,6 +332,9 @@ def main():
         else:
             log("야간거래 시간이 아니라 기다리는 중…")
             time.sleep(300)
+            if not in_session(datetime.now(KST)):
+                continue
+            tickers = universe()             # 새 날이 시작되면 종목 목록도 새로
 
 
 if __name__ == "__main__":
