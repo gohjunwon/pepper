@@ -2,16 +2,16 @@ name: Pepper 삼각수렴 검색
 
 on:
   schedule:
-    # 한국 평일 09:00~24:00(= UTC 00~15시) 15분마다. 실제 받는 세션은 scan.py가 시각을 보고 정함
-    #   야간거래(한국 09:00~18:30) → data/overnight.json, 프리마켓(한국 17:00~23:59) → data/premarket.json
-    - cron: "*/15 0-15 * * 1-5"
+    # 프리마켓: 한국 평일 17:00~24:00(= UTC 08~15시) 15분마다 → data/premarket.json
+    # 야간거래(data/overnight.json)는 노트북의 tools/kiwoom_overnight.py가 키움증권으로 받아 직접 올림
+    - cron: "*/15 8-15 * * 1-5"
   push:
     branches: [main]
     paths: ["scripts/**", ".github/workflows/update.yml"]
   workflow_dispatch:
     inputs:
       mode:
-        description: "auto / overnight / premarket / both (Cloudflare 알람이 보내는 today·all은 auto로 처리)"
+        description: "auto / premarket (Cloudflare 알람이 보내는 today·all은 auto로 처리)"
         default: "auto"
 
 permissions:
@@ -31,22 +31,14 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -q yfinance pandas lxml requests
-      - name: 한국투자증권 토큰 재사용(토큰은 하루 1번만 발급)
-        uses: actions/cache@v4
-        with:
-          path: ~/.kis_token.json
-          key: kis-token-${{ github.run_id }}
-          restore-keys: kis-token-
       - name: 검색
         env:
-          KIS_APP_KEY: ${{ secrets.KIS_APP_KEY }}
-          KIS_APP_SECRET: ${{ secrets.KIS_APP_SECRET }}
           INMODE: ${{ github.event.inputs.mode }}
           EVT: ${{ github.event_name }}
         run: |
           MODE=auto
-          case "$INMODE" in overnight|premarket|both) MODE="$INMODE";; esac
-          if [ "$EVT" = "push" ]; then MODE=both; fi
+          case "$INMODE" in premarket) MODE="$INMODE";; esac
+          if [ "$EVT" = "push" ]; then MODE=premarket; fi
           python scripts/scan.py "$MODE"
       - name: 저장
         run: |

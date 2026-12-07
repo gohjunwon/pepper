@@ -5,19 +5,14 @@
 
 | 세션 | 한국시간 (겨울 / 서머타임) | 자료 | 결과 파일 |
 |---|---|---|---|
-| 🌙 야간거래 (키움 '주간거래') | 10:00~17:45 / 09:00~16:45 | 한국투자증권 Open API (EXCD BAQ·BAY·BAA) | `data/overnight.json` |
+| 🌙 야간거래 (키움 '주간거래') | 10:00~17:45 / 09:00~16:45 | 키움증권 REST API usa06011 — 노트북에서 `tools/kiwoom_overnight.py` | `data/overnight.json` |
 | 🌅 프리마켓 | 18:00~23:30 / 17:00~22:30 | Yahoo Finance | `data/premarket.json` |
 
 ## 갱신
-GitHub Actions(`.github/workflows/update.yml`)가 평일 한국 09:00~24:00 동안 15분마다 실행되고, Cloudflare 알람(`tools/cloudflare-worker.js`)이 보내는 신호(today·all)로도 실행됩니다. `scripts/scan.py`가 지금 시각에 맞는 세션만 새로 받고, 아니면 직전 결과를 그대로 둡니다.
-
-## 비밀값 (Settings → Secrets and variables → Actions)
-| 이름 | 내용 |
-|---|---|
-| `KIS_APP_KEY` | 한국투자증권 Open API 앱키 (실전) |
-| `KIS_APP_SECRET` | 한국투자증권 Open API 시크릿 |
-
-없으면 프리마켓만 검색합니다. 시세 조회만 하고 주문은 내지 않습니다. 토큰은 Actions 캐시에 저장해 하루 한 번만 발급합니다.
+- **프리마켓**: GitHub Actions(`.github/workflows/update.yml`)가 평일 한국 17:00~24:00 동안 15분마다(Cloudflare 알람 신호로도) 실행.
+- **야간거래**: 노트북에서 `tools/Pepper 야간거래 검색.bat` 실행 → 평일 한국 09:00~18:05 동안 10분마다 키움에서 1분봉을 받아 판별하고 `data/overnight.json`을 GitHub API로 올림.
+  - 같은 폴더 `kiwoom_config.json`에 키움 앱키·시크릿, GitHub 토큰(pepper 저장소 Contents 읽기·쓰기 권한)을 넣음. 이 파일은 저장소에 올리지 않음.
+  - 점검: `python kiwoom_overnight.py check RBLX`
 
 ## 판별 기준 (`scripts/tri_core.py`)
 - 최근 60·120·180·240분 중 가장 점수 높은 구간
