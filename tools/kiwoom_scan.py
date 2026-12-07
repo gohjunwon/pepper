@@ -14,7 +14,6 @@
 import json, os, sys, time, base64, threading
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, time as dtime
-from io import StringIO
 from zoneinfo import ZoneInfo
 
 import numpy as np
@@ -138,25 +137,31 @@ def minute_bars(sym, stex, tok=None):
     return out if len(out) else None
 
 
-def localize(df):
-    """키움 차트 시각을 한국시간으로. 설정이 auto면 마지막 봉이 지금과 가까운 쪽(한국/뉴욕)으로 판단"""
+def detect_tz(tok=None):
+    """키움 차트 시각이 한국시간인지 뉴욕시간인지 한 번만 판단.
+    거래가 가장 많은 정규장(뉴욕 09:30~16:00 = 한국 23:30~06:00)이 몇 시에 찍히는지로 봄 — 언제 실행해도 됨"""
     global _TZ
-    if _TZ is None:
-        mode = CFG.get("time_zone_of_kiwoom_chart", "auto")
-        if mode in ("KST", "ET"):
-            _TZ = KST if mode == "KST" else ET
-        else:
-            last = df.index[-1]
-            dk = abs((datetime.now(KST).replace(tzinfo=None) - last).total_seconds())
-            de = abs((datetime.now(ET).replace(tzinfo=None) - last).total_seconds())
-            if min(dk, de) > 45 * 60:          # 거래 중인 종목이 아니면 판단 보류(이번 종목만 한국시간으로 봄)
-                tz = KST
-            else:
-                _TZ = KST if dk <= de else ET
-                log(f"키움 차트 시각을 {'한국' if _TZ is KST else '뉴욕'} 시간으로 판단")
-    tz = _TZ or KST
+    mode = CFG.get("time_zone_of_kiwoom_chart", "auto")
+    if mode in ("KST", "ET"):
+        _TZ = KST if mode == "KST" else ET
+        return _TZ
+    for sym, ex in (("AAPL", "ND"), ("MSFT", "ND"), ("TSLA", "ND"), ("JPM", "NY")):
+        d = minute_bars(sym, ex, tok)
+        if d is None or d["Volume"].sum() <= 0:
+            continue
+        hour = d.groupby(d.index.hour)["Volume"].sum().idxmax()
+        _TZ = ET if 9 <= hour <= 16 else KST
+        log(f"키움 차트 시각을 {'뉴욕' if _TZ is ET else '한국'} 시간으로 판단 (거래 많은 시각 {hour}시, {sym})")
+        return _TZ
+    _TZ = KST
+    log("키움 차트 시각을 판단하지 못해 한국시간으로 봅니다. kiwoom_config.json 에서 KST/ET 로 정할 수 있습니다.")
+    return _TZ
+
+
+def localize(df):
+    """키움 차트 시각을 한국시간으로"""
     d = df.copy()
-    d.index = d.index.tz_localize(tz, ambiguous="NaT", nonexistent="NaT").tz_convert(KST)
+    d.index = d.index.tz_localize(_TZ or KST, ambiguous="NaT", nonexistent="NaT").tz_convert(KST)
     return d[d.index.notna()]
 
 
@@ -310,6 +315,7 @@ def upload(obj, key="overnight"):
 
 # ---------------- 실행 ----------------
 def check(sym):
+    detect_tz()
     cache = json.load(open(EXCD_FILE)) if os.path.exists(EXCD_FILE) else {}
     d = fetch(sym, cache)
     if d is not None:
@@ -335,6 +341,7 @@ def main():
         check(sys.argv[2].upper()); return
     once = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in ("overnight", "premarket") else None
     tickers = universe()
+    detect_tz()
     o, p = session_kst("overnight"), session_kst("premarket")
     log(f"검사 종목 {len(tickers)}개(미국 전체). 평일 야간거래 {o[0]:%H:%M}~{o[1]:%H:%M}, "
         f"프리마켓 {p[0]:%H:%M}~{p[1]:%H:%M}(한국시간) 동안 반복 검색합니다. 창을 닫으면 멈춥니다.")
