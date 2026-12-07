@@ -104,7 +104,7 @@ footer{color:var(--mute);font-size:13.5px;padding:30px max(5vw,18px) 40px;max-wi
       <li><b>폭</b>: 끝 폭 ÷ 시작 폭 (작을수록 뾰족하게 수렴). <b>거래량</b>: 끝 ÷ 처음 (작을수록 많이 줄어듦).</li>
       <li><b>꼭지점까지</b>: 두 선이 만나기까지 남은 분.</li>
     </ul>
-    <p>검사 종목: 미국 전체 상장 주식 (ETF·워런트·우선주 제외)</p>
+    <p>검사 종목: 미국 전체 상장 주식 중 <b>현재가 70달러 미만</b> (ETF·워런트·우선주 제외)</p>
   </section>
 </div></main>
 <footer>Pepper · 데이터: 키움증권 REST API · 투자 판단의 책임은 본인에게 있습니다.</footer>
@@ -156,7 +156,7 @@ function render(id,d){
       :"아직 프리마켓 결과가 없습니다. 노트북에서 <b>Pepper 삼각수렴 검색</b>(키움증권)을 켜 두면 평일 저녁 프리마켓 시간에 올라옵니다."}</div>`;
     el.innerHTML=h;return;
   }
-  h+=`<p class="meta">검색 <span class="num">${esc(d.updatedAt)}</span> · 데이터 마지막 봉 <span class="num">${esc(d.lastBar||"-")}</span> · 검사 ${d.scanned}종목 · 한국시간</p>`;
+  h+=`<p class="meta">검색 <span class="num">${esc(d.updatedAt)}</span> · 데이터 마지막 봉 <span class="num">${esc(d.lastBar||"-")}</span> · 검사 ${d.scanned}종목${d.maxPrice?` · ${d.maxPrice}달러 미만`:""} · 한국시간</p>`;
   if(!hits.length){el.innerHTML=h+`<p class="empty">이번 구간에는 조건에 맞는 종목이 없습니다.</p>`;return}
   h+=`<div class="list">`;
   hits.forEach((r,i)=>{

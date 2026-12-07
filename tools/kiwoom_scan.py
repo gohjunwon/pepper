@@ -36,11 +36,13 @@ KEEP_BARS = 40
 EVERY_MIN = 10          # 한 바퀴가 이보다 빨리 끝나면 남은 시간만큼 쉼
 RATE = 18               # 키움 차트 조회 한도(초당 20회)보다 조금 낮게
 WORKERS = 8
+MAX_PRICE = 70          # 실행 때 kiwoom_config.json 의 max_price 로 덮어씀
 MAX_PAGES = 5           # 한 종목당 최대 쪽 수(1쪽 = 100봉). 세션 시작까지만 받음
 UA = {"User-Agent": "Mozilla/5.0"}
 
 TEMPLATE = {"kiwoom_appkey": "", "kiwoom_secretkey": "", "github_token": "",
-            "time_zone_of_kiwoom_chart": "auto"}
+            "time_zone_of_kiwoom_chart": "auto", "max_price": 70}
+DEFAULT_MAX_PRICE = 70      # 이 가격(달러) 미만 종목만 검색. kiwoom_config.json 의 max_price 로 바꿀 수 있음
 
 
 def log(*a):
@@ -323,6 +325,8 @@ def to_rows(hits):
 
 
 def scan_once(tickers, key="overnight"):
+    global MAX_PRICE
+    MAX_PRICE = float(CFG.get("max_price") or DEFAULT_MAX_PRICE)
     cache = json.load(open(EXCD_FILE)) if os.path.exists(EXCD_FILE) else {}
     tok = token()
     found, got, done = [], 0, 0
@@ -335,6 +339,8 @@ def scan_once(tickers, key="overnight"):
         if d is None:
             return t, None, None
         s = session_part(d, key)
+        if len(s) and s["Close"].iloc[-1] >= MAX_PRICE:       # 지금 가격이 상한 이상이면 제외
+            return t, s.iloc[0:0], None
         return t, s, (best_hit(s) if len(s) else None)
 
     with ThreadPoolExecutor(WORKERS) as ex:
@@ -354,7 +360,7 @@ def scan_once(tickers, key="overnight"):
     nbars = [len(s) for _, s, _ in found]
     last = max((s.index[-1] for _, s, _ in found), default=None)
     hits = [(t, r) for t, _, r in found if r]
-    out = {"session": SESSIONS[key][0], "source": "키움증권",
+    out = {"session": SESSIONS[key][0], "source": "키움증권", "maxPrice": MAX_PRICE,
            "updatedAt": datetime.now(KST).strftime("%Y-%m-%d %H:%M"),
            "lastBar": last.strftime("%Y-%m-%d %H:%M") if last is not None else None,
            "scanned": got, "medianBars": int(np.median(nbars)) if nbars else 0, "hits": to_rows(hits)}

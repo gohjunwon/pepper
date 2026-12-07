@@ -15,7 +15,7 @@
 - 점검: `python kiwoom_scan.py check RBLX` / 한 번만: `python kiwoom_scan.py premarket`
 
 ## 검사 종목
-미국 전체 상장 주식(나스닥 트레이더 공개 목록, `scripts/universe.py`, 하루 한 번 새로 받음) — ETF·워런트·유닛·권리·우선주 제외. 목록을 못 받으면 S&P500+나스닥100.
+미국 전체 상장 주식(나스닥 트레이더 공개 목록, `scripts/universe.py`, 하루 한 번 새로 받음) — ETF·워런트·유닛·권리·우선주 제외. 현재가 70달러 미만만(`kiwoom_config.json`의 `max_price`). 목록을 못 받으면 S&P500+나스닥100.
 
 ## 판별 기준 (`scripts/tri_core.py`)
 - 최근 60·90·120·180·240분과 세션 전체 구간 중 가장 점수 높은 구간
