@@ -12,8 +12,8 @@ const W = [
   ['glasses', '안경|선글라스|안경테|고글|아이웨어|glasses|sunglasses|eyewear'],
   ['ring', '반지|링|ring'],
   ['muffler', '머플러|목도리|스카프|넥워머|숄|muffler|scarf'],
-  ['bag', '가방|백팩|숄더백|토트백|크로스백|에코백|클러치|메신저백|보스턴백|버킷백|미니백|호보백|백|backpack|bag|tote'],
-  ['acc', '목걸이|팔찌|귀걸이|귀찌|벨트|시계|장갑|넥타이|타이|헤어핀|헤어밴드|키링|브로치|necklace|bracelet|earrings?|belt|watch|gloves?'],
+  ['bag', '가방|백팩|숄더백|토트백|크로스백|에코백|클러치|메신저백|보스턴백|버킷백|미니백|호보백|장바구니|백|backpack|bag|tote'],
+  ['acc', '목걸이|팔찌|귀걸이|귀찌|벨트|시계|장갑|넥타이|타이|헤어핀|헤어밴드|키링|브로치|파우치|necklace|bracelet|earrings?|belt|watch|gloves?'],
   ['top', '티셔츠|셔츠|티|맨투맨|스웨트셔츠|스웻셔츠|후드|후디|후드티|니트|스웨터|블라우스|나시|민소매|탱크탑|슬리브리스|폴로|피케|롱슬리브|긴팔|반팔|터틀넥|폴라|크롭탑|뷔스티에|상의|탑|크루넥|풀오버|t-?shirts?|tee|shirts?|sweater|sweatshirt|hoodie|knit|blouse|top|tank|pullover|turtleneck'],
 ].map(([s, r]) => [s, r.split('|')])
 
@@ -115,8 +115,11 @@ function fromJson(doc, base) {
 const bestSrc = (i) => i?.getAttribute('data-original') || i?.getAttribute('data-src') || i?.getAttribute('data-lazy') || i?.getAttribute('ec-data-src') || (i?.getAttribute('src')?.startsWith('data:') ? '' : i?.getAttribute('src')) || (i?.getAttribute('srcset') || '').split(',')[0].trim().split(' ')[0]
 const big = (u) => u.replace(/([?&])(width|w|RS|sw)=\d+/i, '$1$2=900').replace(/thumbnails\/images/, 'images').replace(/\?w=\d+$/, '')
 const junk = /no_?-?image|no_?img|logo|icon|sprite|banner|blank|spacer|loading|badge|chip|swatch|profile|review|btn_|\.svg|\.gif/i
-const PRICE = /(?:₩|KRW\s*)?\s*(\d{1,3}(?:,\d{3})+|\d{4,7})\s*원?|₩\s*(\d+)/g
-const prices = (t) => [...t.replace(/[\d,]+\s*\+|리뷰\s*[\d,]+|\([\d,]+\)|[\d,]+\s*(?:개|명|건|p|P|점|적립)/g, ' ').matchAll(PRICE)].map((m) => num(m[1] ?? m[2])).filter((n) => n >= 900 && n < 2e7)
+/** 한 상품 칸의 글에서 가격 후보. 배송비·적립·쿠폰·상품 번호는 뺌 */
+const prices = (t) => {
+  t = t.replace(/(?:배송비?|적립|쿠폰|포인트|리뷰|후기|찜|무료)[^\d]{0,8}[\d,]+\s*원?/g, ' ').replace(/[\d,]+\s*원?\s*(?:이상|적립|할인|쿠폰|배송)|[\d,]+\s*\+|\([\d,]+\)|[\d,]+\s*(?:개|명|건|p|P|점)/g, ' ')
+  const g = [...t.matchAll(/(?<![\w-])(\d{1,3}(?:,\d{3})+)|(?<![\w,-])(\d{4,7})\s*원|₩\s*(\d{4,7})/g)].map((m) => num(m[1] ?? m[2] ?? m[3])).filter((n) => n >= 900 && n < 2e7).slice(0, 4), mx = Math.max(...g); return g.filter((n) => n >= mx * 0.12)
+}
 
 export function parsePage(html, url) {
   const doc = typeof html === 'string' ? new DOMParser().parseFromString(html, 'text/html') : html, og = (p) => doc.querySelector(`meta[property="${p}"],meta[name="${p}"]`)?.getAttribute('content')?.trim() ?? ''
@@ -158,7 +161,7 @@ function listing(doc, url) {
     const lab = (a.getAttribute('aria-label') || '').split(',')[0].trim(), alt = (im.getAttribute('alt') || '').trim(), lines = [...card.querySelectorAll('*')].filter((e) => !e.children.length).map(txt).filter((t) => t.length > 3 && t.length < 90 && !/^[\d,.%\s원₩+()-]+$/.test(t) && !/^(무료배송|품절|쿠폰|단독|신상|NEW|BEST|SALE|좋아요|리뷰)/i.test(t))
     const cand = [lab, alt, ...lines].filter((t) => t && t.length > 2), name = cand.find((t) => classify(t)) ?? cand[0]; if (!name) continue
     if (/^[^\s]{1,6}\/[^\s]{1,8}$/.test(name)) continue // '재킷/베스트' 같은 분류 이름
-    put({ name, price: Math.min(...p.slice(0, 3)), img: junk.test(bestSrc(im)) ? '' : abs(bestSrc(im), url), url: u })
+    put({ name, price: Math.min(...p), img: junk.test(bestSrc(im)) ? '' : abs(bestSrc(im), url), url: u })
   }
   if (seen.size < 4) for (const o of fromJson_(doc, url)) put(o)
   const r = [...seen.values()].slice(0, 80); r.skipped = skip; return r

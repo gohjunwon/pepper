@@ -117,6 +117,7 @@ export function rate(set, me, want) {
   // 핏 균형과 사이즈
   const wide = (i) => i && has(i, /오버|와이드|루즈|벌룬|빅|wide|over/i), low = set.find((i) => i.slot === 'bottom' || i.slot === 'skirt')
   if (face && low && wide(face) !== wide(low)) { s += 3; why.push(wide(low) ? '아래는 넉넉하고 위는 단정한 균형' : '위는 넉넉하고 아래는 깔끔한 균형') }
+  const wrong = me.sex === 'f' ? /\b(MEN|MENS|MAN)\b|남성|남자|맨즈/i : /\b(WOMEN|WOMENS|WOMAN)\b|여성|여자|우먼|브라우스|스커트|치마|원피스/i; s -= set.filter((i) => has(i, wrong) || (me.sex !== 'f' && ['skirt', 'dress'].includes(i.slot))).length * 14
   const f = set.map((i) => i.fitScore).filter((v) => v != null); if (f.length) s += (Math.min(...f) - 65) / 6
   const cost = set.reduce((a, i) => a + (i.own ? 0 : i.price || 0), 0), unknown = set.filter((i) => !i.own && !i.price).length
   if (want.budget && cost > want.budget) s -= 60
@@ -125,13 +126,13 @@ export function rate(set, me, want) {
 /** 담은 옷으로 만들 수 있는 조합 중 좋은 것부터. lock: 꼭 넣을 옷 id */
 export function combos(items, me, want, n = 8, lock = []) {
   const by = (s) => { const l = items.filter((i) => [].concat(s).includes(i.slot)), k = l.filter((i) => lock.includes(i.id)); return (k.length ? k : l).sort((a, b) => (b.fitScore ?? 60) - (a.fitScore ?? 60)).slice(0, 14) }
-  const tops = by('top'), dr = by('dress'), low = by(['bottom', 'skirt']), sh = by('shoes'), ou = by('outer'), ex = ['hat', 'socks', 'glasses', 'muffler', 'bag', 'ring', 'acc'].map((s) => by(s))
+  const tops = by('top'), dr = by('dress'), low = by(['bottom', 'skirt']), sh = by('shoes'), ou = by('outer'), ex = ['hat', 'socks', 'glasses', 'muffler', 'bag', 'ring', 'acc'].map((s) => (['bag', 'ring', 'acc'].includes(s) ? by(s).filter((i) => lock.includes(i.id)) : by(s)))
   const base = []; for (const t of tops) for (const b of low) base.push([t, b]); for (const d of dr) base.push([d]); if (!base.length) { for (const t of tops) base.push([t]); for (const b of low) base.push([b]) } if (!base.length && ou.length) for (const o of ou) base.push([o])
   let P = base.map((s) => rate(s, me, { ...want, temp: null })).sort((a, b) => b.score - a.score).slice(0, 90).map((r) => r.set), out = []
   const oLock = ou.some((o) => lock.includes(o.id))
   for (const s of P) for (const o of [oLock ? undefined : null, ...ou].filter((x) => x !== undefined)) { if (s[0] === o) continue; const q = o ? [...s, o] : s; for (const x of sh.length ? sh : [null]) out.push(rate(x ? [...q, x] : q, me, want)) }
   out.sort((a, b) => b.score - a.score)
-  const pick = [], used = new Map(); for (const r of out) { const main = r.set.filter((i) => i.slot !== 'shoes'), k = main.map((i) => i.id).join(); if (used.has(k)) continue; const rep = main.reduce((a, i) => a + (used.get('i' + i.id) ?? 0), 0); r.rank = r.score - rep * 4; used.set(k, 1); pick.push(r); for (const i of main) used.set('i' + i.id, (used.get('i' + i.id) ?? 0) + 1); if (pick.length > n * 4) break }
+  const pick = [], used = new Map(); for (const r of out) { const main = r.set.filter((i) => i.slot !== 'shoes'), k = main.map((i) => i.id).join(); if (used.has(k)) continue; const rep = main.reduce((a, i) => a + (used.get('i' + i.id) ?? 0), 0); r.rank = r.score - rep * 7; used.set(k, 1); pick.push(r); for (const i of main) used.set('i' + i.id, (used.get('i' + i.id) ?? 0) + 1); if (pick.length > n * 12) break }
   pick.sort((a, b) => b.rank - a.rank)
   return pick.slice(0, n).map((r, k) => { // 소품은 하나만. 꼭 넣기로 고른 것과, 추운 날의 목도리는 따로
     let best = null, extra = 0
