@@ -1,194 +1,21 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pepper · 1분봉 삼각수렴 검색기</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
-<style>
-/* 기존 Pepper 화면의 색·글꼴을 그대로 이어 씀: 회백 바탕, 회청 글자, 남색 강조 하나. 상승 빨강·하락 파랑(국내 관례) */
-:root{color-scheme:light dark;
---bg:light-dark(#f3f4f6,#14181d);--card:light-dark(#ffffff,#1b2027);--ink:light-dark(#1f2731,#d6dce3);--mute:light-dark(#5d6874,#8d98a4);
---line:light-dark(#dfe3e8,#2a3139);--acc:light-dark(#2b4a6f,#93b2d6);--acc-s:light-dark(#e8eef5,#1f2b3a);--acc-ink:light-dark(#ffffff,#0f141a);
---up:light-dark(#c8352d,#e8918a);--dn:light-dark(#2d5a96,#8fb0dc);--tri:light-dark(#5f8a2a,#a3c86b);
---g-bg:light-dark(#e6f2ea,#1b2a22);--g-ink:light-dark(#2f6845,#94c9a6);
---a-bg:light-dark(#f6efdf,#2c2719);--a-ink:light-dark(#7a5a18,#d9bf85);
---r-bg:light-dark(#f7e8e6,#2e1f1e);--r-ink:light-dark(#8e3a32,#e6a39c)}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 "Noto Sans KR",Inter,sans-serif;-webkit-font-smoothing:antialiased}
-.num{font-family:Inter,"Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums}
-.band{padding:clamp(24px,4vw,44px) max(5vw,18px)}
-.wrap{max-width:1080px;margin:0 auto}
-h1{font-size:clamp(28px,4.2vw,38px);line-height:1.2;margin:0 0 10px;font-weight:700;letter-spacing:-.02em;text-wrap:balance}
-.sub{color:var(--mute);margin:0;max-width:62ch;font-size:16px}
-.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:end}
-.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.kpi{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:12px 16px}
-.kpi b{display:block;font-size:clamp(28px,4.5vw,38px);line-height:1.1;font-weight:700;color:var(--acc)}
-.kpi span{font-size:14px;color:var(--mute)}
-nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.tabs{display:flex;gap:2px;overflow-x:auto;max-width:1080px;margin:0 auto;padding:0 max(5vw,18px)}
-.tabs a{flex:none;padding:14px 16px;min-height:50px;color:var(--mute);text-decoration:none;font-weight:500;font-size:16px;border-bottom:2px solid transparent}
-.tabs a[aria-current=page]{color:var(--acc);border-color:var(--acc);font-weight:700}
-.tabs a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-section[hidden]{display:none}
-.note{border-left:3px solid var(--acc);background:var(--acc-s);padding:14px 18px;border-radius:0 8px 8px 0;font-size:15.5px;margin:0 0 18px}
-.note.warn{border-color:var(--a-ink);background:var(--a-bg);color:var(--a-ink)}
-.meta{font-size:14px;color:var(--mute);margin:0 0 14px}
-.list{display:grid;gap:10px}
-.item{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:14px 18px;cursor:pointer;min-height:64px}
-.tk{font-weight:700;font-size:19px;line-height:1.25}
-.tk small{font-weight:400;font-size:14.5px;color:var(--mute);margin-left:8px;font-family:"Noto Sans KR",sans-serif}
-.sc{font-weight:700;font-size:22px;color:var(--acc);text-align:right;line-height:1.1}.sc small{display:block;font-size:12.5px;color:var(--mute);font-weight:400}
-.chips{margin-top:4px;display:flex;flex-wrap:wrap;gap:6px}
-.chip{display:inline-block;font-size:13px;font-weight:500;padding:2px 9px;border-radius:6px;background:var(--bg);border:1px solid var(--line);color:var(--mute);white-space:nowrap}
-.chip.t{background:var(--g-bg);color:var(--g-ink);border-color:transparent;font-weight:700}
-.body{padding:0 18px 16px;border-top:1px solid var(--line)}
-.lv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 10px}
-.lv div{background:var(--bg);border-radius:8px;padding:8px 10px}
-.lv span{display:block;font-size:12.5px;color:var(--mute)}.lv b{font-size:17px}
-.lv .u b{color:var(--up)}.lv .d b{color:var(--dn)}
-.stat{font-size:14.5px;color:var(--mute);margin:8px 0 0}
-svg.ch{width:100%;height:auto;display:block;margin-top:6px}
-.empty{color:var(--mute);padding:18px 0}
-.guide h2{font-size:20px;margin:26px 0 8px}.guide p,.guide li{max-width:68ch}
-table{border-collapse:collapse;font-size:15px;margin:8px 0}th,td{border-bottom:1px solid var(--line);padding:6px 10px;text-align:left}
-a{color:var(--acc)}
-footer{color:var(--mute);font-size:13.5px;padding:30px max(5vw,18px) 40px;max-width:1080px;margin:0 auto}
-@media (max-width:640px){.hero{grid-template-columns:1fr}.lv{grid-template-columns:1fr 1fr}.lv .x{grid-column:span 2}}
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https://wsrv.nl; font-src 'self'; worker-src 'self' blob:; connect-src 'self' blob: data: https://r.jina.ai https://wsrv.nl https://api.open-meteo.com; base-uri 'none'; form-action 'self'">
+<title>입어봄 · 사기 전에 내 사진에 입혀 보기</title>
+<meta name="description" content="전신 사진 한 장과 쇼핑몰 링크로 옷을 내 몸 치수에 맞춰 입혀 보고, 사이즈·기온·조합·합계 금액까지 확인합니다. 사진은 내 기기 안에서만 처리됩니다.">
+<meta name="theme-color" content="#e6e9ec">
+<meta property="og:title" content="입어봄"><meta property="og:description" content="사기 전에 내 사진에 입혀 보기">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="vendor/font/font.css"><link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="band"><div class="wrap hero">
-  <div>
-    <h1>1분봉 삼각수렴 검색기</h1>
-    <p class="sub">미국주식 1분봉이 삼각형으로 좁혀지고 거래량도 줄어드는 종목을 <b>야간거래</b>와 <b>프리마켓</b>에서 따로 찾습니다. 꼬리나 거래량이 중간에 튀어도 잡습니다.</p>
-  </div>
-  <div class="kpis">
-    <div class="kpi"><b class="num" id="k-on">–</b><span>🌙 야간거래 포착</span></div>
-    <div class="kpi"><b class="num" id="k-pm">–</b><span>🌅 프리마켓 포착</span></div>
-  </div>
-</div></header>
-
-<nav><div class="tabs" role="tablist">
-  <a href="#overnight" data-tab="overnight">🌙 야간거래</a>
-  <a href="#premarket" data-tab="premarket">🌅 프리마켓</a>
-  <a href="#guide" data-tab="guide">안내</a>
-</div></nav>
-
-<main class="band" style="padding-top:22px"><div class="wrap">
-  <section id="overnight"></section>
-  <section id="premarket" hidden></section>
-  <section id="guide" class="guide" hidden>
-    <div class="note">매수·매도 추천이 아닙니다. 차트 모양만 기계적으로 골라낸 목록이라, 위로 돌파할지 아래로 이탈할지는 알려 주지 않습니다.</div>
-    <h2>세션과 갱신</h2>
-    <table>
-      <tr><th>세션</th><th>한국시간 (겨울 / 서머타임)</th><th>자료</th></tr>
-      <tr><td>🌙 야간거래 (키움 '주간거래')</td><td>10:00~17:45 / 09:00~16:45</td><td>키움증권</td></tr>
-      <tr><td>🌅 프리마켓</td><td>18:00~23:30 / 17:00~22:30</td><td>키움증권</td></tr>
-    </table>
-    <p>노트북에서 <b>Pepper 삼각수렴 검색</b>(키움증권) 프로그램이 켜져 있는 동안, 평일 두 세션 시간에 미국 전체 종목을 반복해서 검색합니다(한 바퀴 약 10분). 세션이 끝난 뒤에는 그 세션의 마지막 구간 결과가 남아 있습니다. 거래가 없었던 1분(거래량 0)은 봉으로 치지 않습니다.</p>
-    <h2>찾는 조건</h2>
-    <ul>
-      <li>최근 60·90·120·180·240분과 세션 전체 중 가장 삼각형다운 구간을 고릅니다.</li>
-      <li>고점은 낮아지거나 수평, 저점은 높아지거나 수평이고, 끝 폭이 시작 폭의 50% 이하 (대칭·상승·하락 삼각형).</li>
-      <li>거래량: 처음보다 줄어든 흐름 — 중앙값이 줄었거나, 처음의 최대 거래량이 가장 크거나, 거래량 봉우리를 이은 선이 내려가면 인정합니다. 끝에서 다시 몇 번 터져도 괜찮습니다.</li>
-      <li>아직 삼각형 안에 있는 종목만 (이미 돌파·이탈한 종목은 제외).</li>
-      <li>튀는 봉 허용: 선은 꼬리가 아닌 몸통 기준으로 긋고, 혼자 동떨어진 꼭짓점은 빼고 다시 그으며, 거래량은 중앙값으로 비교합니다.</li>
-    </ul>
-    <h2>항목 뜻</h2>
-    <ul>
-      <li><b>위 돌파선 / 아래 이탈선</b>: 지금 시점의 삼각형 윗선·아랫선 가격.</li>
-      <li><b>폭</b>: 끝 폭 ÷ 시작 폭 (작을수록 뾰족하게 수렴). <b>거래량</b>: 끝 ÷ 처음 (작을수록 많이 줄어듦).</li>
-      <li><b>꼭지점까지</b>: 두 선이 만나기까지 남은 분.</li>
-    </ul>
-    <p>검사 종목: 미국 전체 상장 주식 중 <b>현재가 70달러 미만</b> (ETF·워런트·우선주 제외)</p>
-  </section>
-</div></main>
-<footer>Pepper · 데이터: 키움증권 REST API · 투자 판단의 책임은 본인에게 있습니다.</footer>
-
-<script>
-const $=s=>document.querySelector(s);
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fmt=v=>v>=100?v.toFixed(2):v>=1?v.toFixed(3):v.toFixed(4);
-let NAMES={};
-
-function tabTo(id){
-  if(!["overnight","premarket","guide"].includes(id))id="overnight";
-  document.querySelectorAll("main section").forEach(s=>s.hidden=s.id!==id);
-  document.querySelectorAll(".tabs a").forEach(a=>{if(a.dataset.tab===id)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
-}
-document.querySelectorAll(".tabs a").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();history.replaceState(null,"","#"+a.dataset.tab);tabTo(a.dataset.tab)}));
-
-function chart(b){
-  const n=b.c.length,W=720,H1=250,H2=80,G=14,P=6,R=56,w=W-R-P;
-  const lo=Math.min(...b.l,b.d[0],b.d[1]),hi=Math.max(...b.h,b.u[0],b.u[1]),pad=(hi-lo)*.05||1e-6;
-  const y=v=>P+(hi+pad-v)/(hi-lo+2*pad)*(H1-2*P);
-  const x=i=>P+(i+.5)*w/n, bw=Math.max(1,w/n*.65);
-  const vmax=Math.max(...b.v)||1, yv=v=>H1+G+H2-(v/vmax)*H2;
-  let s=`<svg class="ch" viewBox="0 0 ${W} ${H1+G+H2+22}" role="img" aria-label="1분봉 차트와 거래량">`;
-  for(let k=0;k<=3;k++){const v=lo+(hi-lo)*k/3;s+=`<line x1="${P}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${W-R+6}" y="${y(v)+4}" font-size="12" fill="var(--mute)" class="num">${fmt(v)}</text>`}
-  for(let i=0;i<n;i++){
-    const up=b.c[i]>=b.o[i],col=up?"var(--up)":"var(--dn)",t=Math.min(y(b.o[i]),y(b.c[i])),hh=Math.max(1,Math.abs(y(b.o[i])-y(b.c[i])));
-    s+=`<line x1="${x(i)}" x2="${x(i)}" y1="${y(b.h[i])}" y2="${y(b.l[i])}" stroke="${col}" stroke-width="1"/><rect x="${x(i)-bw/2}" y="${t}" width="${bw}" height="${hh}" fill="${col}"/>`;
-    s+=`<rect x="${x(i)-bw/2}" y="${yv(b.v[i])}" width="${bw}" height="${H1+G+H2-yv(b.v[i])}" fill="${col}" opacity=".75"/>`;
-  }
-  s+=`<line x1="${x(0)}" y1="${y(b.u[0])}" x2="${x(n-1)}" y2="${y(b.u[1])}" stroke="var(--tri)" stroke-width="2.5"/>`;
-  s+=`<line x1="${x(0)}" y1="${y(b.d[0])}" x2="${x(n-1)}" y2="${y(b.d[1])}" stroke="var(--tri)" stroke-width="2.5"/>`;
-  // 거래량 추세선(로그 회귀)
-  let sx=0,sy=0,sxx=0,sxy=0;b.v.forEach((v,i)=>{const ly=Math.log1p(v);sx+=i;sy+=ly;sxx+=i*i;sxy+=i*ly});
-  const sl=(n*sxy-sx*sy)/(n*sxx-sx*sx||1),ic=(sy-sl*sx)/n,vt=i=>Math.max(0,Math.expm1(ic+sl*i));
-  s+=`<line x1="${x(0)}" y1="${yv(Math.min(vt(0),vmax))}" x2="${x(n-1)}" y2="${yv(Math.min(vt(n-1),vmax))}" stroke="var(--tri)" stroke-width="2.5"/>`;
-  s+=`<line x1="${P}" x2="${W-R}" y1="${H1+G/2}" y2="${H1+G/2}" stroke="var(--line)"/>`;
-  [0,Math.floor(n/2),n-1].forEach((i,k)=>s+=`<text x="${x(i)}" y="${H1+G+H2+17}" font-size="12" fill="var(--mute)" text-anchor="${["start","middle","end"][k]}" class="num">${b.tm[i]}</text>`);
-  return s+"</svg>";
-}
-
-function render(id,d){
-  const el=$("#"+id),hits=d.hits||[];
-  $(id==="overnight"?"#k-on":"#k-pm").textContent=d.updatedAt?hits.length:"–";
-  let h="";
-  if(!d.updatedAt){
-    h+=`<div class="note warn">${id==="overnight"
-      ?"아직 야간거래 결과가 없습니다. 노트북에서 <b>Pepper 삼각수렴 검색</b>(키움증권)을 켜 두면 평일 한국 낮 야간거래 시간에 올라옵니다."
-      :"아직 프리마켓 결과가 없습니다. 노트북에서 <b>Pepper 삼각수렴 검색</b>(키움증권)을 켜 두면 평일 저녁 프리마켓 시간에 올라옵니다."}</div>`;
-    el.innerHTML=h;return;
-  }
-  h+=`<p class="meta">검색 <span class="num">${esc(d.updatedAt)}</span> · 데이터 마지막 봉 <span class="num">${esc(d.lastBar||"-")}</span> · 검사 ${d.scanned}종목${d.maxPrice?` · ${d.maxPrice}달러 미만`:""} · 한국시간</p>`;
-  if(!hits.length){el.innerHTML=h+`<p class="empty">이번 구간에는 조건에 맞는 종목이 없습니다.</p>`;return}
-  h+=`<div class="list">`;
-  hits.forEach((r,i)=>{
-    const nm=NAMES[r.t]?`<small>${esc(NAMES[r.t])}</small>`:"";
-    h+=`<div class="item"><button class="head" aria-expanded="false" data-i="${i}">
-      <div><div class="tk num">${esc(r.t)}${nm}</div>
-      <div class="chips"><span class="chip t">${esc(r.type)}</span><span class="chip num">${r.win}분</span><span class="chip num">${esc(r.from)}~${esc(r.to)}</span>${r.spk?`<span class="chip">튀는봉 ${r.spk}개 무시</span>`:""}</div></div>
-      <div class="sc num">${r.score}<small>점수</small></div></button>
-      <div class="body" hidden>
-        <div class="lv"><div class="u"><span>위 돌파선</span><b class="num">${fmt(r.up)}</b></div><div><span>현재가</span><b class="num">${fmt(r.price)}</b></div><div class="d x"><span>아래 이탈선</span><b class="num">${fmt(r.lo)}</b></div></div>
-        <p class="stat">폭 <b class="num">${r.wr}</b> · 거래량 <b class="num">${r.vr}</b> · 꼭짓점 고/저 <span class="num">${esc(r.touch)}</span> · 꼭지점까지 <span class="num">${r.apex}</span>분</p>
-        <div class="cbox"></div>
-      </div></div>`;
-  });
-  el.innerHTML=h+`</div>`;
-  el.querySelectorAll(".head").forEach(b=>b.addEventListener("click",()=>{
-    const body=b.nextElementSibling,open=body.hidden;body.hidden=!open;b.setAttribute("aria-expanded",open);
-    const r=hits[+b.dataset.i],box=body.querySelector(".cbox");
-    if(open&&!box.innerHTML)box.innerHTML=r.bars?chart(r.bars):`<p class="stat">상위 40개 종목만 차트를 보여 줍니다.</p>`;
-  }));
-}
-
-async function load(){
-  try{NAMES=await (await fetch("tools/names_ko.json",{cache:"no-store"})).json()}catch(e){}
-  for(const id of ["overnight","premarket"]){
-    try{render(id,await (await fetch(`data/${id}.json?t=${Date.now()}`,{cache:"no-store"})).json())}
-    catch(e){$("#"+id).innerHTML=`<p class="empty">결과 파일을 불러오지 못했습니다.</p>`}
-  }
-}
-tabTo(location.hash.slice(1)||(()=>{const h=new Date(Date.now()+9*3600e3).getUTCHours();return h>=17||h<9?"premarket":"overnight"})());
-load();
-setInterval(load,5*60e3);
-</script>
+<div id="app"></div>
+<div id="layer"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript>자바스크립트를 켜야 쓸 수 있습니다.</noscript>
+<script type="module" src="boot.js"></script>
 </body>
 </html>

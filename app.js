@@ -1,0 +1,281 @@
+import { GROUPS, SLOT, classify, host, parse } from './parse.js'
+import { MOOD, TPO, bodyOf, colorName, combos, fit, itemTemp, outfitTemp, won } from './judge.js'
+import { CITY, bookmarklet, getPhoto, photo, readUrl, unclip, weather } from './net.js'
+import * as db from './db.js'
+
+const $ = (s, r = document) => r.querySelector(s), esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+const S = { me: { sex: 'm', h: '', w: '', fit: 'regular', cold: 'mid', tone: '' }, items: [], on: {}, size: {}, adj: {}, lock: [], want: { temp: null, mood: 'all', tpo: 'any', budget: 0 }, city: '', wx: null, back: '', tuck: false, looks: [], keep: true, sel: null, fold: {}, person: null, info: {}, busy: '', recs: [], tip: true }
+const url = new Map() // 화면에 쓰는 임시 주소
+let photoBlob = null, shown = null, origin = null
+
+// ── 작업 스레드 ──
+const W = new Worker('./engine/worker.js', { type: 'module' }), waits = new Map(); let seq = 0, got = new Set()
+W.onmessage = ({ data: d }) => { if (d.id) { const w = waits.get(d.id); waits.delete(d.id); d.err ? w[1](new Error(d.err)) : w[0](d.ok) } else if (d.ready) { S.ready = true; busy('') } else if (d.error) { S.dead = d.error; toast(d.error) } }
+W.onerror = () => { S.dead = '이 브라우저에서는 입혀 보기 도구를 실행할 수 없습니다. 크롬이나 엣지 최신 버전에서 열어 주세요.'; toast(S.dead) }
+const call = (op, args) => new Promise((a, b) => { waits.set(++seq, [a, b]); W.postMessage({ id: seq, op, args }) })
+
+let tt; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), Math.max(2600, m.length * 85)) }
+function busy(m) { S.busy = m; const b = $('.busy'); if (b) { b.hidden = !m; b.textContent = m } }
+let st; const save = () => { clearTimeout(st); st = setTimeout(() => { const { me, on, size, adj, lock, want, city, back, tuck, keep } = S; db.set('state', { me, on, size, adj, lock, want, city, back, tuck, keep }); db.set('items', S.items.map(({ busy: _, err: __, ...i }) => i)) }, 300) }
+const it = (id) => S.items.find((i) => i.id === id), worn = () => Object.values(S.on).map(it).filter(Boolean), body = () => bodyOf(S.me)
+const fits = (i) => { const f = fit(i, S.me, body()); i.fitScore = f.best ? f.best.score : null; return f }
+const rowOf = (i) => { const f = fits(i); return f.rows.find((r) => r.label === S.size[i.id]) ?? f.best }
+const thumb = (i, w = 240) => (url.get('cut' + i.id) ?? (i.imgs[i.pick ?? 0] ? photo(url.get('up' + i.id) ?? i.imgs[i.pick ?? 0], w) : ''))
+const img = (i, w, c = '') => { const s = thumb(i, w); return s ? `<img src="${esc(s)}" alt="" loading="lazy" ${s.startsWith('https') ? 'crossorigin="anonymous" referrerpolicy="no-referrer"' : ''} class="${c} ${url.has('cut' + i.id) ? 'cut' : ''}">` : `<span class="ph"></span>` }
+
+// ── 옷 담기 ──
+function addItems(list, quiet) {
+  let n = 0, first = null
+  for (const x of list) {
+    const same = S.items.find((i) => (x.url && i.url === x.url && x.full && i.url !== '' && !/^https:\/\/shop\.invalid/.test(x.url)) || (i.name === x.name && i.price === x.price && i.imgs[0] === x.imgs[0]))
+    if (same) { if (x.full && !same.full) Object.assign(same, { ...x, id: same.id, slot: same.slot }); first ??= same; continue }
+    const i = { ...x, id: 'i' + Date.now().toString(36) + (n++).toString(36) + Math.random().toString(36).slice(2, 5), at: Date.now() }; S.items.unshift(i); first ??= i
+  }
+  const g = GROUPS.find(([, s]) => first && s.includes(first.slot)); if (g) S.fold[g[0]] = false
+  if (!quiet) { const c = {}; for (const x of list) c[SLOT[x.slot]] = (c[SLOT[x.slot]] ?? 0) + 1; toast(list.length === 1 ? `${SLOT[list[0].slot]}에 담았습니다.` : `${list.length}개를 나눠 담았습니다: ${Object.entries(c).map(([k, v]) => `${k} ${v}`).join(', ')}`) }
+  save(); side(); recs(); return first
+}
+async function addUrl(t) {
+  const m = String(t).match(/https?:\/\/[^\s"'<>]+/i) ?? (/^[\w-]+(\.[\w-]+)+\/?\S*$/.test(String(t).trim()) ? ['https://' + String(t).trim()] : null)
+  if (!m) return toast('쇼핑몰 주소(https://…)를 붙여넣어 주세요.')
+  const u = m[0]; S.fail = null; S.loading = u; side()
+  try { const p = await readUrl(u); S.loading = null; $('#url') && ($('#url').value = ''); const f = addItems(p.items); if (p.type === 'product' && f) { S.sel = f.id; if (S.person) wear(f.id); side() } } catch (e) { S.loading = null; S.fail = { u, m: e.message, code: e.code }; side() }
+}
+async function detail(i) { // 목록에서 담은 옷은 고를 때 상품 페이지를 읽어 실측과 소재를 채움
+  if (i.full || i.tried || !/^https?:/.test(i.url) || i.sample) return
+  i.tried = true; i.more = true; side(); try { const p = await readUrl(i.url); if (p.type === 'product') { const x = p.items[0]; Object.assign(i, { sizes: x.sizes, bodyChart: x.bodyChart, material: x.material, thick: x.thick, thickBy: x.thickBy, season: x.season, stretch: x.stretch, model: x.model, words: x.words, full: true, imgs: [...new Set([...i.imgs, ...x.imgs])].slice(0, 12), price: i.price ?? x.price }); if (S.on[i.slot] === i.id) draw() } } catch { /* 표준 치수로 계속 */ }
+  i.more = false; save(); side(); recs()
+}
+
+/** 사진에서 옷을 오려 냄. 여러 장이면 가장 알맞은 장을 고름 */
+const prepping = new Map()
+function prep(i) {
+  if (got.has(i.id)) return Promise.resolve(true); if (prepping.has(i.id)) return prepping.get(i.id)
+  const p = (async () => {
+    i.busy = true; side(); const src = (k) => url.get('up' + i.id) ?? i.imgs[k], slot = i.slot; let best = null, blobs = {}
+    const test = async (k) => { try { const b = await getPhoto(src(k)); blobs[k] = b; const r = await call('garment', { id: i.id, blob: b, slot, name: i.name }); if (r.ok && (!best || r.score > best.r.score + 0.02)) best = { k, r } ; return r } catch (e) { i.why = e.message; return null } }
+    if (slot === 'acc') { i.busy = false; return false }
+    if (i.pick != null) await test(i.pick); else { const N = Math.min(5, i.imgs.length || 1); for (let k = 0; k < N; k++) { const r = await test(k); if (r?.ok && r.score > 0.62) break } }
+    if (!best) { i.busy = false; i.err = i.why || '사진에서 옷을 찾지 못했습니다. 옷만 나온 다른 사진을 골라 주세요.'; side(); return false }
+    if (i.pick == null && Object.keys(blobs).length > 1) await call('garment', { id: i.id, blob: blobs[best.k], slot, name: i.name })
+    i.pick ??= best.k; i.colors = best.r.colors; i.cut = best.r.cut; i.busy = false; i.err = ''; got.add(i.id); setCut(i.id, best.r.thumb); db.set('cut' + i.id, best.r.thumb); save(); side(); return true
+  })().finally(() => prepping.delete(i.id)); prepping.set(i.id, p); return p
+}
+function setCut(id, b) { const o = url.get('cut' + id); if (o) URL.revokeObjectURL(o); if (b) url.set('cut' + id, URL.createObjectURL(b)); else url.delete('cut' + id) }
+
+function wear(id, only) {
+  const i = it(id); if (!i) return
+  if (i.slot === 'dress') { delete S.on.top; delete S.on.bottom; delete S.on.skirt } else if (['top', 'bottom', 'skirt'].includes(i.slot)) delete S.on.dress
+  if (i.slot === 'bottom') delete S.on.skirt; if (i.slot === 'skirt') delete S.on.bottom
+  S.on[i.slot] = id; if (!only) { save(); foot(); draw(); detail(i) }
+}
+const off = (id) => { for (const k in S.on) if (S.on[k] === id) delete S.on[k]; save(); foot(); side(); recsMark(); draw() }
+
+let dn = 0
+async function draw() {
+  if (!S.person) return; const my = ++dn, L = worn().filter((i) => i.slot !== 'acc')
+  busy(L.some((i) => !got.has(i.id)) ? '옷을 오려 내는 중' : '입히는 중'); let ok = []
+  for (const i of L) if (await prep(i)) ok.push(i); else if (my === dn && i.err) toast(`${i.name}: ${i.err}`)
+  if (my !== dn) return; ok = ok.filter((i) => Object.values(S.on).includes(i.id)); busy('입히는 중')
+  try { const r = await render(ok); if (my !== dn) return; const u = URL.createObjectURL(r.blob); if (shown && shown !== origin) URL.revokeObjectURL(shown); shown = u; S.info = r.info; S.blob = r.blob; $('.frame>img').src = u; tape() } catch (e) { console.error(e); if (my === dn) toast('입히지 못했습니다. 다른 사진으로 해 보세요.') }
+  if (my === dn) { busy(''); recs(true); foot() }
+}
+const pack = (i, label) => { const f = fits(i), r = f.rows.find((x) => x.label === (label ?? S.size[i.id])) ?? f.best, v = { ...(r?.v ?? {}) }; for (const k in v) if (Array.isArray(v[k])) v[k] = (v[k][0] + v[k][1]) / 2; return { id: i.id, slot: i.slot, name: i.name, sz: v, adj: S.adj[i.id] } }
+const render = (L, labels = {}) => call('wear', { items: L.map((i) => pack(i, labels[i.id])), body: body(), opt: { backdrop: S.back || null, tuck: S.tuck } })
+
+// ── 내 사진 ──
+async function setPhoto(blob, sample) {
+  S.first = false; busy(S.ready ? '몸의 위치를 찾는 중' : '처음 한 번 도구를 내려받는 중 (약 40MB)')
+  try {
+    if (/hei[cf]/i.test(blob.type) || /\.hei[cf]$/i.test(blob.name ?? '')) { busy('아이폰 사진을 바꾸는 중'); blob = await heic(blob) }
+    const cm = +S.me.h || (S.me.sex === 'f' ? 161 : 174), p = await call('person', { blob, cm }); S.person = p; S.tip = true; photoBlob = blob
+    if (origin) URL.revokeObjectURL(origin); origin = URL.createObjectURL(blob); shown = origin
+    if (S.keep && !sample) db.set('photo', blob); stage(); await draw()
+  } catch (e) { busy(''); if (!S.person) stage(); toast(e.message) }
+}
+async function heic(b) { const m = await import('./vendor/heif/libheif-bundle.mjs'), lib = await (m.default?.({}) ?? m), d = new lib.HeifDecoder(), g = d.decode(new Uint8Array(await b.arrayBuffer()))[0], w = g.get_width(), h = g.get_height(), c = Object.assign(document.createElement('canvas'), { width: w, height: h }), x = c.getContext('2d'), D = x.createImageData(w, h); await new Promise((ok, no) => g.display(D, (r) => (r ? ok() : no(new Error('아이폰 사진을 열지 못했습니다. JPG로 저장해 다시 올려 주세요.'))))); x.putImageData(D, 0, 0); return new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.94)) }
+async function samples(who) {
+  const j = await (await fetch('samples/index.json')).json(), p = j.people.find((x) => x.sex === (who ?? S.me.sex)) ?? j.people[0]
+  S.me.sex = p.sex; if (!+S.me.h) S.me.h = p.h; if (!+S.me.w) S.me.w = p.w
+  if (!S.items.some((i) => i.sample)) { S.items.push(...j.items.map((x, k) => ({ sizes: [], material: [], season: [], thick: 2, full: true, words: x.name, brand: '예시', url: '', ...x, imgs: ['samples/' + x.img], id: 's' + k, sample: true }))); save() }
+  S.want.temp ??= p.temp ?? 8; me(); side(); await setPhoto(await (await fetch('samples/' + p.img)).blob(), true)
+  for (const n of p.wear) { const i = S.items.find((x) => x.sample && x.img === n); if (i) wear(i.id, true) } save(); foot(); side(); recs(); draw()
+}
+
+// ── 화면 ──
+const press = (v) => `aria-pressed="${!!v}"`
+function shell() {
+  $('#app').innerHTML = `<header><h1>입어봄</h1><span class="small mute hidem">사기 전에 내 사진에 입혀 보기</span><span class="sp"></span><button class="link" data-a="looks">저장한 코디</button><button class="link hidem" data-a="help">사용법</button></header>
+  <main><div class="room"><section class="me" aria-label="내 정보"></section><section class="stage" aria-label="거울"></section><section class="recs" aria-label="추천조합"></section></div><aside class="side" aria-label="옷 목록"></aside></main>
+  <nav class="tabs" role="tablist">${[['side', '옷 담기'], ['recs', '추천조합'], ['me', '내 정보']].map(([k, n]) => `<button role="tab" data-a="tab" data-v="${k}">${n}</button>`).join('')}</nav>`
+  tab('side'); me(); stage(); recs(); side()
+}
+function tab(k) { document.body.dataset.tab = k; for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', b.dataset.v === k) }
+
+function me() {
+  const m = S.me, b = body(), F = (k, n, u, ph) => `<div class="field"><span>${n}</span><label class="u" data-u="${u}"><input inputmode="decimal" data-me="${k}" value="${esc(m[k] ?? '')}" placeholder="${ph}" aria-label="${n}"></label></div>`
+  $('.me').innerHTML = `<div class="sec"><h2>내 정보</h2><div class="seg" style="margin:10px 0 6px"><button data-a="sex" data-v="m" ${press(m.sex === 'm')}>남성</button><button data-a="sex" data-v="f" ${press(m.sex === 'f')}>여성</button></div>
+    ${F('h', '키', 'cm', m.sex === 'f' ? '161' : '174')}${F('w', '몸무게', 'kg', m.sex === 'f' ? '54' : '71')}
+    <details ${['chest', 'waist', 'hip', 'shoulder', 'foot'].some((k) => +m[k]) ? 'open' : ''}><summary>직접 잰 치수 넣기</summary>${F('shoulder', '어깨너비', 'cm', b.shoulder)}${F('chest', '가슴둘레', 'cm', b.chest)}${F('waist', '허리둘레', 'cm', b.waist)}${F('hip', '엉덩이', 'cm', b.hip)}${F('foot', '발길이', 'mm', Math.round(b.foot * 10))}<p class="small mute" style="margin-top:6px">흐린 숫자는 키와 몸무게로 어림한 값입니다. 줄자로 재서 넣으면 더 정확해집니다.</p></details></div>
+  <div class="sec"><h2>좋아하는 핏</h2><div class="seg" style="margin-top:8px">${[['slim', '슬림'], ['regular', '기본'], ['over', '넉넉']].map(([k, n]) => `<button data-a="fit" data-v="${k}" ${press(m.fit === k)}>${n}</button>`).join('')}</div></div>
+  <div class="sec"><h2>추위</h2><div class="seg" style="margin-top:8px">${[['cold', '잘 탐'], ['mid', '보통'], ['hot', '더위 탐']].map(([k, n]) => `<button data-a="cold" data-v="${k}" ${press(m.cold === k)}>${n}</button>`).join('')}</div></div>
+  <div class="sec"><h2>퍼스널 컬러</h2><select data-me="tone" style="width:100%;margin-top:8px" aria-label="퍼스널 컬러">${[['', '모름·상관없음'], ['spring', '봄 웜'], ['summer', '여름 쿨'], ['autumn', '가을 웜'], ['winter', '겨울 쿨']].map(([k, n]) => `<option value="${k}" ${m.tone === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+  <div class="sec"><h2>내 사진</h2><div style="margin-top:8px;display:grid;gap:6px"><label class="btn line w s">사진 ${S.person ? '바꾸기' : '올리기'}<input type="file" accept="image/*,.heic,.heif" data-f="photo"></label>${S.person ? '<button class="btn line w s" data-a="forget">사진 지우기</button>' : ''}</div>
+  <label class="row small" style="margin-top:8px"><input type="checkbox" data-c="keep" ${S.keep ? 'checked' : ''}> 이 기기에 사진 기억</label><p class="small mute" style="margin-top:4px">사진은 이 기기 밖으로 나가지 않습니다.</p></div>`
+}
+
+function stage() {
+  const el = $('.stage'), f = !S.person; el.classList.toggle('first', f)
+  el.innerHTML = f ? `<div class="mirror"><div class="empty"><h2>전신 사진을 올리면<br>사고 싶은 옷을 입혀 드립니다</h2><p>키를 기준으로 옷의 실제 길이와 품을 맞춰 그립니다.</p><div class="row wrap"><label class="btn pin">전신 사진 올리기<input type="file" accept="image/*,.heic,.heif" data-f="photo"></label><button class="btn line" data-a="sample">예시로 먼저 보기</button></div>
+    <ul class="tips"><li>머리부터 발끝까지, 정면으로 선 사진</li><li>팔은 몸에서 살짝 떼기</li><li>몸에 붙는 얇은 옷일수록 자연스러움</li><li>사진은 이 기기 밖으로 나가지 않음</li></ul></div><div class="busy" ${S.busy ? '' : 'hidden'}>${esc(S.busy)}</div></div>`
+    : `<div class="mirror"><div class="frame" style="width:100%"><img src="${shown}" alt="옷을 입혀 본 내 모습" style="width:100%"><svg class="tape"></svg></div><div class="busy" ${S.busy ? '' : 'hidden'}>${esc(S.busy)}</div>${S.person.warn?.length && S.tip ? `<div class="warn">${esc(S.person.warn.join(' '))}<button data-a="tip" aria-label="닫기">✕</button></div>` : ''}</div><div class="foot"></div>`
+  if (!f) { foot(); tape() }
+}
+function tape() {
+  const p = S.person, s = $('.tape'); if (!p || !s) return; const { w, h, px, cm } = p, y0 = p.heel * h, x = Math.max(2, w * 0.012), W = Math.max(17, w * 0.034), o = []
+  const Y = (c) => y0 - c * px, top = Math.max(0, Y(cm)); o.push(`<rect x="${x}" y="${top}" width="${W}" height="${Math.min(h, y0) - top}" fill="#f2c42e"/>`)
+  for (let c = 0; c <= cm; c += 5) { const y = Y(c); if (y > h || y < top) continue; o.push(`<path d="M${x} ${y}h${c % 10 ? W * 0.28 : W * 0.5}" stroke="#14181b" stroke-width="${c % 50 ? 1 : 2}"/>`); if (c % 50 === 0 && c && c < cm - 6) o.push(`<text x="${x + W + 4}" y="${y + 4}" fill="#14181b" style="font-size:${w / 50}px">${c}</text>`) }
+  const N = { top: '상의 밑단', outer: '아우터 밑단', dress: '원피스 밑단', bottom: S.on.skirt ? '치마 밑단' : '바지 밑단' }, used = []
+  for (const k of ['outer', 'top', 'dress', 'bottom']) { const q = S.info[k]; if (!q?.hem || (k === 'top' && S.info.outer && S.info.outer.hem > q.hem)) continue; let y = Math.min(q.hem, y0), c = Math.max(0, Math.round((y0 - y) / px)); let ty = y; while (used.some((u) => Math.abs(u - ty) < w / 32)) ty += w / 32; used.push(ty); const t = `${N[k]} ${c < 3 ? '신발에 닿음' : c + 'cm'}`, fs = w / 44, tw = t.length * fs * 0.82 + 10; o.push(`<path d="M${x} ${y}h${W + 6}" stroke="#cf3a1b" stroke-width="2"/><rect x="${x + W + 6}" y="${ty - fs * 0.85}" width="${tw}" height="${fs * 1.7}" rx="3" fill="#cf3a1b"/><text x="${x + W + 11}" y="${ty + fs * 0.36}" fill="#fff" style="font-size:${fs}px">${t}</text>`) }
+  s.setAttribute('viewBox', `0 0 ${w} ${h}`); s.innerHTML = o.join('')
+}
+function foot() {
+  const el = $('.foot'); if (!el) return; const L = worn(), cost = L.reduce((a, i) => a + (i.own ? 0 : i.price || 0), 0), un = L.filter((i) => !i.own && !i.price).length, t = L.length ? outfitTemp(L, S.me) : null
+  const d = t && S.want.temp != null ? t.mid - S.want.temp : 0, tw = !t ? '' : S.want.temp == null ? '' : Math.abs(d) <= 4 ? `${S.want.temp}°C에 알맞음` : d > 0 ? `${S.want.temp}°C에는 추움` : `${S.want.temp}°C에는 더움`
+  el.innerHTML = `<ul class="worn">${L.map((i) => `<li><button class="t" data-a="pick" data-v="${i.id}">${img(i, 80)}<span>${esc(i.name)}<br><small class="mute">${esc(rowOf(i)?.label ?? '')}${i.own ? ' · 내 옷' : i.price ? ' · ' + won(i.price) : ''}</small></span></button><button class="x" data-a="off" data-v="${i.id}" aria-label="${esc(i.name)} 벗기">✕</button></li>`).join('') || `<li class="mute small" style="padding:12px 2px">옷 목록에서 옷을 누르면 바로 입혀집니다.</li>`}</ul>
+  <div class="sum"><div><b class="n">${won(cost)}</b> <span class="small mute">${un ? `+ 가격 모름 ${un}개` : L.length ? `${L.filter((i) => !i.own).length}개 합계` : ''}</span>${t ? `<div class="small"><span class="n">${t.lo}~${t.hi}°C용</span>${tw ? ` · ${tw}` : ''}</div>` : ''}</div>
+  <div class="acts"><button class="btn line s" data-a="orig">원래 사진</button><button class="btn line s opt" data-a="back">배경: ${{ '': '원본', '#dfe3e6': '회색', '#f5f5f3': '흰색' }[S.back]}</button>${S.on.top && (S.on.bottom || S.on.skirt) ? `<button class="btn line s opt" data-a="tuck">${S.tuck ? '상의 빼 입기' : '상의 넣어 입기'}</button>` : ''}<button class="btn line s" data-a="keepLook" ${L.length ? '' : 'disabled'}>코디 저장</button><button class="btn s" data-a="share" ${L.length ? '' : 'disabled'}>공유</button></div></div>`
+}
+
+function recsMark() { const k = Object.values(S.on).sort().join(); for (const c of document.querySelectorAll('.combo')) c.setAttribute('aria-pressed', c.dataset.k === k) }
+let rt; function recs(keep) {
+  const el = $('.recs'); if (!el) return; const w = S.want
+  if (!keep || !el.innerHTML) el.innerHTML = `<h2>추천조합</h2><div class="sec" style="margin-top:12px"><div class="row between"><span class="small">기온 <b class="n" id="tv">${w.temp == null ? '상관없음' : w.temp + '°C'}</b></span><span class="row"><select data-c="city" aria-label="도시" style="height:32px;font-size:13px"><option value="">오늘 날씨</option>${Object.keys(CITY).map((c) => `<option ${S.city === c ? 'selected' : ''}>${c}</option>`).join('')}</select></span></div><input type="range" min="-15" max="34" value="${w.temp ?? 18}" data-r="temp" aria-label="기온">${S.wx ? `<p class="small mute">${S.wx.city} 오늘 ${S.wx.lo}~${S.wx.hi}°C, 체감 ${S.wx.feel}°C${S.wx.rain >= 50 ? `, 비·눈 확률 ${S.wx.rain}%` : ''}</p>` : ''}</div>
+    <div class="row wrap" style="gap:5px;margin-top:8px">${Object.entries(MOOD).map(([k, n]) => `<button class="chip" data-a="mood" data-v="${k}" ${press(w.mood === k)}>${n}</button>`).join('')}</div>
+    <div class="row" style="margin-top:10px"><select data-c="tpo" aria-label="입고 갈 곳" style="flex:1">${Object.entries(TPO).map(([k, n]) => `<option value="${k}" ${w.tpo === k ? 'selected' : ''}>${k === 'any' ? '어디 갈 때든' : n}</option>`).join('')}</select><select data-c="budget" aria-label="예산" style="flex:1">${[0, 50000, 100000, 150000, 200000, 300000, 500000].map((n) => `<option value="${n}" ${w.budget === n ? 'selected' : ''}>${n ? n / 10000 + '만원 이하' : '예산 제한 없음'}</option>`).join('')}</select></div><div id="cs"></div>`
+  clearTimeout(rt); rt = setTimeout(() => {
+    for (const i of S.items) fits(i); const L = combos(S.items, S.me, w, 8, S.lock), cs = $('#cs'); if (!cs) return; S.recs = L.filter((r) => r.set.length > 1 || S.items.length < 3).filter((r) => !w.budget || r.cost <= w.budget)
+    cs.innerHTML = S.recs.length ? S.recs.map((r, n) => `<button class="combo" data-a="combo" data-v="${n}" data-k="${r.set.map((i) => i.id).sort().join()}"><div class="rows">${r.set.map((i) => `<div class="it"><span class="mute">${SLOT[i.slot].slice(0, 4)}</span>${img(i, 120)}<span>${esc(i.name)}${i.own ? ' <span class="mute">(내 옷)</span>' : ''}</span></div>`).join('')}</div><div class="tot"><span class="small n">${r.temp.lo}~${r.temp.hi}°C</span><b class="n">${won(r.cost)}</b></div>${r.unknown ? `<p class="small mute">가격을 모르는 옷 ${r.unknown}개는 빠졌습니다.</p>` : ''}<p class="why">${r.why.map(esc).join(' · ')}</p></button>`).join('') : `<p class="none" style="padding:16px 0">${S.items.length ? (w.budget ? '이 예산으로 맞는 조합이 없습니다. 예산을 올리거나 옷을 더 담아 주세요.' : '상의와 하의를 하나씩 이상 담으면 조합을 보여 드립니다.') : '옷을 담으면 어울리는 조합과 합계 금액이 여기에 나옵니다.'}</p>`; recsMark()
+  }, 60)
+}
+
+function side() {
+  const el = $('.side'); if (!el) return; const top = $('.list')?.scrollTop ?? 0, had = document.activeElement?.id === 'url', v = $('#url')?.value ?? ''
+  el.innerHTML = `<div class="add"><form class="url" data-s="url"><input id="url" type="text" inputmode="url" autocomplete="off" placeholder="쇼핑몰 링크 붙여넣기" aria-label="쇼핑몰 링크" value="${esc(v)}"><button class="btn" ${S.loading ? 'disabled' : ''}>${S.loading ? '읽는 중' : '담기'}</button></form>
+    ${S.fail ? `<div class="fail"><b>${esc(S.fail.m)}</b>${S.fail.code === 'busy' ? '' : '그 쇼핑몰 화면에서 아래 방법으로 담을 수 있습니다.'}<div class="row wrap" style="margin-top:8px">${S.fail.code === 'busy' ? `<button class="btn s" data-a="retry">다시 읽기</button>` : `<button class="btn s" data-a="bm">담기 단추 쓰기</button><button class="btn line s" data-a="manual">사진으로 담기</button>`}<button class="btn line s" data-a="nofail">닫기</button></div></div>` : ''}
+    <div class="more"><button data-a="bm">담기 단추</button><button data-a="manual">사진으로 담기</button>${S.items.length ? '<button data-a="clear">목록 비우기</button>' : ''}</div></div>
+  <div class="list">${GROUPS.map(([g, sl]) => { const L = S.items.filter((i) => sl.includes(i.slot)), open = !S.fold[g] && L.length > 0; return `<section class="grp"><button data-a="fold" data-v="${g}" aria-expanded="${open}"><i aria-hidden="true">›</i>${g} <span class="c">${L.length || ''}</span></button>${open ? `<div class="grid">${L.map((i) => card(i) + (S.sel === i.id ? det(i) : '')).join('')}</div>` : ''}</section>` }).join('')}${S.items.length ? '' : '<p class="none">상품 페이지는 한 벌, 카테고리나 목록 페이지는 여러 벌을 한꺼번에 읽어 종류별로 나눠 담습니다.</p>'}</div>`
+  $('.list').scrollTop = top; if (had) $('#url').focus()
+}
+const card = (i) => { const f = fits(i), on = Object.values(S.on).includes(i.id); return `<button class="card" data-a="item" data-v="${i.id}" ${press(on)}><div class="im">${img(i, 260)}${f.best && !['hat', 'socks', 'glasses', 'ring', 'muffler', 'bag', 'acc'].includes(i.slot) ? `<span class="tg">${esc(f.best.label)}${f.est ? '?' : ''}</span>` : ''}${i.busy ? '<span class="sp">오려 내는 중</span>' : ''}</div><div class="nm">${esc(i.name)}</div><div class="pr n">${i.own ? '내 옷' : won(i.price)}</div></button>` }
+function det(i) {
+  const f = fits(i), r = rowOf(i), t = itemTemp(i, S.me), a = { dx: 0, dy: 0, wide: 1, len: 1, neck: 0, ...(S.adj[i.id] ?? {}) }, on = Object.values(S.on).includes(i.id), TH = ['얇음', '약간 얇음', '보통', '약간 두꺼움', '두꺼움'], lock = S.lock.includes(i.id)
+  const sizes = f.rows.length ? `<div class="row between"><b>사이즈</b><span class="small mute">${f.est ? (i.bodyChart ? '몸 치수표 기준' : '실측표 없음 · 표준 치수로 어림') : '쇼핑몰 실측 기준'}</span></div><div class="sz">${f.rows.map((x) => `<button data-a="size" data-i="${i.id}" data-v="${esc(x.label)}" ${press(x.label === r?.label)} class="${x === f.best ? 'best' : ''}">${esc(x.label)}<small>${x === f.best ? '추천' : x.score >= 70 ? '가능' : x.parts.some((p) => p.bad === 'small') ? '작음' : '큼'}</small></button>`).join('')}</div>
+    ${r ? `<ul class="parts">${r.parts.map((p) => `<li class="${p.bad ? 'bad' : ''}"><span class="mute">${p.name}</span><span class="n">${p.range ? '' : (p.d > 0 ? '+' : '') + p.d + 'cm'}</span><span>${esc(p.word)}</span></li>`).join('')}</ul>` : ''}${f.rows.length > 1 && S.person ? `<button class="btn line s w" style="margin-top:8px" data-a="vs" data-v="${i.id}">두 사이즈 나란히 보기</button>` : ''}` : ''
+  return `<div class="det"><div class="row between" style="align-items:flex-start"><b style="line-height:1.35">${esc(i.name)}</b>${on ? `<button class="btn line s" data-a="off" data-v="${i.id}">벗기</button>` : `<button class="btn s" data-a="on" data-v="${i.id}">입기</button>`}</div><p class="small mute">${esc(i.brand)}${i.sample ? ' · 가상의 예시 상품' : ''}</p>
+    ${i.more ? '<p class="small mute" style="margin-top:6px">상품 페이지에서 실측과 소재를 읽는 중입니다.</p>' : ''}${i.err ? `<p class="fail">${esc(i.err)}</p>` : ''}<div style="margin-top:10px">${sizes}</div>
+    <dl class="kv">${t ? `<dt>알맞은 기온</dt><dd class="n">${Math.min(t.lo, t.hi)}~${Math.max(t.lo, t.hi)}°C</dd>` : ''}<dt>두께</dt><dd>${i.thick != null ? `${TH[i.thick]} <span class="mute">${esc(i.thickBy ?? '')}</span>` : '표기 없음 <span class="mute">보통으로 계산</span>'}</dd>${i.material?.length ? `<dt>소재</dt><dd>${i.material.map(([k, p]) => `${k} ${p}%`).join(', ')}</dd>` : ''}${i.season?.length ? `<dt>계절</dt><dd>${i.season.join(', ')}</dd>` : ''}${i.colors?.[0] ? `<dt>색</dt><dd>${colorName(i.colors[0].lab)}</dd>` : ''}${i.model ? `<dt>착용 모델</dt><dd>${esc(i.model)}</dd>` : ''}</dl>
+    ${i.imgs.length > 1 ? `<div style="margin-top:10px" class="small mute">옷만 나온 사진을 고르면 더 자연스럽습니다</div><div class="ims">${i.imgs.map((u, k) => `<button data-a="im" data-i="${i.id}" data-v="${k}" ${press(k === (i.pick ?? 0))} aria-label="사진 ${k + 1}"><img src="${esc(photo(u, 120))}" crossorigin="anonymous" referrerpolicy="no-referrer" loading="lazy" alt=""></button>`).join('')}</div>` : ''}
+    ${on && S.person ? `<details ${S.adjOpen ? 'open' : ''} data-d="adj"><summary>위치와 품 손보기</summary><div class="adj">${[['dy', '위아래', -8, 8, 0.5], ['dx', '좌우', -8, 8, 0.5], ['wide', '품', 0.8, 1.3, 0.01], ...(['top', 'outer', 'dress', 'bottom', 'skirt'].includes(i.slot) ? [['len', '길이', 0.8, 1.25, 0.01]] : []), ...(['top', 'dress', 'outer'].includes(i.slot) ? [['neck', '목선 깊이', -0.6, 1.2, 0.05]] : [])].map(([k, n, lo, hi, s]) => `<span>${n}</span><input type="range" min="${lo}" max="${hi}" step="${s}" value="${a[k]}" data-adj="${k}" data-i="${i.id}" aria-label="${n}">`).join('')}</div><button class="link small" data-a="adj0" data-v="${i.id}">처음 위치로</button></details>` : ''}
+    <div class="row wrap" style="margin-top:10px;gap:6px"><button class="chip" data-a="lock" data-v="${i.id}" ${press(lock)}>추천에 꼭 넣기</button><button class="chip" data-a="own" data-v="${i.id}" ${press(i.own)}>이미 있는 옷</button></div>
+    <div class="row wrap" style="margin-top:10px;gap:8px"><select data-c="slot" data-i="${i.id}" aria-label="종류">${Object.entries(SLOT).map(([k, n]) => `<option value="${k}" ${i.slot === k ? 'selected' : ''}>${n}</option>`).join('')}</select><label class="row small">가격 <input inputmode="numeric" data-price="${i.id}" value="${i.price ?? ''}" style="width:92px;height:36px;border:1px solid var(--line);border-radius:8px;padding:0 8px"></label></div>
+    <div class="row between" style="margin-top:10px">${/^https?:/.test(i.url) && !/shop\.invalid/.test(i.url) ? `<a class="btn line s" href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">구매 페이지</a>` : '<span></span>'}<button class="link small mute" data-a="del" data-v="${i.id}">목록에서 빼기</button></div></div>`
+}
+
+// ── 창 ──
+function dialog(html, wide) { $('#layer').innerHTML = `<div class="dim" data-a="close"><div class="dlg ${wide ? 'wide' : ''}" role="dialog" aria-modal="true"><button class="x" data-a="close" aria-label="닫기">✕</button>${html}</div></div>`; $('.dlg .x').focus() }
+const close = () => { $('#layer').innerHTML = '' }
+const site = () => location.origin + location.pathname.replace(/index\.html$/, '')
+const D = {
+  bm: () => dialog(`<h2>담기 단추</h2><p>링크로 읽히지 않는 쇼핑몰(무신사 등)도 이 단추로 담을 수 있습니다. 내 브라우저가 이미 보여 준 화면에서 상품 정보만 가져옵니다.</p><p style="margin:16px 0"><a class="bm" href="${esc(bookmarklet(site()))}" data-a="drag">입어봄에 담기</a></p><ol><li>위 노란 단추를 브라우저 맨 위 <b>즐겨찾기 막대</b>로 끌어다 놓습니다. 막대가 안 보이면 <b>Ctrl+Shift+B</b>를 누르세요.</li><li>쇼핑몰의 상품 페이지나 목록 페이지를 엽니다. 실측표가 보이도록 아래까지 한 번 내려 주세요.</li><li>즐겨찾기 막대의 <b>입어봄에 담기</b>를 누릅니다.</li></ol><p class="small mute">휴대폰에서는 즐겨찾기 막대가 없습니다. 쇼핑몰 화면을 캡처해 <b>사진으로 담기</b>를 쓰세요. 안드로이드는 이 사이트를 앱으로 설치하면 쇼핑 앱의 <b>공유</b>에서 바로 보낼 수 있습니다.</p>`),
+  manual: () => dialog(`<h2>사진으로 담기</h2><p class="small mute">옷만 나온 사진이 가장 좋습니다. 쇼핑몰 화면을 캡처한 사진도 됩니다.</p><form data-s="manual" style="display:grid;gap:10px;margin-top:14px"><label class="btn line w" id="mf">사진 고르기<input type="file" accept="image/*" name="f" required></label><input name="n" placeholder="이름 (예: 오버핏 데님 자켓)" required style="height:44px;border:1px solid var(--line);border-radius:8px;padding:0 12px"><div class="row"><select name="s" style="flex:1;height:44px"><option value="">종류 자동</option>${Object.entries(SLOT).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select><input name="p" inputmode="numeric" placeholder="가격" style="flex:1;min-width:0;height:44px;border:1px solid var(--line);border-radius:8px;padding:0 12px"></div><textarea name="z" rows="3" placeholder="실측을 알면 적어 주세요. 예: M 어깨 47 가슴 55 소매 60 총장 70" style="border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:inherit"></textarea><button class="btn w">담기</button></form>`),
+  help: () => dialog(`<h2>사용법</h2><ol><li><b>내 정보</b>에 키와 몸무게를 넣고 전신 사진을 올립니다.</li><li>쇼핑몰의 상품이나 목록 주소를 붙여넣으면 종류별로 나뉘어 담깁니다.</li><li>옷을 누르면 바로 입혀지고, 추천 사이즈와 알맞은 기온이 나옵니다.</li><li><b>추천조합</b>을 누르면 한 벌이 통째로 입혀지고 합계 금액이 나옵니다.</li></ol><h2 style="font-size:16px;margin-top:16px">알아 두세요</h2><ul class="tips" style="margin-top:8px"><li>옷 사진을 몸에 맞춰 변형하는 방식이라 실제 주름과 떨어지는 느낌은 다를 수 있습니다.</li><li>사이즈와 기온은 실측표·소재·두께로 어림한 값입니다. 사기 전에 쇼핑몰의 실측을 확인하세요.</li><li>긴 옷을 입은 사진에 짧은 옷을 입히면 팔다리는 짐작해서 그립니다.</li><li>링크를 읽을 때 상품 주소가 r.jina.ai와 wsrv.nl로, 날씨를 볼 때 도시 위치가 open-meteo.com으로 전달됩니다. 내 사진과 치수는 보내지 않습니다.</li></ul>`),
+  looks: () => dialog(`<h2>저장한 코디</h2>${S.looks.length ? `<p class="small mute">두 개를 고르면 나란히 비교하고, 친구에게 골라 달라고 보낼 수 있습니다.</p><div class="looks">${S.looks.map((l, n) => `<div><label><img class="im" src="${url.get('look' + l.id) ?? ''}" alt="코디 ${n + 1}"><span class="row small" style="margin-top:6px"><input type="checkbox" name="lk" value="${l.id}"> <b class="n">${won(l.cost)}</b></span></label><div class="row small"><button class="link small" data-a="lookOn" data-v="${l.id}">다시 입기</button><button class="link small mute" data-a="lookDel" data-v="${l.id}">지우기</button></div></div>`).join('')}</div><button class="btn w" style="margin-top:14px" data-a="ab">고른 두 코디 비교 사진 만들기</button>` : '<p style="margin-top:10px">마음에 드는 차림에서 <b>코디 저장</b>을 누르면 여기에 모입니다.</p>'}`, true),
+}
+async function versus(id, a, b) {
+  const i = it(id), f = fits(i); if (!Object.values(S.on).includes(id)) { wear(id); await draw() }
+  const k = f.rows.findIndex((r) => r === f.best); a ??= f.rows[k].label; b ??= (f.rows[k + 1] ?? f.rows[k - 1]).label
+  const L = worn().filter((x) => got.has(x.id)), out = []; dialog(`<h2>사이즈 비교</h2><p>그리는 중입니다.</p>`, true)
+  for (const s of [a, b]) { const r = await render(L, { [id]: s }); out.push([s, URL.createObjectURL(r.blob), f.rows.find((x) => x.label === s)]) }
+  const pick = (n, v) => `<select data-vs="${n}" data-i="${id}" aria-label="비교할 사이즈">${f.rows.map((r) => `<option ${r.label === v ? 'selected' : ''}>${esc(r.label)}</option>`).join('')}</select>`
+  dialog(`<h2>${esc(i.name)}</h2><div class="vs">${out.map(([s, u, r], n) => `<figure><img src="${u}" alt="${esc(s)} 사이즈를 입은 모습"><figcaption class="row between">${pick(n, s)}<span>${r === f.best ? '추천' : r.verdict}</span></figcaption><ul>${r.parts.map((p) => `<li>${p.name} ${p.range ? '' : (p.d > 0 ? '+' : '') + p.d + 'cm '}${esc(p.word)}</li>`).join('')}</ul></figure>`).join('')}</div>`, true)
+}
+
+// ── 공유 사진 ──
+const load = (u) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u })
+const text = (x, t, a, b, w) => { t = String(t); while (x.measureText(t).width > w && t.length > 2) t = t.slice(0, -2) + '…'; x.fillText(t, a, b) }
+async function cardImage() {
+  const c = Object.assign(document.createElement('canvas'), { width: 1080, height: 1350 }), x = c.getContext('2d'), L = worn(), p = await load(shown), F = (w, s) => { x.font = `${w} ${s}px "Pretendard Variable",sans-serif` }
+  x.fillStyle = '#d9dee2'; x.fillRect(0, 0, 1080, 1350); const h = 1350, w = Math.min(690, p.width * h / p.height), s = Math.max(w / p.width, h / p.height); x.save(); x.beginPath(); x.rect(0, 0, w, h); x.clip(); x.drawImage(p, (w - p.width * s) / 2, (h - p.height * s) / 2, p.width * s, p.height * s); x.restore()
+  x.fillStyle = '#fff'; x.fillRect(w, 0, 1080 - w, h); let y = 74; x.fillStyle = '#14181b'; F(800, 40); x.fillText('입어봄', w + 28, y); y += 34
+  for (const i of L.slice(0, 8)) { const u = url.get('cut' + i.id); y += 12; if (u) { const m = await load(u), k = Math.min(92 / m.width, 100 / m.height); x.drawImage(m, w + 28 + (92 - m.width * k) / 2, y + (100 - m.height * k) / 2, m.width * k, m.height * k) } x.fillStyle = '#5d666e'; F(500, 20); x.fillText(`${SLOT[i.slot]} ${rowOf(i)?.label ?? ''}`, w + 136, y + 28); x.fillStyle = '#14181b'; F(600, 23); text(x, i.name, w + 136, y + 58, 1080 - w - 160); F(700, 24); x.fillText(i.own ? '내 옷' : won(i.price), w + 136, y + 90); y += 112 }
+  const t = outfitTemp(L, S.me), cost = L.reduce((a, i) => a + (i.own ? 0 : i.price || 0), 0); x.fillStyle = '#f2c42e'; x.fillRect(w + 28, 1190, 1080 - w - 56, 10); x.fillStyle = '#14181b'; F(800, 46); x.fillText(won(cost), w + 28, 1262); F(500, 25); x.fillText(`${t.lo}~${t.hi}°C에 알맞은 차림`, w + 28, 1304)
+  return new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.92))
+}
+async function send(b, name, title) { const f = new File([b], name, { type: b.type }); if (navigator.canShare?.({ files: [f] }) && matchMedia('(pointer:coarse)').matches) try { return await navigator.share({ files: [f], title }) } catch (e) { if (e.name === 'AbortError') return } const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(b), download: name }); a.click(); toast('사진을 저장했습니다.') }
+async function abImage(ids) {
+  const P = await Promise.all(ids.map((k) => load(url.get('look' + k)))), c = Object.assign(document.createElement('canvas'), { width: 1080, height: 1080 }), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 1080, 1080)
+  P.forEach((p, n) => { const l = S.looks.find((q) => q.id === ids[n]), X = n * 545, s = Math.max(535 / p.width, 940 / p.height); x.save(); x.beginPath(); x.rect(X, 0, 535, 940); x.clip(); x.drawImage(p, X + (535 - p.width * s) / 2, (940 - p.height * s) / 2, p.width * s, p.height * s); x.restore(); x.fillStyle = '#f2c42e'; x.fillRect(X + 18, 18, 74, 74); x.fillStyle = '#14181b'; x.font = '800 48px "Pretendard Variable",sans-serif'; x.fillText('AB'[n], X + 38, 73); x.font = '800 40px "Pretendard Variable",sans-serif'; x.fillText(won(l.cost), X + 18, 1000); x.font = '500 24px "Pretendard Variable",sans-serif'; text(x, l.names, X + 18, 1042, 500) })
+  return new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.92))
+}
+
+// ── 누르기 ──
+const A = {
+  tab: (v) => tab(v), help: () => D.help(), bm: () => D.bm(), manual: () => D.manual(), looks: () => D.looks(), close: (v, e, b) => { if (b.classList.contains('x') || e.target === b) close() }, drag: (v, e) => { e.preventDefault(); toast('누르지 말고 즐겨찾기 막대로 끌어다 놓으세요.') },
+  sex: (v) => { S.me.sex = v; save(); me(); side(); recs(); reheight() }, fit: (v) => { S.me.fit = v; save(); me(); side(); recs(); draw() }, cold: (v) => { S.me.cold = v; save(); me(); recs(); foot(); side() },
+  sample: () => samples(), tip: () => { S.tip = false; $('.warn')?.remove() }, nofail: () => { S.fail = null; side() }, retry: () => addUrl(S.fail.u),
+  forget: async () => { await db.del('photo'); S.person = null; photoBlob = null; shown = null; stage(); me(); toast('사진을 지웠습니다.') },
+  fold: (g) => { S.fold[g] = !S.fold[g]; side() }, item: (id) => { const on = Object.values(S.on).includes(id); if (on && S.sel === id) S.sel = null; else { S.sel = id; if (!on) wear(id); else detail(it(id)) } side(); recsMark() },
+  pick: (id) => { S.sel = id; const g = GROUPS.find(([, s]) => s.includes(it(id).slot)); S.fold[g[0]] = false; tab('side'); side(); $('.det')?.scrollIntoView({ block: 'nearest' }) }, on: (id) => { wear(id); side(); recsMark() }, off: (id) => off(id),
+  size: (v, e, b) => { S.size[b.dataset.i] = v; save(); side(); foot(); draw() }, lock: (id) => { S.lock = S.lock.includes(id) ? S.lock.filter((x) => x !== id) : [...S.lock, id]; save(); side(); recs() }, own: (id) => { const i = it(id); i.own = !i.own; save(); side(); foot(); recs() },
+  del: (id) => { const i = it(id); S.items = S.items.filter((x) => x.id !== id); S.lock = S.lock.filter((x) => x !== id); got.delete(id); call('drop', { id }); db.del('cut' + id); db.del('up' + id); off(id); recs(); toast('목록에서 뺐습니다.') },
+  clear: () => dialog(`<h2>목록을 비울까요?</h2><p>담은 옷 ${S.items.length}개가 지워집니다. 저장한 코디 사진은 남습니다.</p><div class="row" style="margin-top:16px"><button class="btn pin" data-a="clearYes">비우기</button><button class="btn line" data-a="closeB">그대로 두기</button></div>`), closeB: close,
+  clearYes: () => { for (const i of S.items) { db.del('cut' + i.id); db.del('up' + i.id); call('drop', { id: i.id }) } S.items = []; S.on = {}; S.lock = []; got.clear(); close(); save(); side(); foot(); recs(); draw() },
+  im: async (v, e, b) => { const i = it(b.dataset.i); i.pick = +v; got.delete(i.id); i.err = ''; setCut(i.id); side(); if (Object.values(S.on).includes(i.id)) draw(); else { await prep(i); recs() } }, adj0: (id) => { delete S.adj[id]; save(); side(); draw() },
+  vs: (id) => versus(id), combo: (n) => { const r = S.recs[+n]; if (!r) return; S.on = {}; for (const i of r.set) wear(i.id, true); save(); foot(); side(); recsMark(); if (S.person) draw(); else toast('전신 사진을 올리면 이 조합을 입혀 드립니다.'); for (const i of r.set) if (!i.full) detail(i) },
+  mood: (v) => { S.want.mood = v; save(); recs() }, back: () => { S.back = { '': '#dfe3e6', '#dfe3e6': '#f5f5f3', '#f5f5f3': '' }[S.back]; save(); draw() }, tuck: () => { S.tuck = !S.tuck; save(); foot(); draw() },
+  orig: (v, e, b) => { const i = $('.frame>img'), o = i.src === origin; i.src = o ? shown : origin; b.textContent = o ? '원래 사진' : '입은 모습' },
+  share: async () => { busy('사진을 만드는 중'); try { await send(await cardImage(), '입어봄_코디.jpg', '입어봄 코디') } finally { busy('') } },
+  keepLook: async () => { const L = worn(), id = 'l' + Date.now().toString(36), b = S.blob ?? photoBlob; S.looks.unshift({ id, on: { ...S.on }, size: Object.fromEntries(L.map((i) => [i.id, rowOf(i)?.label])), cost: L.reduce((a, i) => a + (i.own ? 0 : i.price || 0), 0), names: L.map((i) => i.name).join(', ').slice(0, 120) }); url.set('look' + id, URL.createObjectURL(b)); await db.set('look' + id, b); db.set('looks', S.looks); toast('저장한 코디에 넣었습니다.') },
+  lookOn: (id) => { const l = S.looks.find((x) => x.id === id), miss = Object.values(l.on).filter((k) => !it(k)).length; S.on = Object.fromEntries(Object.entries(l.on).filter(([, k]) => it(k))); Object.assign(S.size, l.size); close(); save(); foot(); side(); draw(); if (miss) toast(`목록에서 지운 옷 ${miss}개는 빠졌습니다.`) }, lookDel: (id) => { S.looks = S.looks.filter((x) => x.id !== id); db.del('look' + id); db.set('looks', S.looks); D.looks() },
+  ab: async () => { const v = [...document.querySelectorAll('[name=lk]:checked')].map((x) => x.value); if (v.length !== 2) return toast('코디를 두 개 골라 주세요.'); await send(await abImage(v), '입어봄_비교.jpg', '어느 쪽이 나아?') },
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && A[b.dataset.a]) A[b.dataset.a](b.dataset.v, e, b) })
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close() })
+let hd; const reheight = () => { clearTimeout(hd); hd = setTimeout(async () => { if (S.person) { const cm = +S.me.h || (S.me.sex === 'f' ? 161 : 174), r = await call('height', { cm }); Object.assign(S.person, r); draw() } }, 350) }
+document.addEventListener('input', (e) => { const t = e.target, d = t.dataset
+  if (d.me && t.tagName === 'INPUT') { S.me[d.me] = t.value.replace(/[^\d.]/g, ''); save(); clearTimeout(hd); if (d.me === 'h') { if (+t.value > 119 && +t.value < 221) reheight() } else hd = setTimeout(draw, 350); setTimeout(() => { side(); recs(true) }, 0) }
+  if (d.r === 'temp') { S.want.temp = +t.value; S.wx = null; $('#tv').textContent = t.value + '°C'; save(); foot(); recs(true) }
+  if (d.adj) { S.adjOpen = true; (S.adj[d.i] ??= {})[d.adj] = +t.value; save(); clearTimeout(hd); hd = setTimeout(draw, 120) } })
+document.addEventListener('change', async (e) => { const t = e.target, d = t.dataset
+  if (d.f === 'photo' && t.files[0]) { const f = t.files[0]; t.value = ''; await setPhoto(f); me() }
+  if (d.me === 'tone') { S.me.tone = t.value; save(); recs() } if (d.me === 'h') me()
+  if (d.c === 'keep') { S.keep = t.checked; save(); if (!t.checked) { await db.del('photo'); toast('저장해 둔 사진을 지웠습니다.') } else if (photoBlob) db.set('photo', photoBlob) }
+  if (d.c === 'city') { S.city = t.value; if (t.value) try { S.wx = await weather(t.value); S.want.temp = S.wx.feel; foot() } catch (x) { toast('날씨를 불러오지 못했습니다. 기온을 직접 맞춰 주세요.') } else S.wx = null; save(); recs() }
+  if (d.c === 'tpo') { S.want.tpo = t.value; save(); recs(true) } if (d.c === 'budget') { S.want.budget = +t.value; save(); recs(true) }
+  if (d.c === 'slot') { const i = it(d.i), on = Object.values(S.on).includes(i.id); for (const k in S.on) if (S.on[k] === i.id) delete S.on[k]; i.slot = t.value; got.delete(i.id); setCut(i.id); delete S.size[i.id]; S.fold[GROUPS.find(([, s]) => s.includes(i.slot))[0]] = false; if (on) wear(i.id); save(); side(); recs() }
+  if (d.price) { it(d.price).price = +t.value.replace(/\D/g, '') || null; save(); side(); foot(); recs() }
+  if (d.vs) { const v = [...document.querySelectorAll('[data-vs]')].map((x) => x.value); versus(d.i, v[0], v[1]) }
+  if (t.name === 'f' && t.files[0]) { $('#mf').firstChild.textContent = t.files[0].name.slice(0, 30) } })
+document.addEventListener('submit', async (e) => { e.preventDefault(); const f = e.target
+  if (f.dataset.s === 'url') addUrl($('#url').value)
+  if (f.dataset.s === 'manual') { const n = f.n.value.trim(), { sizeText } = await import('./parse.js'), rows = sizeText(f.z.value).map((r) => { const v = r.v; if (v.chest < 75) v.chest *= 2; if (v.waist < 58) v.waist *= 2; if (v.hip < 72) v.hip *= 2; return r }), id = 'u' + Date.now().toString(36), b = f.f.files[0]; const slot = f.s.value || classify(n) || 'top'; S.items.unshift({ id, name: n, slot, price: +f.p.value.replace(/\D/g, '') || null, brand: '직접 담음', url: '', imgs: ['up'], sizes: rows, material: [], season: [], thick: null, full: true, words: n, up: true }); url.set('up' + id, URL.createObjectURL(b)); db.set('up' + id, b); S.sel = id; S.fold[GROUPS.find(([, s]) => s.includes(slot))[0]] = false; close(); save(); side(); recs(); if (S.person) wear(id); else prep(it(id)) } })
+document.addEventListener('paste', (e) => { const h = e.clipboardData.getData('text/html'), t = e.clipboardData.getData('text/plain'), im = [...e.clipboardData.files].find((f) => f.type.startsWith('image/'))
+  if (e.target.closest('textarea')) return
+  if (h.length > 4000 && /<img/i.test(h)) { e.preventDefault(); const u = t.match(/https?:\/\/\S+/)?.[0] ?? 'https://shop.invalid/', p = parse(h, u); if (p.items.length) addItems(p.items); else toast('복사한 내용에서 옷을 찾지 못했습니다.') } else if (e.target.id === 'url' && /^https?:\/\/\S+$/.test(t.trim())) setTimeout(() => addUrl(t.trim()), 0)
+  else if (im && !$('.dlg')) { D.manual(); const dt = new DataTransfer(); dt.items.add(im); $('[name=f]').files = dt.files; $('#mf').firstChild.textContent = '붙여넣은 사진' } })
+for (const k of ['dragover', 'dragleave', 'drop']) document.addEventListener(k, (e) => { const s = $('.stage'); if (!s) return; if ([...(e.dataTransfer?.types ?? [])].includes('Files')) { e.preventDefault(); s.classList.toggle('drop', k === 'dragover'); const f = e.dataTransfer.files[0]; if (k === 'drop' && f) setPhoto(f).then(me) } })
+document.addEventListener('error', (e) => { if (e.target.tagName === 'IMG' && e.target.src.startsWith('https')) e.target.style.visibility = 'hidden' }, true)
+
+async function incoming() {
+  const q = new URLSearchParams(location.search), l = [q.get('link'), q.get('text'), q.get('title')].join(' ').match(/https?:\/\/\S+/)?.[0]
+  if (location.hash.includes('clip=')) { const h = location.hash; history.replaceState(null, '', site()); try { const p = await unclip(h); if (p?.items.length) { const f = addItems(p.items); if (p.type === 'product') { S.sel = f.id; if (S.person) wear(f.id); side() } } else toast('이 화면에서 옷을 찾지 못했습니다. 상품 페이지에서 눌러 주세요.') } catch { toast('담지 못했습니다. 쇼핑몰 화면을 새로 고친 뒤 다시 눌러 주세요.') } }
+  if (l) { history.replaceState(null, '', site()); addUrl(l) }
+}
+addEventListener('hashchange', incoming)
+;(async () => {
+  const [s, items, looks] = await Promise.all([db.get('state'), db.get('items'), db.get('looks')]); if (s) for (const k in s) S[k] = typeof S[k] === 'object' && S[k] && !Array.isArray(S[k]) ? { ...S[k], ...s[k] } : s[k]; S.items = items ?? []; S.looks = looks ?? []
+  await Promise.all([...S.items.flatMap((i) => [db.get('cut' + i.id).then((b) => b && setCut(i.id, b)), i.up && db.get('up' + i.id).then((b) => b && url.set('up' + i.id, URL.createObjectURL(b)))]), ...S.looks.map((l) => db.get('look' + l.id).then((b) => b && url.set('look' + l.id, URL.createObjectURL(b))))])
+  for (const k in S.on) if (!it(S.on[k])) delete S.on[k]; shell(); incoming()
+  const p = S.keep && await db.get('photo'); if (p) setPhoto(p).then(me)
+})()

@@ -1,8 +1,7 @@
-name: Pepper 삼각수렴 검색
+name: 알람 받기(빈 작업)
 
-# 검색은 노트북의 tools/kiwoom_scan.py(키움증권)가 하고 결과(data/overnight.json, data/premarket.json)를 직접 올립니다.
-# 야후 프리마켓 1분봉은 거래량이 0으로 와서 거래량 추이를 볼 수 없어 GitHub에서는 검색하지 않습니다.
-# 이 워크플로는 Cloudflare 알람(tools/cloudflare-worker.js)이 보내는 실행 신호가 오류 나지 않도록 남겨 둔 빈 작업입니다.
+# 주식 사이트들이 함께 쓰는 Cloudflare 알람이 이 저장소에도 신호를 보냅니다.
+# 신호가 오류 나지 않도록 남겨 둔 빈 작업이며, '입어봄' 사이트와는 관계없습니다.
 on:
   workflow_dispatch:
     inputs:
@@ -14,4 +13,4 @@ jobs:
   noop:
     runs-on: ubuntu-latest
     steps:
-      - run: echo "검색은 노트북(키움증권)에서 합니다."
+      - run: echo "하는 일이 없습니다."
