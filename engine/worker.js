@@ -9,6 +9,7 @@ import * as ort from '../vendor/ort/ort.wasm.min.mjs'
 import { readPerson, readyPerson } from './person.js'
 import { readGarment } from './garment.js'
 import { compose } from './wear.js'
+import { rig } from './rig.js'
 import { resizePlane } from './px.js'
 
 const say = (m, t = []) => self.postMessage(m, t)
@@ -94,6 +95,9 @@ const ops = {
   },
   async drop({ id }) { store.delete(id) },
   async has({ ids }) { return ids.filter((i) => !store.has(i)) },
+  async rig({ items, body, opt }) { // 포즈용 층
+    await ready; if (!person) return null; const t = performance.now(), r = rig(person, items.map((i) => ({ ...i, g: store.get(i.id) })).filter((i) => i.g), body, opt ?? {}); r.ms = Math.round(performance.now() - t); return r
+  },
   async wear({ items, body, opt }) {
     await ready; if (!person) return null; const t = performance.now()
     const r = compose(person, items.map((i) => ({ ...i, g: store.get(i.id) })).filter((i) => i.g), body, opt ?? {})

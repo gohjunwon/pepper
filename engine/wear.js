@@ -29,12 +29,12 @@ function armAt(p, x, y) { let b = 1e9, f = 0; for (const S of [p.a, p.b]) for (c
 const layer = (n, name, over = {}) => ({ name, d: new Float32Array(n * 4), ...over })
 
 /** 몸통 옆선: 추정 치수와 사진에서 보이는 몸 폭을 함께 씀 */
-function bodyHalf(p, B) {
+export function bodyHalf(p, B) {
   const y1 = p.sh.y + (p.hip.y - p.sh.y) * 0.26, y2 = p.sh.y + (p.hip.y - p.sh.y) * 0.72, y3 = p.hip.y - 1 * p.px
   const c = B.chest * VIS * p.px, w = B.waist * VIS * p.px, h = B.hip * VIS * 1.04 * p.px
   return (y) => (y < y2 ? lerp(c, w, smooth(y1, y2, y)) : lerp(w, h, smooth(y2, y3, y)))
 }
-const axis = (p) => { const dx = (p.hip.x - p.sh.x) / Math.max(1, p.hip.y - p.sh.y); return (y) => (y < p.hip.y ? p.sh.x + dx * (y - p.sh.y) : p.hip.x + dx * 0.25 * (y - p.hip.y)) }
+export const axis = (p) => { const dx = (p.hip.x - p.sh.x) / Math.max(1, p.hip.y - p.sh.y); return (y) => (y < p.hip.y ? p.sh.x + dx * (y - p.sh.y) : p.hip.x + dx * 0.25 * (y - p.hip.y)) }
 
 function warpTop(p, g, sz, B, o, W, H) {
   const px = p.px, n = W * H, ax = axis(p), body = bodyHalf(p, B)
@@ -101,7 +101,10 @@ function warpTop(p, g, sz, B, o, W, H) {
   const lt = layer(n, g.slot, { part: 'torso', sleeves: [sa, sb].map((q) => (q ? q.L / q.A.len : 0)), hem: hsT + len, hs: hsT })
   const [V1, M1] = mesh(0); drawMesh(lt.d, W, H, tb, g.w, g.h, V1, M1)
   for (let i = 0; i < n; i++) { let a = p.m.arms[i]; if (a > 0.02 && lt.d[i * 4 + 3] > 0) { if (sa || sb) a *= smooth(0.16, 0.34, armAt(p, i % W, i / W | 0)) } else continue; for (let k = 0; k < 4; k++) lt.d[i * 4 + k] *= 1 - a }
-  if (!o.noSleeve && (sa || sb)) { const [V2, M2] = mesh(1); drawMesh(lt.d, W, H, ts, g.w, g.h, V2, M2) }
+  if (!o.noSleeve && (sa || sb)) {
+    const [V2, M2] = mesh(1); if (!o.keep) drawMesh(lt.d, W, H, ts, g.w, g.h, V2, M2)
+    else { const s = new Float32Array(n * 4); drawMesh(s, W, H, ts, g.w, g.h, V2, M2); lt.sl = plane(n); for (let i = 0; i < n; i++) { const a = s[i * 4 + 3]; if (!a) continue; lt.sl[i] = a; for (let k = 0; k < 4; k++) lt.d[i * 4 + k] = s[i * 4 + k] + lt.d[i * 4 + k] * (1 - a) } } // 포즈용: 소매가 덮은 자리를 따로 기억
+  }
   return { layers: [lt], hem: hsT + len, sleeve: sa || sb ? (sa ?? sb).over ? 'long' : 'ok' : null, vs }
 }
 
@@ -178,12 +181,12 @@ export function compose(p, items, B, opt, log = {}) {
   const newTop = top || dress || (outer && m.top.some((v) => v > 0.9) && opt.dropOld), newBottom = bottom || dress
   // 2) 옷 만들기
   const L = [], add = (z, r, it) => { for (const l of r.layers ?? [r]) { l.z = z + (l.part === 'sleeve' ? 0.5 : 0); l.it = it; L.push(l) } }
-  const o = (it) => ({ dx: 0, dy: 0, wide: 1, len: 1, neck: 0, ...(it.adj ?? {}) })
+  const o = (it) => ({ dx: 0, dy: 0, wide: 1, len: 1, neck: 0, ...(it.adj ?? {}), keep: opt.keep, noSleeve: opt.bare })
   if (bottom) { const r = warpBottom(p, bottom.g, bottom.sz, B, o(bottom), W, H); add(opt.tuck ? 30 : 10, r, bottom); info.bottom = { hem: r.hem, stack: r.stack } }
   if (dress) { const r = warpTop(p, dress.g, dress.sz, B, o(dress), W, H); add(20, r, dress); info.dress = { hem: r.hem } }
   let oArm = 0 // 겉옷 소매가 팔을 덮는 정도(0 조끼 → 1 손목). 짧으면 안쪽 옷의 소매를 살림
   if (outer) { const r = warpTop(p, outer.g, outer.sz, B, o(outer), W, H); oArm = Math.max(0, ...r.layers[0].sleeves); add(40, r, outer); info.outer = { hem: r.hem, sleeve: r.sleeve } }
-  if (top) { const r = warpTop(p, top.g, top.sz, B, { ...o(top), noSleeve: oArm > 0.7 }, W, H); add(20, r, top); info.top = { hem: r.hem, sleeve: r.sleeve } }
+  if (top) { const r = warpTop(p, top.g, top.sz, B, { ...o(top), noSleeve: opt.bare || oArm > 0.7 }, W, H); add(20, r, top); info.top = { hem: r.hem, sleeve: r.sleeve } }
   // 1) 바뀌는 옷을 벗김: 목·팔·다리는 살, 나머지는 배경으로
   const seg = (a, b, x, y) => { const dx = b.x - a.x, dy = b.y - a.y, t = clamp(((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1)); return [Math.hypot(x - a.x - dx * t, y - a.y - dy * t), t] }
   const arms = [[p.a.sh, p.a.el, 5.0, 4.1], [p.a.el, p.a.wr, 4.0, 2.7], [p.b.sh, p.b.el, 5.0, 4.1], [p.b.el, p.b.wr, 4.0, 2.7]]
@@ -216,7 +219,7 @@ export function compose(p, items, B, opt, log = {}) {
       paint(i, c, a); cover[i] = lerp(cover[i], cv, a)
     }
   }
-  const covT = L.filter((l) => l.part === 'torso'), slv = [0, 1].map((k) => Math.max(0, ...covT.map((l) => l.sleeves[k])))
+  const covT = L.filter((l) => l.part === 'torso'), slv = [0, 1].map((k) => (opt.bare ? 9 : Math.max(0, ...covT.map((l) => l.sleeves[k])))), lab = new Uint8Array(n), LAB = { bottom: 1, skirt: 1, top: 2, dress: 3, outer: 4, shoes: 5, socks: 6, muffler: 7 }
   if (newTop) { const o = plane(n); for (let i = 0; i < n; i++) { const x = i % W, y = i / W | 0; o[i] = clamp(m.top[i] + m.dress[i]); if (y > p.chin.y + 1.5 * px && y < neckY + 9 * px && Math.abs(x - p.neck.x) < p.neck.half + 5 * px) { const c = 1 - smooth(0.35, 0.6, (d[i * 4] - d[i * 4 + 2]) / 255 / Math.max(0.06, tone[0] - tone[2])); noSkin[i] = c; o[i] = Math.max(o[i], clamp(p.person[i] - smooth(0.6, 0.98, m.skin[i]) * (1 - c) - m.hair[i])) } } strip(o, arms, true) }
   const aG = slv[0] || slv[1] ? grow(grow(m.arms)) : null
   if (aG) for (let i = 0; i < n; i++) if (aG[i] > 0.02) {
@@ -280,7 +283,7 @@ export function compose(p, items, B, opt, log = {}) {
       const a = al[i]; if (a < 0.004) continue
       const A = l.thin ? a : Math.min(a, smooth(0.12, 0.88, soft[i]) * 1.0001 + (a > 0.99 && soft[i] > 0.97 ? 1 : 0)), rim = cloth ? 1 - 0.2 * (1 - smooth(0.35, 1, near1[i])) - 0.07 * (1 - smooth(0.5, 1, far1[i])) : 1 - 0.1 * (1 - near1[i]), q = p.expo * rim * (cloth ? lerp(1, p.shade[i], 0.6) : 1)
       for (let k = 0; k < 3; k++) out[i * 3 + k] = lerp(out[i * 3 + k], clamp(l.d[i * 4 + k] / a * q), clamp(A))
-      cover[i] = Math.max(cover[i], A)
+      cover[i] = Math.max(cover[i], A); if (A > 0.5 && LAB[l.name]) lab[i] = LAB[l.name]
     }
     if (l.part === 'bottom') {
       const keep = !newTop && !opt.tuck, sh = keep ? box(m.top, W, H, Math.max(1, 0.7 * px)) : null
@@ -293,7 +296,8 @@ export function compose(p, items, B, opt, log = {}) {
     }
   }
   const o8 = new Uint8ClampedArray(n * 4); for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) o8[i * 4 + k] = out[i * 3 + k] * 255 + 0.5; o8[i * 4 + 3] = 255 }
-  return { d: o8, info }
+  const pick = (f, N) => { const s = plane(n); for (const l of L) if (f(l)) { const q = l.sl ?? l.d, w = l.sl ? 1 : 4; for (let i = 0; i < n; i++) s[i] = Math.max(s[i], q[i * w + w - 1]) } return s }
+  return { d: o8, info, cover, lab, part: (k) => pick((l) => l.name === k), slv: [0, 1].map((k) => Math.max(0, ...covT.map((l) => l.sleeves[k] || 0))), sleeve: opt.keep ? pick((l) => l.sl) : null, head: opt.head ? pick((l) => l.name === 'hat' || l.name === 'glasses') : null, outer: opt.bare ? pick((l) => l.name === 'outer') : null }
 }
 
 export function studio(W, H, hex, p) {

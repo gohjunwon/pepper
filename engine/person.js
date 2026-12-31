@@ -58,8 +58,9 @@ export function readPerson(img, pose, prob, pw, ph, bx, cm) {
     for (let y = Math.round(hip.y - 6 * px); y < Math.min(h, hip.y + 16 * px); y++) { const x = Math.round(hip.x + (kx - hip.x) * clamp((y - hip.y) / Math.max(1, ky - hip.y))); let g = 1; for (let q = -3; q <= 3; q++) g = Math.min(g, person[y * w + clamp(x + q, 0, w - 1)]); if (g < 0.5) { if (++c > 3 * px) { crotch.y = Math.min(crotch.y, y - 3.5 * px); break } } else c = 0 }
   }
   // 살색
-  const tone = [0, 0, 0]; let tw = 0
-  for (let i = 0; i < n; i++) { const q = m.skin[i] + m.arms[i]; if (q > 0.95) { const g = gray[i]; if (g > 0.15 && g < 0.97) { tw++; for (let k = 0; k < 3; k++) tone[k] += d[i * 4 + k] / 255 } } }
+  const hist = new Uint32Array(256), sk = (i) => m.skin[i] + m.arms[i] > 0.95 && gray[i] > 0.15 && gray[i] < 0.97, tone = [0, 0, 0]; let tw = 0, all = 0 // 피부색: 그늘과 반사광을 뺀 가운데보다 조금 밝은 쪽의 평균
+  for (let i = 0; i < n; i++) if (sk(i)) { hist[gray[i] * 255 | 0]++; all++ } let g0 = 0, g1 = 255; for (let c = 0; g0 < 255 && (c += hist[g0]) < all * 0.42;) g0++; for (let c = 0; g1 > 0 && (c += hist[g1]) < all * 0.12;) g1--
+  for (let i = 0; i < n; i++) if (sk(i)) { const g = gray[i] * 255 | 0; if (g < g0 || g > g1) continue; tw++; for (let k = 0; k < 3; k++) tone[k] += d[i * 4 + k] / 255 }
   for (let k = 0; k < 3; k++) tone[k] = tw ? tone[k] / tw : [0.82, 0.66, 0.56][k]
   const warn = []
   if (!full) warn.push('발끝까지 나오지 않은 사진이라 길이는 어림값입니다.')
