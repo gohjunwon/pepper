@@ -1,5 +1,5 @@
 // 옷을 실제 치수(cm)로 몸에 맞춰 옮기고, 경계(목선·머리카락·밑단·소매)를 자연스럽게 이어 붙임
-import { blur, box, clamp, drawMesh, lerp, plane, smooth } from './px.js'
+import { blur, box, clamp, drawMesh, keepBig, lerp, plane, smooth } from './px.js'
 import { carve } from './garment.js'
 
 const VIS = 0.1735 // 둘레 1cm가 정면에서 보이는 반너비(cm): 타원 단면 기준
@@ -48,7 +48,7 @@ function warpTop(p, g, sz, B, o, W, H) {
   const pitS = (g.pitA.y + g.pitB.y) / 2, halfAt = (y) => { y = clamp(Math.round(y), 0, g.h - 1); return Math.max(4, (g.R[y] - g.L[y]) / 2) }
   const pitH = halfAt(pitS + (g.hemY - pitS) * 0.08), hemK = sz.hem ? clamp((sz.hem * VIS * px * o.wide) / (chestA * halfAt(g.hemY - 3) / pitH), 0.75, 1.5) : 1
   const slopeS = [(g.tipA.y - g.neckA.y) * vs, (g.tipB.y - g.neckB.y) * vs], xM = ax(p.sh.y)
-  const slopeT = [contour(p.a.sh.x - 1 * px) - hsT, contour(p.b.sh.x + 1 * px) - hsT].map((v) => clamp(v, 0, 11 * px)), pitT = (pitS - g.hsp) * vs
+  const slopeT = [contour(p.a.sh.x - 1 * px) - hsT, contour(p.b.sh.x + 1 * px) - hsT].map((v) => clamp(v, 3.4 * px, 11 * px)), pitT = (pitS - g.hsp) * vs
   const T = (x, y) => {
     const yi = clamp(Math.round(y), 0, g.h - 1), c = (g.L[yi] + g.R[yi]) / 2, hs = Math.max(4, (g.R[yi] - g.L[yi]) / 2), u = (x - c) / hs
     let Y = hsT + (y - g.hsp) * vs
@@ -181,8 +181,9 @@ export function compose(p, items, B, opt, log = {}) {
   const o = (it) => ({ dx: 0, dy: 0, wide: 1, len: 1, neck: 0, ...(it.adj ?? {}) })
   if (bottom) { const r = warpBottom(p, bottom.g, bottom.sz, B, o(bottom), W, H); add(opt.tuck ? 30 : 10, r, bottom); info.bottom = { hem: r.hem, stack: r.stack } }
   if (dress) { const r = warpTop(p, dress.g, dress.sz, B, o(dress), W, H); add(20, r, dress); info.dress = { hem: r.hem } }
-  if (top) { const r = warpTop(p, top.g, top.sz, B, { ...o(top), noSleeve: !!outer && !!outer.g.slA }, W, H); add(20, r, top); info.top = { hem: r.hem, sleeve: r.sleeve } }
-  if (outer) { const r = warpTop(p, outer.g, outer.sz, B, o(outer), W, H); add(40, r, outer); info.outer = { hem: r.hem, sleeve: r.sleeve } }
+  let oArm = 0 // 겉옷 소매가 팔을 덮는 정도(0 조끼 → 1 손목). 짧으면 안쪽 옷의 소매를 살림
+  if (outer) { const r = warpTop(p, outer.g, outer.sz, B, o(outer), W, H); oArm = Math.max(0, ...r.layers[0].sleeves); add(40, r, outer); info.outer = { hem: r.hem, sleeve: r.sleeve } }
+  if (top) { const r = warpTop(p, top.g, top.sz, B, { ...o(top), noSleeve: oArm > 0.7 }, W, H); add(20, r, top); info.top = { hem: r.hem, sleeve: r.sleeve } }
   // 1) 바뀌는 옷을 벗김: 목·팔·다리는 살, 나머지는 배경으로
   const seg = (a, b, x, y) => { const dx = b.x - a.x, dy = b.y - a.y, t = clamp(((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1)); return [Math.hypot(x - a.x - dx * t, y - a.y - dy * t), t] }
   const arms = [[p.a.sh, p.a.el, 5.0, 4.1], [p.a.el, p.a.wr, 4.0, 2.7], [p.b.sh, p.b.el, 5.0, 4.1], [p.b.el, p.b.wr, 4.0, 2.7]]
@@ -217,7 +218,7 @@ export function compose(p, items, B, opt, log = {}) {
   }
   const covT = L.filter((l) => l.part === 'torso'), slv = [0, 1].map((k) => Math.max(0, ...covT.map((l) => l.sleeves[k])))
   if (newTop) { const o = plane(n); for (let i = 0; i < n; i++) { const x = i % W, y = i / W | 0; o[i] = clamp(m.top[i] + m.dress[i]); if (y > p.chin.y + 1.5 * px && y < neckY + 9 * px && Math.abs(x - p.neck.x) < p.neck.half + 5 * px) { const c = 1 - smooth(0.35, 0.6, (d[i * 4] - d[i * 4 + 2]) / 255 / Math.max(0.06, tone[0] - tone[2])); noSkin[i] = c; o[i] = Math.max(o[i], clamp(p.person[i] - smooth(0.6, 0.98, m.skin[i]) * (1 - c) - m.hair[i])) } } strip(o, arms, true) }
-  const aG = slv[0] || slv[1] ? grow(m.arms) : null
+  const aG = slv[0] || slv[1] ? grow(grow(m.arms)) : null
   if (aG) for (let i = 0; i < n; i++) if (aG[i] > 0.02) {
     const x = i % W, y = i / W | 0; let b = 1e9, f = 0, v = 0
     for (let z = 0; z < 4; z++) { const [q, t] = seg(arms[z][0], arms[z][1], x, y); if (q < b) { b = q; f = z % 2 ? (t > 0.94 ? 1.3 : 0.5 + t * 0.42) : t * 0.5; v = slv[z >> 1] } }
@@ -240,7 +241,7 @@ export function compose(p, items, B, opt, log = {}) {
       const l = place(shoes.g, W, H, 'shoes', { x: cx + a.dx * px + (sideView ? k * 1.5 * px : 0), y: by + a.dy * px, w: w * a.wide, h: fh * a.wide, mir: dir, ay: 1 }, q); l.z = 7; l.it = shoes; L.push(l) } }
   const mfl = get('muffler'); if (mfl) { const a = o(mfl), l = place(mfl.g, W, H, 'muffler', { x: p.neck.x + a.dx * px, y: p.chin.y + (0.5 + a.dy) * px, w: 27 * px * a.wide, ay: 0 }); l.z = 60; l.it = mfl; L.push(l) }
   if (hat) { const a = o(hat); let hw = 0, hc = 0; for (let y = Math.max(0, Math.round(p.top)); y < browY + 2 * px; y++) { let x0 = -1, x1 = -1; for (let x = Math.max(0, Math.round(p.nose.x - 14 * px)); x < Math.min(W, p.nose.x + 14 * px); x++) if (m.hair[y * W + x] + m.skin[y * W + x] + m.hat[y * W + x] > 0.5) { if (x0 < 0) x0 = x; x1 = x } if (x1 - x0 > hw) { hw = x1 - x0; hc = (x0 + x1) / 2 } }
-    const soft = /비니|버킷|beanie|bucket/i.test(hat.name ?? ''), flat = clamp(hw / px || 17, 14, 24) * (soft ? 1.06 : 1.2), cxx = hw ? lerp(hc, (p.a.eye.x + p.b.eye.x) / 2, 0.25) : (p.a.eye.x + p.b.eye.x) / 2, l = place(hat.g, W, H, 'hat', { x: cxx + Math.sin(tilt) * 4 * px + a.dx * px, y: browY + ((soft ? 0.4 : 1.4) + a.dy) * px, w: flat * px * a.wide, rot: tilt, ay: 1 }); l.z = 90; l.it = hat; L.push(l)
+    const soft = /비니|버킷|beanie|bucket/i.test(hat.name ?? ''), flat = clamp(hw / px || 17, 14, 24) * (soft ? 1.06 : 1.3), cxx = hw ? lerp(hc, (p.a.eye.x + p.b.eye.x) / 2, 0.25) : (p.a.eye.x + p.b.eye.x) / 2, l = place(hat.g, W, H, 'hat', { x: cxx + Math.sin(tilt) * 4 * px + a.dx * px, y: browY + ((soft ? 0.4 : 1.4) + a.dy) * px, w: flat * px * a.wide, rot: tilt, ay: soft ? 1 : 0.94 }); l.z = 90; l.it = hat; L.push(l)
     // 모자 밖으로 솟은 머리와 쓰고 있던 모자를 정리
     const hg = grow(m.hair)
     for (let y = 0; y < browY; y++) for (let x = 0; x < W; x++) { const i = y * W + x, v = clamp(hg[i] * smooth(browY - 3.2 * px, browY - 4.6 * px, y) + m.hat[i]); if (v > 0.02) { paint(i, [back[i * 3], back[i * 3 + 1], back[i * 3 + 2]], v); cover[i] *= 1 - v } } }
@@ -248,13 +249,18 @@ export function compose(p, items, B, opt, log = {}) {
   const rg = get('ring'); if (rg) { const S = p.a.hand.v > p.b.hand.v ? p.a : p.b, a = o(rg), l = place(rg.g, W, H, 'ring', { x: lerp(S.wr.x, S.hand.x, 0.95) + a.dx * px, y: lerp(S.wr.y, S.hand.y, 0.95) + a.dy * px, w: 2.1 * px * a.wide }); l.z = 85; l.it = rg; l.thin = true; L.push(l); info.ring = { x: S.hand.x / W, y: S.hand.y / H } }
   const bag = get('bag'); if (bag) { const a = o(bag), S = p.b, l = place(bag.g, W, H, 'bag', { x: S.wr.x + (2 + a.dx) * px, y: S.wr.y + (4 + a.dy) * px, h: 34 * px * a.wide, ay: 0 }); l.z = 70; l.it = bag; L.push(l) }
   L.sort((a, b) => a.z - b.z)
+  for (const l of L) if (l.part) { // 옮기다 떨어져 나온 작은 조각 지우기
+    const a = plane(n); for (let i = 0; i < n; i++) a[i] = l.d[i * 4 + 3]; const k = keepBig(a, W, H, 0.012); for (let i = 0; i < n; i++) if (a[i] > 0 && k[i] < a[i]) { const q = k[i] / a[i]; for (let z = 0; z < 4; z++) l.d[i * 4 + z] *= q }
+  }
   // 겉옷 바깥으로 안쪽 상의가 삐져나오지 않게 함
   const ol = L.find((l) => l.name === 'outer')
   if (ol) {
     const hull = plane(n), c0 = p.hip.x
     for (let y = 0; y < H; y++) { let a = -1, b = -1; for (let x = 0; x < W; x++) if (ol.d[(y * W + x) * 4 + 3] > 0.5) { if (a < 0) a = x; b = x } if (a >= 0) for (let x = a; x <= b; x++) hull[y * W + x] = 1 }
-    const hz = ol.hem - 2 * px, hide = (i) => { const y = i / W | 0; return y < hz && y > ol.hs + 1.5 * px && !hull[i] ? 1 : 0 }
-    for (const l of L) if (l.part === 'torso' && l !== ol) for (let i = 0; i < n; i++) if (l.d[i * 4 + 3] > 0 && hide(i)) for (let k = 0; k < 4; k++) l.d[i * 4 + k] = 0
+    const hz = ol.hem - 2 * px, onArm = (i) => { if (oArm > 0.7) return false; const x = i % W, y = i / W | 0; for (let z = 0; z < 4; z++) { const [q, t] = seg(arms[z][0], arms[z][1], x, y); if (q < 9 * px && (z % 2 ? 0.5 + t * 0.5 : t * 0.5) > oArm - 0.06) return true } return false }, hide = (i) => { const y = i / W | 0; return y < hz && y > ol.hs + 1.5 * px && !hull[i] && !onArm(i) ? 1 : 0 }
+    const far = (i) => { const y = i / W | 0; return y <= ol.hs + 1.5 * px && y > ol.hs - 12 * px && !hull[i] && Math.abs(i % W - p.neck.x) > p.neck.half + 3.5 * px } // 겉옷 깃 밖으로 떨어져 나온 모자·깃 조각
+    for (const l of L) if (l.part === 'torso' && l !== ol) for (let i = 0; i < n; i++) if (l.d[i * 4 + 3] > 0 && (hide(i) || far(i))) for (let k = 0; k < 4; k++) l.d[i * 4 + k] = 0
+    const sk = L.find((l) => l.name === 'skirt'); if (sk && ol.hem > p.hip.y + 6 * px) for (let i = 0; i < n; i++) { const y = i / W | 0; if (sk.d[i * 4 + 3] > 0 && y < hz && y > p.sh.y && !hull[i]) for (let k = 0; k < 4; k++) sk.d[i * 4 + k] = 0 } // 긴 겉옷 안의 퍼진 치마는 겉옷 안쪽에만 보임
     const mt = newTop ? null : grow(grow(m.top))
     if (!newTop) for (let i = 0; i < n; i++) if (mt[i] > 0.02 && hide(i)) { const v = mt[i] * (1 - m.arms[i]) * (1 - m.hair[i]); paint(i, [back[i * 3], back[i * 3 + 1], back[i * 3 + 2]], v); cover[i] *= 1 - v }
   }

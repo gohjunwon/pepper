@@ -12,11 +12,20 @@ import { compose } from './wear.js'
 import { resizePlane } from './px.js'
 
 const say = (m, t = []) => self.postMessage(m, t)
+/** 내려받은 만큼을 화면에 알림 */
+const loads = new Map(); let told = 0
+function tell(name, a, b) { loads.set(name, [a, b]); const now = Date.now(); if (a < b && now - told < 120) return; told = now; let x = 0, y = 0; for (const [p, q] of loads.values()) { x += p; y += q } say({ load: { name, got: x, all: y } }); if (x >= y) loads.clear() }
+async function read(r, name, size) {
+  const all = +r.headers.get('content-length') || size; if (!r.body) return new Uint8Array(await r.arrayBuffer())
+  const rd = r.body.getReader(), L = []; let n = 0; tell(name, 0, Math.max(all, 1)); for (;;) { const { done, value } = await rd.read(); if (done) break; L.push(value); n += value.length; tell(name, Math.min(n, all - 1), all) }
+  const o = new Uint8Array(n); let k = 0; for (const c of L) { o.set(c, k); k += c.length } tell(name, all, all); return o
+}
+const SIZE = { 'pose.task': 9398198, 'clothes.onnx': 4384537, 'cutout.onnx': 44173029 }
 async function model(name) {
   const url = new URL('../models/' + name, import.meta.url).href; let c = null, r
   try { c = await caches.open('ibeobom-models-v1'); r = await c.match(url) } catch { /* 저장 불가 */ }
-  if (!r) { r = await realFetch(url); if (!r.ok) throw new Error('인식 도구를 내려받지 못했습니다.'); try { await c?.put(url, r.clone()) } catch { /* 공간 부족 */ } }
-  const b = new Uint8Array(await r.arrayBuffer()); say({ loaded: name }); return b
+  if (!r) { r = await realFetch(url); if (!r.ok) throw new Error('인식 도구를 내려받지 못했습니다.'); const b = await read(r, name, SIZE[name]); try { await c?.put(url, new Response(b, { headers: { 'content-type': 'application/octet-stream', 'content-length': String(b.length) } })) } catch { /* 공간 부족 */ } return b }
+  return new Uint8Array(await r.arrayBuffer())
 }
 let lm, sess, person = null, body = null
 const store = new Map() // 분석을 마친 옷
@@ -94,5 +103,7 @@ const ops = {
 }
 function hairTone(p) { const t = [0, 0, 0]; let c = 0; for (let i = 0; i < p.m.hair.length; i += 3) if (p.m.hair[i] > 0.97) { c++; for (let k = 0; k < 3; k++) t[k] += p.d[i * 4 + k] / 255 } p.hairTone = t.map((v) => (c ? v / c : 0.12)) }
 
-let q = Promise.resolve()
-self.onmessage = (e) => { const { id, op, args } = e.data; q = q.then(async () => { try { say({ id, ok: await ops[op](args) }) } catch (x) { console.error(x); say({ id, err: String(x?.message ?? x) }) } }) }
+let q = Promise.resolve(), live = 0
+self.onmessage = (e) => { const { id, op, args } = e.data; if (args?.live) live = args.live
+  q = q.then(async () => { try { if (args?.live && args.live < live) return say({ id, ok: null }) // 더 새로운 요청이 기다리면 그리지 않고 넘어감
+    say({ id, ok: await ops[op](args) }) } catch (x) { console.error(x); say({ id, err: String(x?.message ?? x) }) } }) }

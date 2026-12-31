@@ -2,18 +2,18 @@
 export const SLOT = { top: '상의', outer: '아우터', dress: '원피스', bottom: '바지', skirt: '치마', shoes: '신발', hat: '모자', socks: '양말', glasses: '안경', ring: '반지', muffler: '목도리', bag: '가방', acc: '기타 악세서리' }
 export const GROUPS = [['상의', ['top', 'dress']], ['아우터', ['outer']], ['하의', ['bottom', 'skirt']], ['신발', ['shoes']], ['모자', ['hat']], ['양말', ['socks']], ['악세서리', ['glasses', 'ring', 'muffler', 'bag', 'acc']]]
 const W = [
-  ['dress', '원피스|드레스|점프수트|점프슈트|멜빵바지|오버롤|dress|one-?piece|jumpsuit'],
+  ['dress', '원피스|드레스|점프수트|점프슈트|dress|one-?piece|jumpsuit'],
   ['outer', '자켓|재킷|쟈켓|블레이저|코트|패딩|점퍼|잠바|가디건|카디건|집업|파카|블루종|무스탕|바람막이|윈드브레이커|아노락|야상|트렌치|플리스|후리스|베스트|조끼|다운|MA-?1|jacket|coat|blazer|parka|cardigan|blouson|vest|hoodie zip|windbreaker|fleece|puffer'],
   ['skirt', '스커트|치마|skirt'],
-  ['bottom', '팬츠|바지|데님팬츠|청바지|진|슬랙스|조거|쇼츠|반바지|레깅스|트라우저|치노|카고|버뮤다|pants|jeans|slacks|trousers|shorts|leggings|chinos?|joggers?|denim'],
+  ['bottom', '팬츠|바지|멜빵바지|오버롤|overalls?|dungarees|데님팬츠|청바지|진|슬랙스|조거|쇼츠|반바지|레깅스|트라우저|치노|카고|버뮤다|pants|jeans|slacks|trousers|shorts|leggings|chinos?|joggers?|denim'],
   ['shoes', '스니커즈|운동화|구두|로퍼|부츠|샌들|슬리퍼|뮬|단화|플랫슈즈|힐|펌프스|워커|더비|옥스포드화|슬립온|캔버스화|러닝화|슈즈|신발|sneakers?|shoes?|loafers?|boots?|sandals?|slippers?|mules?|heels?'],
-  ['hat', '모자|볼캡|캡|비니|버킷햇|햇|베레모|버킷|군밤모자|바라클라바|cap|hat|beanie|beret|balaclava'],
+  ['hat', '모자|볼캡|스냅백|바이저|캡|비니|버킷햇|햇|베레모|버킷|군밤모자|바라클라바|cap|hat|beanie|beret|balaclava'],
   ['socks', '양말|삭스|스타킹|타이츠|덧신|socks?|stockings?|tights'],
   ['glasses', '안경|선글라스|안경테|고글|아이웨어|glasses|sunglasses|eyewear'],
   ['ring', '반지|링|ring'],
   ['muffler', '머플러|목도리|스카프|넥워머|숄|muffler|scarf'],
   ['bag', '가방|백팩|숄더백|토트백|크로스백|에코백|클러치|메신저백|보스턴백|버킷백|미니백|호보백|장바구니|백|backpack|bag|tote'],
-  ['acc', '목걸이|팔찌|귀걸이|귀찌|벨트|시계|장갑|넥타이|타이|헤어핀|헤어밴드|키링|브로치|파우치|necklace|bracelet|earrings?|belt|watch|gloves?'],
+  ['acc', '목걸이|팔찌|귀걸이|이어링|이어커프|귀찌|벨트|시계|장갑|넥타이|타이|헤어핀|헤어밴드|키링|브로치|파우치|necklace|bracelet|earrings?|belt|watch|gloves?'],
   ['top', '티셔츠|셔츠|티|맨투맨|스웨트셔츠|스웻셔츠|후드|후디|후드티|니트|스웨터|블라우스|나시|민소매|탱크탑|슬리브리스|폴로|피케|롱슬리브|긴팔|반팔|터틀넥|폴라|크롭탑|뷔스티에|상의|탑|크루넥|풀오버|t-?shirts?|tee|shirts?|sweater|sweatshirt|hoodie|knit|blouse|top|tank|pullover|turtleneck'],
 ].map(([s, r]) => [s, r.split('|')])
 
@@ -34,6 +34,10 @@ export function classify(name, crumb = '') {
   }
   const a = find(name), b = crumb ? find(crumb) : null
   let slot = a?.slot ?? b?.slot ?? null
+  // 집업: 앞이 다 열리면 아우터, 목만 열리는 하프집업은 상의. 낱말 순서와 상관없이 같게 나눔
+  const half = /(하프|반|쿼터|half|quarter)[\s-]*(집업|zip)/i.test(name), zip = /집업|zip[\s-]*up|full[\s-]*zip/i.test(name)
+  if (half && slot === 'outer' && a?.w === '집업') slot = 'top'
+  else if (zip && !half && slot === 'top' && /후드|후디|니트|스웨터|맨투맨|스웨트|스웻|티|hoodie|knit|sweat/i.test(a?.w ?? '')) slot = 'outer'
   if (b && a && a.slot !== b.slot && a.l <= 2 && b.l > 2) slot = b.slot
   if (/이불|커튼|쿠션|러그|화장품|크림|향수|세럼|샴푸|마스크팩|조명|접시|머그|수건|담요|강아지|반려|책상|의자/.test(name) && !a) slot = null
   if (/반려견|강아지|인형/.test(name)) slot = null
@@ -48,6 +52,9 @@ const M = [['length', /총\s*장|총\s*기장|전체\s*길이|옷\s*길이|기�
 const meas = (t) => { t = t.replace(/^\s*\d+\s*/, '').replace(/\(.*?\)/g, ' ').trim(); if (!t || t.length > 22) return null; if (/소매\s*(밑단|통|단)|암홀/.test(t)) return 'x'; for (const [k, r] of M) if (r.test(t)) return k; return null }
 const val = (t) => { t = t.replace(/,/g, '.'); const r = t.match(/(\d+(?:\.\d+)?)\s*(?:-|~|–|부터)\s*(\d+(?:\.\d+)?)/); if (r) return [+r[1], +r[2]]; const m = t.match(/^\D{0,6}(\d+(?:\.\d+)?)/); return m ? +m[1] : null }
 
+/** 재는 방법: f 단면(펴 놓고 잰 너비), r 둘레 */
+const how = (t) => (/단면|반품|half|flat/i.test(t) ? 'f' : /둘레|round|circum/i.test(t) ? 'r' : '')
+
 /** 실측표 읽기 */
 export function sizeTables(doc) {
   const out = []
@@ -55,15 +62,16 @@ export function sizeTables(doc) {
     const g = [...t.rows].map((r) => [...r.cells].map((c) => { const h = c.querySelector('[aria-hidden=true]'); return txt(h && /\d/.test(h.textContent) ? h : c) })).filter((r) => r.length); if (g.length < 2 || g.length > 40) continue
     const head = g.findIndex((r) => r.filter((c) => meas(c)).length >= Math.min(2, Math.max(1, r.length - 1)))
     let cols = null, rows = []
+    const near = [t.caption, t.previousElementSibling, t.parentElement?.previousElementSibling, t.nextElementSibling].map((e) => { const x = txt(e); return x.length < 200 ? x : '' }).join(' '), all = /단면\s*(기준|측정|사이즈|치수|실측|으로)/.test(near) ? 'f' : /둘레\s*(기준|측정|사이즈|치수|실측|으로)/.test(near) ? 'r' : ''
     if (head >= 0) {
-      cols = g[head].map(meas); const free = cols[0] != null // 사이즈 이름 칸이 표 밖에 따로 있는 경우
+      cols = g[head].map(meas); const ways = Object.fromEntries(cols.map((c, j) => [c, how(g[head][j]) || all])), free = cols[0] != null // 사이즈 이름 칸이 표 밖에 따로 있는 경우
       let body = g.slice(head + 1).filter((r) => r.filter((c) => val(c) != null).length >= Math.max(1, cols.filter(Boolean).length * 0.5)), names = null
       if (free) { let p = t; for (let i = 0; i < 4 && p && !names; i++) { p = p.parentElement; for (const u of p?.querySelectorAll('ul,ol') ?? []) { const v = [...u.children].map(txt).filter((x) => x && x.length < 16 && !/^(cm|inch|mm|내 사이즈)$/i.test(x)); if (v.length === body.length) { names = v; break } } } }
-      rows = body.map((r, i) => ({ label: free ? names?.[i] ?? `사이즈 ${i + 1}` : r[0], v: Object.fromEntries(cols.map((c, j) => [c, val(r[j] ?? '')]).filter(([c, x]) => c && c !== 'x' && x != null)) }))
+      rows = body.map((r, i) => ({ label: free ? names?.[i] ?? `사이즈 ${i + 1}` : r[0], v: Object.fromEntries(cols.map((c, j) => [c, val(r[j] ?? '')]).filter(([c, x]) => c && c !== 'x' && x != null)), m: ways }))
     } else {
-      const m = g.map((r) => meas(r[0])); if (m.filter(Boolean).length < 2) continue
+      const m = g.map((r) => meas(r[0])), ways = Object.fromEntries(g.map((r, i) => [m[i], how(r[0]) || all])); if (m.filter(Boolean).length < 2) continue
       const h = g.find((r, i) => !m[i] && r.length > 1) ?? g[0]; const n = Math.max(...g.map((r) => r.length))
-      for (let j = 1; j < n; j++) rows.push({ label: h[j] ?? `사이즈 ${j}`, v: Object.fromEntries(g.map((r, i) => [m[i], val(r[j] ?? '')]).filter(([c, x]) => c && c !== 'x' && x != null)) })
+      for (let j = 1; j < n; j++) rows.push({ label: h[j] ?? `사이즈 ${j}`, v: Object.fromEntries(g.map((r, i) => [m[i], val(r[j] ?? '')]).filter(([c, x]) => c && c !== 'x' && x != null)), m: ways })
     }
     rows = rows.filter((r) => Object.keys(r.v).length && r.label && r.label.length < 24 && !/내 사이즈/.test(r.label)); if (rows.length) out.push(rows)
   }
@@ -72,13 +80,29 @@ export function sizeTables(doc) {
 /** "M 어깨 45 가슴 52 총장 70"처럼 글로 적힌 실측 */
 export function sizeText(t) {
   const K = '(?:총장|총기장|기장|어깨(?:너비|단면)?|가슴(?:둘레|단면)?|소매(?:길이|장)?|허리(?:둘레|단면)?|엉덩이(?:둘레|단면)?|힙|허벅지(?:단면|둘레)?|밑위(?:길이)?|밑단(?:단면|둘레)?)', re = new RegExp(`(?<![A-Za-z0-9가-힣.])((?:XXS|XS|S|M|L|XL|XXL|2XL|3XL|FREE|F|ONE|\\d{2,3})(?:\\s*사이즈)?)\\s*[\\])]?\\s*[:\\-–]?\\s*((?:${K}\\s*[:\\-]?\\s*\\d{1,3}(?:\\.\\d+)?\\s*(?:cm)?[\\s,/·|]*){2,})`, 'gi'), rows = []; let m
-  while ((m = re.exec(t)) && rows.length < 12) { const v = {}; for (const q of m[2].matchAll(new RegExp(`(${K})\\s*[:\\-]?\\s*(\\d{1,3}(?:\\.\\d+)?)`, 'g'))) { const k = meas(q[1]); if (k && k !== 'x') v[k] = +q[2] } if (Object.keys(v).length > 1) rows.push({ label: m[1].replace('사이즈', '').trim(), v }) }
+  while ((m = re.exec(t)) && rows.length < 12) { const v = {}, w = {}; for (const q of m[2].matchAll(new RegExp(`(${K})\\s*[:\\-]?\\s*(\\d{1,3}(?:\\.\\d+)?)`, 'g'))) { const k = meas(q[1]); if (k && k !== 'x') { v[k] = +q[2]; w[k] = how(q[1]) } } if (Object.keys(v).length > 1) rows.push({ label: m[1].replace('사이즈', '').trim(), v, m: w }) }
   return rows
 }
-/** 표 값의 뜻을 맞춤: 단면 → 둘레, 몸 치수표 구분 */
-function normRows(rows, slot) {
-  const body = rows.some((r) => Object.values(r.v).some(Array.isArray)), low = slot === 'bottom' || slot === 'skirt'
-  return { body, rows: rows.map((r) => { const v = { ...r.v }; if (!body) { if (v.chest && v.chest < 75) v.chest = Math.round(v.chest * 20) / 10; if (v.waist && v.waist < 58) v.waist = Math.round(v.waist * 20) / 10; if (v.hip && v.hip < 72) v.hip = Math.round(v.hip * 20) / 10; if (v.thigh > 46) v.thigh = v.thigh / 2; if (v.hem > (low ? 42 : 75)) v.hem = v.hem / 2 } if (v.foot > 100) v.foot = v.foot / 10; return { label: r.label.replace(/\s+/g, ' '), v } }) }
+/** 표 값의 뜻을 맞춤: 가슴·허리·엉덩이와 상의 밑단은 둘레로, 허벅지와 바지 밑단은 단면으로. 몸 치수표는 따로 구분
+ *  '단면/둘레' 표기를 먼저 믿고, 없으면 표 전체의 가운데 값과 다른 부위와의 비율로 판단(사이즈마다 판단이 갈리지 않게) */
+export function normRows(rows, slot) {
+  const body = rows.some((r) => Object.values(r.v).some(Array.isArray)), out = rows.map((r) => ({ label: r.label.replace(/\s+/g, ' '), v: { ...r.v } }))
+  const mid = (k) => { const v = rows.map((r) => r.v[k]).filter((x) => typeof x === 'number' && x > 0).sort((a, b) => a - b); return v.length ? v[v.length >> 1] : 0 }
+  if (!body) {
+    // [둘레라면 이보다 작을 수 없음, 단면이라면 이보다 클 수 없음]: 쇼핑몰이 이름을 잘못 적은 경우를 거름
+    const LIM = { chest: [60, 92], waist: [48, 74], hip: [68, 92], thigh: [36, 50], hem: [20, 130] }, R = {}, pants = slot === 'bottom', skirt = slot === 'skirt'
+    const flat = (k, guess) => { const M = mid(k), w = rows.map((r) => r.m?.[k]).find(Boolean); if (!M) return null; const f = w === 'f' && M <= LIM[k][1] ? true : w === 'r' && M >= LIM[k][0] ? false : guess(M); R[k] = f ? M * 2 : M; return f }
+    const sh = mid('shoulder'), F = {}
+    F.hip = flat('hip', (M) => M < 72)
+    F.chest = flat('chest', (M) => M < 60 || (sh ? M < sh * 1.5 : M < 75))
+    F.waist = flat('waist', (M) => M < 48 || (R.hip ? M < R.hip * 0.5 : M < 54))
+    F.thigh = flat('thigh', (M) => (R.hip ? M <= R.hip * 0.43 : M <= 46))
+    F.hem = flat('hem', (M) => (pants ? (F.thigh === false ? false : R.thigh ? M <= R.thigh * 0.6 : M <= 42) : skirt ? M < 76 : R.chest ? M < R.chest * (slot === 'dress' ? 0.95 : 0.66) : M < 75))
+    const toR = (k) => { if (F[k]) for (const r of out) if (r.v[k]) r.v[k] = Math.round(r.v[k] * 20) / 10 }, toF = (k) => { if (F[k] === false) for (const r of out) if (r.v[k]) r.v[k] = Math.round(r.v[k] * 5) / 10 }
+    toR('chest'); toR('waist'); toR('hip'); toF('thigh'); if (pants || skirt) toF('hem'); else toR('hem')
+  }
+  for (const r of out) if (r.v.foot > 100) r.v.foot /= 10
+  return { body, rows: out }
 }
 
 export const FIBER = { 면: '면|코튼|cotton', 폴리에스터: '폴리에스터|폴리에스테르|폴리|polyester', 나일론: '나일론|nylon', 울: '울|모(?!달|헤|델)|양모|메리노|램스울|wool|merino', 캐시미어: '캐시미어|cashmere', 아크릴: '아크릴|acrylic', 레이온: '레이온|비스코스|rayon|viscose', 린넨: '린넨|리넨|마(?=\\s*\\d)|linen', 스판: '스판덱스|스판|폴리우레탄|엘라스탄|spandex|elastane|polyurethane', 다운: '거위\\s*솜털|오리\\s*솜털|다운|솜털|down', 텐셀: '텐셀|리오셀|모달|tencel|lyocell|modal', 가죽: '천연\\s*가죽|소가죽|양가죽|leather', 실크: '실크|silk', 앙고라: '앙고라|모헤어|알파카|mohair|alpaca' }

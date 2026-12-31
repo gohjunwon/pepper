@@ -1,5 +1,5 @@
-import { GROUPS, SLOT, classify, host, parse } from './parse.js'
-import { MOOD, TPO, bodyOf, colorName, combos, fit, itemTemp, outfitTemp, won } from './judge.js'
+import { GROUPS, SLOT, classify, host, normRows, parse, sizeText } from './parse.js'
+import { MOOD, TPO, bodyOf, colorName, combos, fit, itemTemp, won, wornTemp } from './judge.js'
 import { CITY, bookmarklet, getPhoto, photo, readUrl, unclip, weather } from './net.js'
 import * as db from './db.js'
 
@@ -10,12 +10,15 @@ let photoBlob = null, shown = null, origin = null
 
 // ── 작업 스레드 ──
 const W = new Worker('./engine/worker.js', { type: 'module' }), waits = new Map(); let seq = 0, got = new Set()
-W.onmessage = ({ data: d }) => { if (d.id) { const w = waits.get(d.id); waits.delete(d.id); d.err ? w[1](new Error(d.err)) : w[0](d.ok) } else if (d.ready) { S.ready = true; busy('') } else if (d.error) { S.dead = d.error; toast(d.error) } }
+W.onmessage = ({ data: d }) => { if (d.id) { const w = waits.get(d.id); waits.delete(d.id); d.err ? w[1](new Error(d.err)) : w[0](d.ok) } else if (d.load) loading(d.load); else if (d.ready) { S.ready = true; if (/내려받는/.test(S.busy)) busy('준비하는 중') } else if (d.error) { S.dead = d.error; toast(d.error) } }
 W.onerror = () => { S.dead = '이 브라우저에서는 입혀 보기 도구를 실행할 수 없습니다. 크롬이나 엣지 최신 버전에서 열어 주세요.'; toast(S.dead) }
 const call = (op, args) => new Promise((a, b) => { waits.set(++seq, [a, b]); W.postMessage({ id: seq, op, args }) })
 
 let tt; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), Math.max(2600, m.length * 85)) }
-function busy(m) { S.busy = m; const b = $('.busy'); if (b) { b.hidden = !m; b.textContent = m } }
+function busy(m) { S.busy = m; const b = $('.busy'); if (b) { b.hidden = !m; b.textContent = busyText() } }
+/** 내려받는 정도를 안내 문구에 붙임 */
+function loading({ name, got, all }) { S.pct = got < all ? Math.floor(got / all * 100) : null; S.pctOf = name; if (S.busy) busy(S.busy) }
+function busyText() { const p = S.pct == null ? '' : ` ${S.pct}%`; return S.pctOf === 'cutout.onnx' && p ? `옷을 오려 내는 도구를 내려받는 중(처음 한 번, 43MB)${p}` : /내려받는/.test(S.busy) ? S.busy + p : S.busy }
 let st; const save = () => { clearTimeout(st); st = setTimeout(() => { const { me, on, size, adj, lock, want, city, back, tuck, keep } = S; db.set('state', { me, on, size, adj, lock, want, city, back, tuck, keep }); db.set('items', S.items.map(({ busy: _, err: __, ...i }) => i)) }, 300) }
 const it = (id) => S.items.find((i) => i.id === id), worn = () => Object.values(S.on).map(it).filter(Boolean), body = () => bodyOf(S.me)
 const fits = (i) => { const f = fit(i, S.me, body()); i.fitScore = f.best ? f.best.score : null; return f }
@@ -43,7 +46,7 @@ async function addUrl(t) {
 }
 async function detail(i, again) { // 목록에서 담은 옷은 고를 때 상품 페이지를 읽어 실측과 소재를 채움
   if ((i.full || i.tried) && !again || !/^https?:/.test(i.url) || i.sample) return
-  i.tried = true; i.more = true; side(); try { const p = await readUrl(i.url); if (p.type === 'product') { const x = p.items[0]; if (again && !x.sizes.length) toast('이번에도 실측표를 찾지 못했습니다. 담기 단추로 담으면 읽을 수 있습니다.'); Object.assign(i, { sizes: x.sizes.length ? x.sizes : i.sizes, bodyChart: x.bodyChart, material: x.material, thick: x.thick, thickBy: x.thickBy, season: x.season, stretch: x.stretch, model: x.model, words: x.words, full: true, imgs: [...new Set([...i.imgs, ...x.imgs])].slice(0, 12), price: i.price ?? x.price }); if (S.on[i.slot] === i.id) draw() } } catch { /* 표준 치수로 계속 */ }
+  i.more = true; side(); try { const p = await readUrl(i.url); i.tried = true; if (p.type === 'product') { const x = p.items[0]; if (again && !x.sizes.length) toast('이번에도 실측표를 찾지 못했습니다. 담기 단추로 담으면 읽을 수 있습니다.'); Object.assign(i, { sizes: x.sizes.length ? x.sizes : i.sizes, bodyChart: x.bodyChart, material: x.material, thick: x.thick, thickBy: x.thickBy, season: x.season, stretch: x.stretch, model: x.model, words: x.words, full: true, imgs: [...new Set([...i.imgs, ...x.imgs])].slice(0, 12), price: i.price ?? x.price }); if (S.on[i.slot] === i.id) draw() } } catch (e) { i.miss = (i.miss ?? 0) + 1; i.tried = e.code === 'blocked' || i.miss > 2; if (again) toast(e.message) } // 잠깐 끊긴 것이면 다음에 다시 읽음. 그동안은 표준 치수로 계속
   i.more = false; save(); side(); recs()
 }
 
@@ -62,6 +65,7 @@ function prep(i) {
     i.pick ??= best.k; i.colors = best.r.colors; i.cut = best.r.cut; i.busy = false; i.err = ''; got.add(i.id); setCut(i.id, best.r.thumb); db.set('cut' + i.id, best.r.thumb); save(); side(); return true
   })().finally(() => prepping.delete(i.id)); prepping.set(i.id, p); return p
 }
+function forgetUrl(id) { for (const k of ['cut' + id, 'up' + id]) { const u = url.get(k); if (u) URL.revokeObjectURL(u); url.delete(k) } }
 function setCut(id, b) { const o = url.get('cut' + id); if (o) URL.revokeObjectURL(o); if (b) url.set('cut' + id, URL.createObjectURL(b)); else url.delete('cut' + id) }
 
 function wear(id, only) {
@@ -78,15 +82,15 @@ async function draw() {
   busy(L.some((i) => !got.has(i.id)) ? '옷을 오려 내는 중' : '입히는 중'); let ok = []
   for (const i of L) if (await prep(i)) ok.push(i); else if (my === dn && i.err) toast(`${i.name}: ${i.err}`)
   if (my !== dn) return; ok = ok.filter((i) => Object.values(S.on).includes(i.id)); busy('입히는 중')
-  try { const r = await render(ok); if (my !== dn) return; const u = URL.createObjectURL(r.blob); if (shown && shown !== origin) URL.revokeObjectURL(shown); shown = u; S.info = r.info; S.blob = r.blob; $('.frame>img').src = u; tape() } catch (e) { console.error(e); if (my === dn) toast('입히지 못했습니다. 다른 사진으로 해 보세요.') }
+  try { const r = await render(ok, {}, my); if (my !== dn) return; if (!r) throw new Error('empty'); const u = URL.createObjectURL(r.blob); if (shown && shown !== origin) URL.revokeObjectURL(shown); shown = u; S.info = r.info; S.blob = r.blob; $('.frame>img').src = u; tape() } catch (e) { console.error(e); if (my === dn) toast('입히지 못했습니다. 다른 사진으로 해 보세요.') }
   if (my === dn) { busy(''); recs(true); foot() }
 }
 const pack = (i, label) => { const f = fits(i), r = f.rows.find((x) => x.label === (label ?? S.size[i.id])) ?? f.best, v = { ...(r?.v ?? {}) }; for (const k in v) if (Array.isArray(v[k])) v[k] = (v[k][0] + v[k][1]) / 2; return { id: i.id, slot: i.slot, name: i.name, sz: v, adj: S.adj[i.id] } }
-const render = (L, labels = {}) => call('wear', { items: L.map((i) => pack(i, labels[i.id])), body: body(), opt: { backdrop: S.back || null, tuck: S.tuck } })
+const render = (L, labels = {}, live = 0) => call('wear', { live, items: L.map((i) => pack(i, labels[i.id])), body: body(), opt: { backdrop: S.back || null, tuck: S.tuck } })
 
 // ── 내 사진 ──
 async function setPhoto(blob, sample) {
-  S.first = false; busy(S.ready ? '몸의 위치를 찾는 중' : '처음 한 번 도구를 내려받는 중 (약 40MB)')
+  S.first = false; busy(S.ready ? '몸의 위치를 찾는 중' : '도구를 내려받는 중(처음 한 번)')
   try {
     if (/hei[cf]/i.test(blob.type) || /\.hei[cf]$/i.test(blob.name ?? '')) { busy('아이폰 사진을 바꾸는 중'); blob = await heic(blob) }
     const cm = +S.me.h || (S.me.sex === 'f' ? 161 : 174), p = await call('person', { blob, cm }); S.person = p; S.tip = true; photoBlob = blob
@@ -106,7 +110,7 @@ async function samples(who) {
 // ── 화면 ──
 const press = (v) => `aria-pressed="${!!v}"`
 function shell() {
-  $('#app').innerHTML = `<header><h1>입어봄</h1><span class="small mute hidem">사기 전에 내 사진에 입혀 보기</span><span class="sp"></span><button class="link" data-a="looks">저장한 코디</button><button class="link hidem" data-a="help">사용법</button></header>
+  $('#app').innerHTML = `<header><h1>입어봄</h1><span class="small mute hidem">사기 전에 내 사진에 입혀 보기</span><span class="sp"></span><button class="link" data-a="looks">저장한 코디</button><button class="link" data-a="help">사용법</button></header>
   <main><div class="room"><section class="me" aria-label="내 정보"></section><section class="stage" aria-label="거울"></section><section class="recs" aria-label="추천조합"></section></div><aside class="side" aria-label="옷 목록"></aside></main>
   <nav class="tabs" role="tablist">${[['side', '옷 담기'], ['recs', '추천조합'], ['me', '내 정보']].map(([k, n]) => `<button role="tab" data-a="tab" data-v="${k}">${n}</button>`).join('')}</nav>`
   tab('side'); me(); stage(); recs(); side()
@@ -141,10 +145,10 @@ function tape() {
   s.setAttribute('viewBox', `0 0 ${w} ${h}`); s.innerHTML = o.join('')
 }
 function foot() {
-  const el = $('.foot'); if (!el) return; const L = worn(), cost = L.reduce((a, i) => a + (i.own ? 0 : i.price || 0), 0), un = L.filter((i) => !i.own && !i.price).length, t = L.length ? outfitTemp(L, S.me) : null
+  const el = $('.foot'); if (!el) return; const L = worn(), cost = L.reduce((a, i) => a + (i.own ? 0 : i.price || 0), 0), un = L.filter((i) => !i.own && !i.price).length, t = wornTemp(L, S.me)
   const d = t && S.want.temp != null ? t.mid - S.want.temp : 0, tw = !t ? '' : S.want.temp == null ? '' : Math.abs(d) <= 4 ? `${S.want.temp}°C에 알맞음` : d > 0 ? `${S.want.temp}°C에는 추움` : `${S.want.temp}°C에는 더움`
-  el.innerHTML = `<ul class="worn">${L.map((i) => `<li><button class="t" data-a="pick" data-v="${i.id}">${img(i, 80)}<span>${esc(i.name)}<br><small class="mute">${esc(rowOf(i)?.label ?? '')}${i.own ? ' · 내 옷' : i.price ? ' · ' + won(i.price) : ''}</small></span></button><button class="x" data-a="off" data-v="${i.id}" aria-label="${esc(i.name)} 벗기">✕</button></li>`).join('') || `<li class="mute small" style="padding:12px 2px">옷 목록에서 옷을 누르면 바로 입혀집니다.</li>`}</ul>
-  <div class="sum"><div><b class="n">${won(cost)}</b> <span class="small mute">${un ? `+ 가격 모름 ${un}개` : L.length ? `${L.filter((i) => !i.own).length}개 합계` : ''}</span>${t ? `<div class="small"><span class="n">${t.lo}~${t.hi}°C용</span>${tw ? ` · ${tw}` : ''}</div>` : ''}</div>
+  el.innerHTML = `<ul class="worn">${L.map((i) => `<li><button class="t" data-a="pick" data-v="${i.id}">${img(i, 80)}<span>${esc(i.name)}<br><small class="mute">${[rowOf(i)?.label, i.own ? '내 옷' : i.price ? won(i.price) : ''].filter(Boolean).map(esc).join(' · ')}</small></span></button><button class="x" data-a="off" data-v="${i.id}" aria-label="${esc(i.name)} 벗기">✕</button></li>`).join('') || `<li class="mute small" style="padding:12px 2px">옷 목록에서 옷을 누르면 바로 입혀집니다.</li>`}</ul>
+  <div class="sum"><div><b class="n">${won(cost)}</b> <span class="small mute">${un ? `+ 가격 모름 ${un}개` : L.length ? `${L.filter((i) => !i.own).length}개 합계` : ''}</span>${t ? `<div class="small"><span class="n">${t.lo}~${t.hi}°C용</span>${tw ? ` · ${tw}` : ''}${t.add.length ? ` <span class="mute">(${t.add.join(', ')} 포함)</span>` : ''}</div>` : ''}</div>
   <div class="acts"><button class="btn line s" data-a="orig">원래 사진</button><button class="btn line s opt" data-a="back">배경: ${{ '': '원본', '#dfe3e6': '회색', '#f5f5f3': '흰색' }[S.back]}</button>${S.on.top && (S.on.bottom || S.on.skirt) ? `<button class="btn line s opt" data-a="tuck">${S.tuck ? '상의 빼 입기' : '상의 넣어 입기'}</button>` : ''}<button class="btn line s" data-a="keepLook" ${L.length ? '' : 'disabled'}>코디 저장</button><button class="btn s" data-a="share" ${L.length ? '' : 'disabled'}>공유</button></div></div>`
 }
 
@@ -155,8 +159,8 @@ let rt; function recs(keep) {
     <div class="row wrap" style="gap:5px;margin-top:8px">${Object.entries(MOOD).map(([k, n]) => `<button class="chip" data-a="mood" data-v="${k}" ${press(w.mood === k)}>${n}</button>`).join('')}</div>
     <div class="row" style="margin-top:10px"><select data-c="tpo" aria-label="입고 갈 곳" style="flex:1">${Object.entries(TPO).map(([k, n]) => `<option value="${k}" ${w.tpo === k ? 'selected' : ''}>${k === 'any' ? '어디 갈 때든' : n}</option>`).join('')}</select><select data-c="budget" aria-label="예산" style="flex:1">${[0, 50000, 100000, 150000, 200000, 300000, 500000].map((n) => `<option value="${n}" ${w.budget === n ? 'selected' : ''}>${n ? n / 10000 + '만원 이하' : '예산 제한 없음'}</option>`).join('')}</select></div><div id="cs"></div>`
   clearTimeout(rt); rt = setTimeout(() => {
-    for (const i of S.items) fits(i); const L = combos(S.items, S.me, w, 8, S.lock), cs = $('#cs'); if (!cs) return; S.recs = L.filter((r) => r.set.length > 1 || S.items.length < 3).filter((r) => !w.budget || r.cost <= w.budget)
-    cs.innerHTML = S.recs.length ? S.recs.map((r, n) => `<button class="combo" data-a="combo" data-v="${n}" data-k="${r.set.map((i) => i.id).sort().join()}"><div class="rows">${r.set.map((i) => `<div class="it"><span class="mute">${SLOT[i.slot].slice(0, 4)}</span>${img(i, 120)}<span>${esc(i.name)}${i.own ? ' <span class="mute">(내 옷)</span>' : ''}</span></div>`).join('')}</div><div class="tot"><span class="small n">${r.temp.lo}~${r.temp.hi}°C</span><b class="n">${won(r.cost)}</b></div>${r.unknown ? `<p class="small mute">가격을 모르는 옷 ${r.unknown}개는 빠졌습니다.</p>` : ''}<p class="why">${r.why.map(esc).join(' · ')}</p></button>`).join('') : `<p class="none" style="padding:16px 0">${S.items.length ? (w.budget ? '이 예산으로 맞는 조합이 없습니다. 예산을 올리거나 옷을 더 담아 주세요.' : '상의와 하의를 하나씩 이상 담으면 조합을 보여 드립니다.') : '옷을 담으면 어울리는 조합과 합계 금액이 여기에 나옵니다.'}</p>`; recsMark()
+    for (const i of S.items) fits(i); const L = combos(S.items, S.me, w, 8, S.lock), cs = $('#cs'); if (!cs) return; S.recs = L.filter((r) => r.set.length > 1 || S.items.length < 3); const noPrice = w.budget && S.items.some((i) => !i.own && !i.price)
+    cs.innerHTML = S.recs.length ? S.recs.map((r, n) => `<button class="combo" data-a="combo" data-v="${n}" data-k="${r.set.map((i) => i.id).sort().join()}"><div class="rows">${r.set.map((i) => `<div class="it"><span class="mute">${SLOT[i.slot].slice(0, 4)}</span>${img(i, 120)}<span>${esc(i.name)}${i.own ? ' <span class="mute">(내 옷)</span>' : ''}</span></div>`).join('')}</div><div class="tot"><span class="small n">${r.temp.lo}~${r.temp.hi}°C</span><b class="n">${won(r.cost)}</b></div>${r.unknown ? `<p class="small mute">가격을 모르는 옷 ${r.unknown}개는 빠졌습니다.</p>` : ''}<p class="why">${r.why.map(esc).join(' · ')}</p></button>`).join('') : `<p class="none" style="padding:16px 0">${S.items.length ? (w.budget ? `이 예산으로 맞는 조합이 없습니다. ${noPrice ? '가격을 모르는 옷은 빼고 찾았으니, 옷 상세에서 가격을 넣어 주세요.' : '예산을 올리거나 옷을 더 담아 주세요.'}` : '상의와 하의를 하나씩 이상 담으면 조합을 보여 드립니다.') : '옷을 담으면 어울리는 조합과 합계 금액이 여기에 나옵니다.'}</p>`; recsMark()
   }, 60)
 }
 
@@ -168,6 +172,7 @@ function side() {
   <div class="list">${GROUPS.map(([g, sl]) => { const L = S.items.filter((i) => sl.includes(i.slot)), open = !S.fold[g] && L.length > 0; return `<section class="grp"><button data-a="fold" data-v="${g}" aria-expanded="${open}"><i aria-hidden="true">›</i>${g} <span class="c">${L.length || ''}</span></button>${open ? `<div class="grid">${L.map((i) => card(i) + (S.sel === i.id ? det(i) : '')).join('')}</div>` : ''}</section>` }).join('')}${S.items.length ? '' : '<p class="none">상품 페이지는 한 벌, 카테고리나 목록 페이지는 여러 벌을 한꺼번에 읽어 종류별로 나눠 담습니다.</p>'}</div>`
   $('.list').scrollTop = top; if (had) $('#url').focus()
 }
+const adjText = (k, v) => (k === 'dx' || k === 'dy' ? `${v > 0 ? '+' : ''}${(+v).toFixed(1)}cm` : k === 'neck' ? `${v > 0 ? '+' : ''}${Math.round(v * 100)}%` : `${Math.round(v * 100)}%`)
 const card = (i) => { const f = fits(i), on = Object.values(S.on).includes(i.id); return `<button class="card" data-a="item" data-v="${i.id}" ${press(on)}><div class="im">${img(i, 260)}${f.best && !['hat', 'socks', 'glasses', 'ring', 'muffler', 'bag', 'acc'].includes(i.slot) ? `<span class="tg">${f.est ? '약 ' : ''}${esc(f.best.label)}</span>` : ''}${i.busy ? '<span class="sp">오려 내는 중</span>' : ''}</div><div class="nm">${esc(i.name)}</div><div class="pr n">${i.own ? '내 옷' : won(i.price)}</div></button>` }
 function det(i) {
   const f = fits(i), r = rowOf(i), t = itemTemp(i, S.me), a = { dx: 0, dy: 0, wide: 1, len: 1, neck: 0, ...(S.adj[i.id] ?? {}) }, on = Object.values(S.on).includes(i.id), TH = ['얇음', '약간 얇음', '보통', '약간 두꺼움', '두꺼움'], lock = S.lock.includes(i.id)
@@ -177,7 +182,7 @@ function det(i) {
     ${i.more ? '<p class="small mute" style="margin-top:6px">상품 페이지에서 실측과 소재를 읽는 중입니다.</p>' : ''}${i.err ? `<p class="fail">${esc(i.err)}</p>` : ''}<div style="margin-top:10px">${sizes}</div>${!i.sizes?.length && !i.more && /^https?:/.test(i.url) && !/shop\.invalid/.test(i.url) && !['hat', 'glasses', 'bag', 'muffler', 'acc', 'socks', 'ring'].includes(i.slot) ? `<button class="link small" data-a="again" data-v="${i.id}" style="text-decoration:underline">실측표 다시 찾기</button>` : ''}
     <dl class="kv">${t ? `<dt>알맞은 기온</dt><dd class="n">${Math.min(t.lo, t.hi)}~${Math.max(t.lo, t.hi)}°C</dd>` : ''}<dt>두께</dt><dd>${i.thick != null ? `${TH[i.thick]} <span class="mute">${esc(i.thickBy ?? '')}</span>` : '표기 없음 <span class="mute">보통으로 계산</span>'}</dd>${i.material?.length ? `<dt>소재</dt><dd>${i.material.map(([k, p]) => `${k} ${p}%`).join(', ')}</dd>` : ''}${i.season?.length ? `<dt>계절</dt><dd>${i.season.join(', ')}</dd>` : ''}${i.colors?.[0] ? `<dt>색</dt><dd>${colorName(i.colors[0].lab)}</dd>` : ''}${i.model ? `<dt>착용 모델</dt><dd>${esc(i.model)}</dd>` : ''}</dl>
     ${i.imgs.length > 1 ? `<div style="margin-top:10px" class="small mute">옷만 나온 사진을 고르면 더 자연스럽습니다</div><div class="ims">${i.imgs.map((u, k) => `<button data-a="im" data-i="${i.id}" data-v="${k}" ${press(k === (i.pick ?? 0))} aria-label="사진 ${k + 1}"><img src="${esc(photo(u, 120))}" crossorigin="anonymous" referrerpolicy="no-referrer" loading="lazy" alt=""></button>`).join('')}</div>` : ''}
-    ${on && S.person ? `<details ${S.adjOpen ? 'open' : ''} data-d="adj"><summary>위치와 품 손보기</summary><div class="adj">${[['dy', '위아래', -8, 8, 0.5], ['dx', '좌우', -8, 8, 0.5], ['wide', '품', 0.8, 1.3, 0.01], ...(['top', 'outer', 'dress', 'bottom', 'skirt'].includes(i.slot) ? [['len', '길이', 0.8, 1.25, 0.01]] : []), ...(['top', 'dress', 'outer'].includes(i.slot) ? [['neck', '목선 깊이', -0.6, 1.2, 0.05]] : [])].map(([k, n, lo, hi, s]) => `<span>${n}</span><input type="range" min="${lo}" max="${hi}" step="${s}" value="${a[k]}" data-adj="${k}" data-i="${i.id}" aria-label="${n}">`).join('')}</div><button class="link small" data-a="adj0" data-v="${i.id}">처음 위치로</button></details>` : ''}
+    ${on && S.person ? `<details ${S.adjOpen ? 'open' : ''} data-d="adj"><summary>위치와 품 손보기</summary><div class="adj">${[['dy', '위아래', -8, 8, 0.5], ['dx', '좌우', -8, 8, 0.5], ['wide', '품', 0.8, 1.3, 0.01], ...(['top', 'outer', 'dress', 'bottom', 'skirt'].includes(i.slot) ? [['len', '길이', 0.8, 1.25, 0.01]] : []), ...(['top', 'dress', 'outer'].includes(i.slot) ? [['neck', '목선 깊이', -0.6, 1.2, 0.05]] : [])].map(([k, n, lo, hi, s]) => `<span>${n}</span><input type="range" min="${lo}" max="${hi}" step="${s}" value="${a[k]}" data-adj="${k}" data-i="${i.id}" aria-label="${n}"><output class="n">${adjText(k, a[k])}</output>`).join('')}</div><button class="link small" data-a="adj0" data-v="${i.id}">처음 위치로</button></details>` : ''}
     <div class="row wrap" style="margin-top:10px;gap:6px"><button class="chip" data-a="lock" data-v="${i.id}" ${press(lock)}>추천에 꼭 넣기</button><button class="chip" data-a="own" data-v="${i.id}" ${press(i.own)}>이미 있는 옷</button></div>
     <div class="row wrap" style="margin-top:10px;gap:8px"><select data-c="slot" data-i="${i.id}" aria-label="종류">${Object.entries(SLOT).map(([k, n]) => `<option value="${k}" ${i.slot === k ? 'selected' : ''}>${n}</option>`).join('')}</select><label class="row small">가격 <input inputmode="numeric" data-price="${i.id}" value="${i.price ?? ''}" style="width:92px;height:36px;border:1px solid var(--line);border-radius:8px;padding:0 8px"></label></div>
     <div class="row between" style="margin-top:10px">${/^https?:/.test(i.url) && !/shop\.invalid/.test(i.url) ? `<a class="btn line s" href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">구매 페이지</a>` : '<span></span>'}<button class="link small mute" data-a="del" data-v="${i.id}">목록에서 빼기</button></div></div>`
@@ -185,7 +190,9 @@ function det(i) {
 
 // ── 창 ──
 function dialog(html, wide) { $('#layer').innerHTML = `<div class="dim" data-a="close"><div class="dlg ${wide ? 'wide' : ''}" role="dialog" aria-modal="true"><button class="x" data-a="close" aria-label="닫기">✕</button>${html}</div></div>`; $('.dlg .x').focus() }
-const close = () => { $('#layer').innerHTML = '' }
+let tmp = []; const temp = (b) => { const u = URL.createObjectURL(b); tmp.push(u); return u }, freeTemp = () => { for (const u of tmp) URL.revokeObjectURL(u); tmp = [] } // 비교 창에서 잠깐 쓰는 사진
+const close = () => { vn++; $('#layer').innerHTML = ''; freeTemp() }
+let vn = 0
 const site = () => location.origin + location.pathname.replace(/index\.html$/, '')
 const D = {
   bm: () => dialog(`<h2>담기 단추</h2><p>링크로 읽히지 않는 쇼핑몰(무신사 등)도 이 단추로 담을 수 있습니다. 내 브라우저가 이미 보여 준 화면에서 상품 정보만 가져옵니다.</p><p style="margin:16px 0"><a class="bm" href="${esc(bookmarklet(site()))}" data-a="drag">입어봄에 담기</a></p><ol><li>위 노란 단추를 브라우저 맨 위 <b>즐겨찾기 막대</b>로 끌어다 놓습니다. 막대가 안 보이면 <b>Ctrl+Shift+B</b>를 누르세요.</li><li>쇼핑몰의 상품 페이지나 목록 페이지를 엽니다. 실측표가 보이도록 아래까지 한 번 내려 주세요.</li><li>즐겨찾기 막대의 <b>입어봄에 담기</b>를 누릅니다.</li></ol><p class="small mute">휴대폰에서는 즐겨찾기 막대가 없습니다. 쇼핑몰 화면을 캡처해 <b>사진으로 담기</b>를 쓰세요. 안드로이드는 이 사이트를 앱으로 설치하면 쇼핑 앱의 <b>공유</b>에서 바로 보낼 수 있습니다.</p>`),
@@ -194,10 +201,10 @@ const D = {
   looks: () => dialog(`<h2>저장한 코디</h2>${S.looks.length ? `<p class="small mute">두 개를 고르면 나란히 비교하고, 친구에게 골라 달라고 보낼 수 있습니다.</p><div class="looks">${S.looks.map((l, n) => `<div><label><img class="im" src="${url.get('look' + l.id) ?? ''}" alt="코디 ${n + 1}"><span class="row small" style="margin-top:6px"><input type="checkbox" name="lk" value="${l.id}"> <b class="n">${won(l.cost)}</b></span></label><div class="row small"><button class="link small" data-a="lookOn" data-v="${l.id}">다시 입기</button><button class="link small mute" data-a="lookDel" data-v="${l.id}">지우기</button></div></div>`).join('')}</div><button class="btn w" style="margin-top:14px" data-a="ab">고른 두 코디 비교 사진 만들기</button>` : '<p style="margin-top:10px">마음에 드는 차림에서 <b>코디 저장</b>을 누르면 여기에 모입니다.</p>'}`, true),
 }
 async function versus(id, a, b) {
-  const i = it(id), f = fits(i); if (!Object.values(S.on).includes(id)) { wear(id); await draw() }
+  const i = it(id), f = fits(i), my = ++vn; if (!Object.values(S.on).includes(id)) { wear(id); await draw() }
   const k = f.rows.findIndex((r) => r === f.best); a ??= f.rows[k].label; b ??= (f.rows[k + 1] ?? f.rows[k - 1]).label
-  const L = worn().filter((x) => got.has(x.id)), out = []; dialog(`<h2>사이즈 비교</h2><p>그리는 중입니다.</p>`, true)
-  for (const s of [a, b]) { const r = await render(L, { [id]: s }); out.push([s, URL.createObjectURL(r.blob), f.rows.find((x) => x.label === s)]) }
+  const L = worn().filter((x) => got.has(x.id)), out = []; freeTemp(); dialog(`<h2>사이즈 비교</h2><p>그리는 중입니다.</p>`, true)
+  for (const s of [a, b]) { const r = await render(L, { [id]: s }); if (my !== vn) return; out.push([s, temp(r.blob), f.rows.find((x) => x.label === s)]) }
   const pick = (n, v) => `<select data-vs="${n}" data-i="${id}" aria-label="비교할 사이즈">${f.rows.map((r) => `<option ${r.label === v ? 'selected' : ''}>${esc(r.label)}</option>`).join('')}</select>`
   dialog(`<h2>${esc(i.name)}</h2><div class="vs">${out.map(([s, u, r], n) => `<figure><img src="${u}" alt="${esc(s)} 사이즈를 입은 모습"><figcaption class="row between">${pick(n, s)}<span>${r === f.best ? '추천' : r.verdict}</span></figcaption><ul>${r.parts.map((p) => `<li>${p.name} ${p.range ? '' : (p.d > 0 ? '+' : '') + p.d + 'cm '}${esc(p.word)}</li>`).join('')}</ul></figure>`).join('')}</div>`, true)
 }
@@ -210,10 +217,10 @@ async function cardImage() {
   x.fillStyle = '#d9dee2'; x.fillRect(0, 0, 1080, 1350); const h = 1350, w = Math.min(690, p.width * h / p.height), s = Math.max(w / p.width, h / p.height); x.save(); x.beginPath(); x.rect(0, 0, w, h); x.clip(); x.drawImage(p, (w - p.width * s) / 2, (h - p.height * s) / 2, p.width * s, p.height * s); x.restore()
   x.fillStyle = '#fff'; x.fillRect(w, 0, 1080 - w, h); let y = 74; x.fillStyle = '#14181b'; F(800, 40); x.fillText('입어봄', w + 28, y); y += 34
   for (const i of L.slice(0, 8)) { const u = url.get('cut' + i.id); y += 12; if (u) { const m = await load(u), k = Math.min(92 / m.width, 100 / m.height); x.drawImage(m, w + 28 + (92 - m.width * k) / 2, y + (100 - m.height * k) / 2, m.width * k, m.height * k) } x.fillStyle = '#5d666e'; F(500, 20); x.fillText(`${SLOT[i.slot]} ${rowOf(i)?.label ?? ''}`, w + 136, y + 28); x.fillStyle = '#14181b'; F(600, 23); text(x, i.name, w + 136, y + 58, 1080 - w - 160); F(700, 24); x.fillText(i.own ? '내 옷' : won(i.price), w + 136, y + 90); y += 112 }
-  const t = outfitTemp(L, S.me), cost = L.reduce((a, i) => a + (i.own ? 0 : i.price || 0), 0); x.fillStyle = '#f2c42e'; x.fillRect(w + 28, 1190, 1080 - w - 56, 10); x.fillStyle = '#14181b'; F(800, 46); x.fillText(won(cost), w + 28, 1262); F(500, 25); x.fillText(`${t.lo}~${t.hi}°C에 알맞은 차림`, w + 28, 1304)
+  const t = wornTemp(L, S.me), cost = L.reduce((a, i) => a + (i.own ? 0 : i.price || 0), 0); x.fillStyle = '#f2c42e'; x.fillRect(w + 28, 1190, 1080 - w - 56, 10); x.fillStyle = '#14181b'; F(800, 46); x.fillText(won(cost), w + 28, 1262); F(500, 25); if (t) x.fillText(`${t.lo}~${t.hi}°C에 알맞은 차림`, w + 28, 1304)
   return new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.92))
 }
-async function send(b, name, title) { const f = new File([b], name, { type: b.type }); if (navigator.canShare?.({ files: [f] }) && matchMedia('(pointer:coarse)').matches) try { return await navigator.share({ files: [f], title }) } catch (e) { if (e.name === 'AbortError') return } const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(b), download: name }); a.click(); toast('사진을 저장했습니다.') }
+async function send(b, name, title) { const f = new File([b], name, { type: b.type }); if (navigator.canShare?.({ files: [f] }) && matchMedia('(pointer:coarse)').matches) try { return await navigator.share({ files: [f], title }) } catch (e) { if (e.name === 'AbortError') return } const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(b), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); toast('사진을 저장했습니다.') }
 async function abImage(ids) {
   const P = await Promise.all(ids.map((k) => load(url.get('look' + k)))), c = Object.assign(document.createElement('canvas'), { width: 1080, height: 1080 }), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 1080, 1080)
   P.forEach((p, n) => { const l = S.looks.find((q) => q.id === ids[n]), X = n * 545, s = Math.max(535 / p.width, 940 / p.height); x.save(); x.beginPath(); x.rect(X, 0, 535, 940); x.clip(); x.drawImage(p, X + (535 - p.width * s) / 2, (940 - p.height * s) / 2, p.width * s, p.height * s); x.restore(); x.fillStyle = '#f2c42e'; x.fillRect(X + 18, 18, 74, 74); x.fillStyle = '#14181b'; x.font = '800 48px "Pretendard Variable",sans-serif'; x.fillText('AB'[n], X + 38, 73); x.font = '800 40px "Pretendard Variable",sans-serif'; x.fillText(won(l.cost), X + 18, 1000); x.font = '500 24px "Pretendard Variable",sans-serif'; text(x, l.names, X + 18, 1042, 500) })
@@ -229,28 +236,30 @@ const A = {
   fold: (g) => { S.fold[g] = !S.fold[g]; side() }, item: (id) => { const on = Object.values(S.on).includes(id); if (on && S.sel === id) S.sel = null; else { S.sel = id; if (!on) wear(id); else detail(it(id)) } side(); recsMark() },
   pick: (id) => { S.sel = id; const g = GROUPS.find(([, s]) => s.includes(it(id).slot)); S.fold[g[0]] = false; tab('side'); side(); $('.det')?.scrollIntoView({ block: 'nearest' }) }, on: (id) => { wear(id); side(); recsMark() }, off: (id) => off(id),
   size: (v, e, b) => { S.size[b.dataset.i] = v; save(); side(); foot(); draw() }, lock: (id) => { S.lock = S.lock.includes(id) ? S.lock.filter((x) => x !== id) : [...S.lock, id]; save(); side(); recs() }, own: (id) => { const i = it(id); i.own = !i.own; save(); side(); foot(); recs() },
-  del: (id) => { const i = it(id); S.items = S.items.filter((x) => x.id !== id); S.lock = S.lock.filter((x) => x !== id); got.delete(id); call('drop', { id }); db.del('cut' + id); db.del('up' + id); off(id); recs(); toast('목록에서 뺐습니다.') },
+  del: (id) => { const i = it(id); S.items = S.items.filter((x) => x.id !== id); S.lock = S.lock.filter((x) => x !== id); delete S.size[id]; delete S.adj[id]; if (S.sel === id) S.sel = null; got.delete(id); forgetUrl(id); call('drop', { id }); db.del('cut' + id); db.del('up' + id); off(id); recs(); toast('목록에서 뺐습니다.') },
   clear: () => dialog(`<h2>목록을 비울까요?</h2><p>담은 옷 ${S.items.length}개가 지워집니다. 저장한 코디 사진은 남습니다.</p><div class="row" style="margin-top:16px"><button class="btn pin" data-a="clearYes">비우기</button><button class="btn line" data-a="closeB">그대로 두기</button></div>`), closeB: close,
-  clearYes: () => { for (const i of S.items) { db.del('cut' + i.id); db.del('up' + i.id); call('drop', { id: i.id }) } S.items = []; S.on = {}; S.lock = []; got.clear(); close(); save(); side(); foot(); recs(); draw() },
+  clearYes: () => { for (const i of S.items) { db.del('cut' + i.id); db.del('up' + i.id); call('drop', { id: i.id }) } for (const i of S.items) forgetUrl(i.id); S.items = []; S.on = {}; S.lock = []; S.size = {}; S.adj = {}; S.sel = null; got.clear(); close(); save(); side(); foot(); recs(); draw() },
   im: async (v, e, b) => { const i = it(b.dataset.i); i.pick = +v; got.delete(i.id); i.err = ''; setCut(i.id); side(); if (Object.values(S.on).includes(i.id)) draw(); else { await prep(i); recs() } }, adj0: (id) => { delete S.adj[id]; save(); side(); draw() },
   again: (id) => detail(it(id), true), vs: (id) => versus(id), combo: (n) => { const r = S.recs[+n]; if (!r) return; S.on = {}; for (const i of r.set) wear(i.id, true); save(); foot(); side(); recsMark(); if (S.person) draw(); else toast('전신 사진을 올리면 이 조합을 입혀 드립니다.'); for (const i of r.set) if (!i.full) detail(i) },
   mood: (v) => { S.want.mood = v; save(); recs() }, back: () => { S.back = { '': '#dfe3e6', '#dfe3e6': '#f5f5f3', '#f5f5f3': '' }[S.back]; save(); draw() }, tuck: () => { S.tuck = !S.tuck; save(); foot(); draw() },
   orig: (v, e, b) => { const i = $('.frame>img'), o = i.src === origin; i.src = o ? shown : origin; b.textContent = o ? '원래 사진' : '입은 모습' },
   share: async () => { busy('사진을 만드는 중'); try { await send(await cardImage(), '입어봄_코디.jpg', '입어봄 코디') } finally { busy('') } },
   keepLook: async () => { const L = worn(), id = 'l' + Date.now().toString(36), b = S.blob ?? photoBlob; S.looks.unshift({ id, on: { ...S.on }, size: Object.fromEntries(L.map((i) => [i.id, rowOf(i)?.label])), cost: L.reduce((a, i) => a + (i.own ? 0 : i.price || 0), 0), names: L.map((i) => i.name).join(', ').slice(0, 120) }); url.set('look' + id, URL.createObjectURL(b)); await db.set('look' + id, b); db.set('looks', S.looks); toast('저장한 코디에 넣었습니다.') },
-  lookOn: (id) => { const l = S.looks.find((x) => x.id === id), miss = Object.values(l.on).filter((k) => !it(k)).length; S.on = Object.fromEntries(Object.entries(l.on).filter(([, k]) => it(k))); Object.assign(S.size, l.size); close(); save(); foot(); side(); draw(); if (miss) toast(`목록에서 지운 옷 ${miss}개는 빠졌습니다.`) }, lookDel: (id) => { S.looks = S.looks.filter((x) => x.id !== id); db.del('look' + id); db.set('looks', S.looks); D.looks() },
+  lookOn: (id) => { const l = S.looks.find((x) => x.id === id), miss = Object.values(l.on).filter((k) => !it(k)).length; S.on = Object.fromEntries(Object.entries(l.on).filter(([, k]) => it(k))); Object.assign(S.size, l.size); close(); save(); foot(); side(); draw(); if (miss) toast(`목록에서 지운 옷 ${miss}개는 빠졌습니다.`) }, lookDel: (id) => { const u = url.get('look' + id); if (u) URL.revokeObjectURL(u); url.delete('look' + id); S.looks = S.looks.filter((x) => x.id !== id); db.del('look' + id); db.set('looks', S.looks); D.looks() },
   ab: async () => { const v = [...document.querySelectorAll('[name=lk]:checked')].map((x) => x.value); if (v.length !== 2) return toast('코디를 두 개 골라 주세요.'); await send(await abImage(v), '입어봄_비교.jpg', '어느 쪽이 나아?') },
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && A[b.dataset.a]) A[b.dataset.a](b.dataset.v, e, b) })
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close() })
+let md; /** 직접 잰 치수 칸의 흐린 어림값만 바꿈(입력 중인 칸은 건드리지 않음) */
+const guess = () => { const b = body(); for (const k of ['shoulder', 'chest', 'waist', 'hip', 'foot']) { const e = $(`[data-me=${k}]`); if (e) e.placeholder = k === 'foot' ? Math.round(b.foot * 10) : b[k] } }
 let hd; const reheight = () => { clearTimeout(hd); hd = setTimeout(async () => { if (S.person) { const cm = +S.me.h || (S.me.sex === 'f' ? 161 : 174), r = await call('height', { cm }); Object.assign(S.person, r); draw() } }, 350) }
 document.addEventListener('input', (e) => { const t = e.target, d = t.dataset
-  if (d.me && t.tagName === 'INPUT') { S.me[d.me] = t.value.replace(/[^\d.]/g, ''); save(); clearTimeout(hd); if (d.me === 'h') { if (+t.value > 119 && +t.value < 221) reheight() } else hd = setTimeout(draw, 350); setTimeout(() => { side(); recs(true) }, 0) }
+  if (d.me && t.tagName === 'INPUT') { S.me[d.me] = t.value.replace(/[^\d.]/g, ''); save(); clearTimeout(hd); if (d.me === 'h') { if (+t.value > 119 && +t.value < 221) reheight() } else hd = setTimeout(draw, 350); guess(); clearTimeout(md); md = setTimeout(() => { side(); recs(true) }, 220) }
   if (d.r === 'temp') { S.want.temp = +t.value; S.wx = null; $('#tv').textContent = t.value + '°C'; save(); foot(); recs(true) }
-  if (d.adj) { S.adjOpen = true; (S.adj[d.i] ??= {})[d.adj] = +t.value; save(); clearTimeout(hd); hd = setTimeout(draw, 120) } })
+  if (d.adj) { t.nextElementSibling.textContent = adjText(d.adj, +t.value); S.adjOpen = true; (S.adj[d.i] ??= {})[d.adj] = +t.value; save(); clearTimeout(hd); hd = setTimeout(draw, 120) } })
 document.addEventListener('change', async (e) => { const t = e.target, d = t.dataset
   if (d.f === 'photo' && t.files[0]) { const f = t.files[0]; t.value = ''; await setPhoto(f); me() }
-  if (d.me === 'tone') { S.me.tone = t.value; save(); recs() } if (d.me === 'h') me()
+  if (d.me === 'tone') { S.me.tone = t.value; save(); recs() }
   if (d.c === 'keep') { S.keep = t.checked; save(); if (!t.checked) { await db.del('photo'); toast('저장해 둔 사진을 지웠습니다.') } else if (photoBlob) db.set('photo', photoBlob) }
   if (d.c === 'city') { S.city = t.value; if (t.value) try { S.wx = await weather(t.value); S.want.temp = S.wx.feel; foot() } catch (x) { toast('날씨를 불러오지 못했습니다. 기온을 직접 맞춰 주세요.') } else S.wx = null; save(); recs() }
   if (d.c === 'tpo') { S.want.tpo = t.value; save(); recs(true) } if (d.c === 'budget') { S.want.budget = +t.value; save(); recs(true) }
@@ -260,7 +269,7 @@ document.addEventListener('change', async (e) => { const t = e.target, d = t.dat
   if (t.name === 'f' && t.files[0]) { $('#mf').firstChild.textContent = t.files[0].name.slice(0, 30) } })
 document.addEventListener('submit', async (e) => { e.preventDefault(); const f = e.target
   if (f.dataset.s === 'url') addUrl($('#url').value)
-  if (f.dataset.s === 'manual') { const n = f.n.value.trim(), { sizeText } = await import('./parse.js'), rows = sizeText(f.z.value).map((r) => { const v = r.v; if (v.chest < 75) v.chest *= 2; if (v.waist < 58) v.waist *= 2; if (v.hip < 72) v.hip *= 2; return r }), id = 'u' + Date.now().toString(36), b = f.f.files[0]; const slot = f.s.value || classify(n) || 'top'; S.items.unshift({ id, name: n, slot, price: +f.p.value.replace(/\D/g, '') || null, brand: '직접 담음', url: '', imgs: ['up'], sizes: rows, material: [], season: [], thick: null, full: true, words: n, up: true }); url.set('up' + id, URL.createObjectURL(b)); db.set('up' + id, b); S.sel = id; S.fold[GROUPS.find(([, s]) => s.includes(slot))[0]] = false; close(); save(); side(); recs(); if (S.person) wear(id); else prep(it(id)) } })
+  if (f.dataset.s === 'manual') { const n = f.n.value.trim(), slot = f.s.value || classify(n) || 'top', rows = normRows(sizeText(f.z.value), slot).rows, id = 'u' + Date.now().toString(36), b = f.f.files[0]; S.items.unshift({ id, name: n, slot, price: +f.p.value.replace(/\D/g, '') || null, brand: '직접 담음', url: '', imgs: ['up'], sizes: rows, material: [], season: [], thick: null, full: true, words: n, up: true }); url.set('up' + id, URL.createObjectURL(b)); db.set('up' + id, b); S.sel = id; S.fold[GROUPS.find(([, s]) => s.includes(slot))[0]] = false; close(); save(); side(); recs(); if (S.person) wear(id); else prep(it(id)) } })
 document.addEventListener('paste', (e) => { const h = e.clipboardData.getData('text/html'), t = e.clipboardData.getData('text/plain'), im = [...e.clipboardData.files].find((f) => f.type.startsWith('image/'))
   if (e.target.closest('textarea')) return
   if (h.length > 4000 && /<img/i.test(h)) { e.preventDefault(); const u = t.match(/https?:\/\/\S+/)?.[0] ?? 'https://shop.invalid/', p = parse(h, u); if (p.items.length) addItems(p.items); else toast('복사한 내용에서 옷을 찾지 못했습니다.') } else if (e.target.id === 'url' && /^https?:\/\/\S+$/.test(t.trim())) setTimeout(() => addUrl(t.trim()), 0)
