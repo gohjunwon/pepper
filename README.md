@@ -42,6 +42,7 @@
 index.html, style.css, app.js   화면
 parse.js                        쇼핑몰 화면 읽기, 종류 나누기, 실측표·소재·두께
 judge.js                        사이즈, 기온, 조합 계산
+pose.js                         입체 그물과 뼈대, 움직이는 포즈
 net.js, db.js                   바깥 접속, 이 기기에 저장
 engine/                         인식과 합성(작업 스레드)
 models/, vendor/                인식 모델과 실행 도구
