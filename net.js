@@ -7,7 +7,7 @@ export async function readUrl(url) {
   while (busy >= 2) await wait(200); busy++
   try {
     let r
-    try { r = await fetch('https://r.jina.ai/' + url, { headers: { 'X-Return-Format': 'html' }, signal: AbortSignal.timeout(40000), referrerPolicy: 'no-referrer' }) } catch (e) { throw Object.assign(new Error(e.name === 'TimeoutError' ? '쇼핑몰이 40초 안에 응답하지 않았습니다.' : '인터넷 연결을 확인해 주세요.'), { code: 'net' }) }
+    try { r = await fetch('https://r.jina.ai/' + url, { headers: { 'X-Return-Format': 'html', 'X-Timeout': '20' }, signal: AbortSignal.timeout(40000), referrerPolicy: 'no-referrer' }) } catch (e) { throw Object.assign(new Error(e.name === 'TimeoutError' ? '쇼핑몰이 40초 안에 응답하지 않았습니다.' : '인터넷 연결을 확인해 주세요.'), { code: 'net' }) }
     if (r.status === 429) throw Object.assign(new Error('짧은 시간에 많이 불러왔습니다. 1분 뒤에 다시 해 주세요.'), { code: 'busy' })
     if (!r.ok) throw Object.assign(new Error(`${host(url)}에서 페이지를 내주지 않았습니다.`), { code: 'blocked' })
     const p = parse(await r.text(), url)

@@ -114,9 +114,9 @@ function fromJson(doc, base) {
 }
 const bestSrc = (i) => i?.getAttribute('data-original') || i?.getAttribute('data-src') || i?.getAttribute('data-lazy') || i?.getAttribute('ec-data-src') || (i?.getAttribute('src')?.startsWith('data:') ? '' : i?.getAttribute('src')) || (i?.getAttribute('srcset') || '').split(',')[0].trim().split(' ')[0]
 const big = (u) => u.replace(/([?&])(width|w|RS|sw)=\d+/i, '$1$2=900').replace(/thumbnails\/images/, 'images').replace(/\?w=\d+$/, '')
-const junk = /logo|icon|sprite|banner|blank|spacer|loading|badge|chip|swatch|profile|review|btn_|\.svg|\.gif/i
+const junk = /no_?-?image|no_?img|logo|icon|sprite|banner|blank|spacer|loading|badge|chip|swatch|profile|review|btn_|\.svg|\.gif/i
 const PRICE = /(?:₩|KRW\s*)?\s*(\d{1,3}(?:,\d{3})+|\d{4,7})\s*원?|₩\s*(\d+)/g
-const prices = (t) => [...t.replace(/리뷰\s*[\d,]+|\([\d,]+\)|[\d,]+\s*(?:개|명|건|p|P|점|적립)/g, ' ').matchAll(PRICE)].map((m) => num(m[1] ?? m[2])).filter((n) => n >= 900 && n < 2e7)
+const prices = (t) => [...t.replace(/[\d,]+\s*\+|리뷰\s*[\d,]+|\([\d,]+\)|[\d,]+\s*(?:개|명|건|p|P|점|적립)/g, ' ').matchAll(PRICE)].map((m) => num(m[1] ?? m[2])).filter((n) => n >= 900 && n < 2e7)
 
 export function parsePage(html, url) {
   const doc = typeof html === 'string' ? new DOMParser().parseFromString(html, 'text/html') : html, og = (p) => doc.querySelector(`meta[property="${p}"],meta[name="${p}"]`)?.getAttribute('content')?.trim() ?? ''
@@ -130,7 +130,7 @@ export function parsePage(html, url) {
   if (looks && list.length < 12) {
     let name = (prod?.name || og('og:title') || title).replace(/\s*[|–]\s*[^|–]*$/, '').replace(/\s*-\s*사이즈.*$/, '').trim()
     const body = doc.body, T = txt(body).slice(0, 60000), offers = [].concat(prod?.offers ?? prod?.hasVariant?.map?.((v) => v.offers) ?? []).flat().map((x) => num(x?.price ?? x?.lowPrice)).filter(Boolean)
-    const now = num(og('product:sale_price:amount')) || (offers.length ? Math.min(...offers) : 0) || num(og('product:price:amount')) || prices(T.slice(0, 6000))[0] || null
+    const now = num(og('product:sale_price:amount')) || (offers.length ? Math.min(...offers) : 0) || num(og('product:price:amount')) || wonIn([...doc.querySelectorAll('[class*=price i],[class*=Price],[id*=price i],[data-testid*=price i]')].slice(0, 12).map(txt).join(' ')) || wonIn(T.slice(0, 20000)) || null
     const imgs = []; const put = (u) => { u = abs(u, url); if (u && !junk.test(u)) { u = big(u); if (!imgs.includes(u)) imgs.push(u) } }
     put(og('og:image')); for (const i of [].concat(prod?.image ?? [])) put(typeof i === 'string' ? i : i?.url)
     const key = (imgs[0]?.match(/\d{5,}/g) ?? []).sort((a, b) => b.length - a.length)[0]; for (const i of doc.images) { if (imgs.length > 11) break; const s = bestSrc(i); if (s && key && s.includes(key)) put(s) }
@@ -139,24 +139,26 @@ export function parsePage(html, url) {
     let sz = tb[0]; if (!sz) { const r = sizeText(T); if (r.length) sz = normRows(r, slot) }
     const mt = materials([typeof prod?.material === 'string' ? prod.material : '', prod?.description ?? '', T].join(' ')), f = facts(doc, (prod?.description ?? '') + ' ' + T, name)
     const mv = T.match(/모델[^.]{0,40}?(\d{3})\s*cm[^.]{0,30}?(\d{2})\s*kg[^.]{0,40}?(XS|S|M|L|XL|FREE|\d{2,3})/i)
-    return { type: 'product', items: [{ name: name.slice(0, 90) || '이름 없는 상품', brand: brandOf(), price: now, url, imgs, slot, sizes: sz?.rows ?? [], bodyChart: !!sz?.body, material: mt, ...f, model: mv ? `모델 ${mv[1]}cm ${mv[2]}kg, ${mv[3]} 착용` : '', full: true, words: (name + ' ' + (prod?.description ?? '')).slice(0, 400) }] }
+    return { type: 'product', items: [{ name: name.slice(0, 90) || '이름 없는 상품', brand: brandOf(), price: now, url, imgs, slot, sizes: sz?.rows ?? [], bodyChart: !!sz?.body, material: mt, ...f, model: mv ? `모델 ${mv[1]}cm ${mv[2]}kg, ${mv[3]} 착용` : '', full: true, words: (name + ' ' + (typeof prod?.category === 'string' ? prod.category : '') + ' ' + crumb).slice(0, 300) }] }
   }
   const its = list.length >= 2 ? list : listing(doc, url)
   return { type: 'list', items: its, skipped: its.skipped ?? 0 }
 }
+const wonIn = (t) => { const m = t.match(/(\d{1,3}(?:,\d{3})+)\s*원|₩\s*(\d{1,3}(?:,\d{3})+)/); return m ? num(m[1] ?? m[2]) : null }
 export const host = (u) => { try { return new URL(u).hostname.replace(/^www\.|^m\.|^store\./, '') } catch { return '' } }
 
 function listing(doc, url) {
   const seen = new Map(), brand = doc.querySelector('meta[property="og:site_name"]')?.getAttribute('content') || host(url); let skip = 0
-  const put = (o) => { const slot = classify(o.name); if (!slot) { skip++; return } const k = (o.url || o.img).replace(/[?#].*$/, '') + (o.url.match(/(?:goodsNo|product_no|branduid|goods_no|idx|no|id)=\w+/i)?.[0] ?? ''); if (seen.has(k)) return; seen.set(k, { name: o.name.slice(0, 90), brand: o.brand || brand, price: o.price, url: o.url || url, imgs: [big(o.img)], slot, sizes: [], material: [], thick: null, season: [], full: false, words: o.name }) }
+  const put = (o) => { const slot = classify(o.name); if (!slot) { skip++; return } const k = (o.url || o.img).replace(/[?#].*$/, '') + (o.url.match(/(?:goodsNo|product_no|branduid|goods_no|idx|no|id)=\w+/i)?.[0] ?? ''); if (seen.has(k)) return; seen.set(k, { name: o.name.slice(0, 90), brand: o.brand || brand, price: o.price, url: o.url || url, imgs: o.img ? [big(o.img)] : [], slot, sizes: [], material: [], thick: null, season: [], full: false, words: o.name }) }
   for (const a of doc.querySelectorAll('a[href],[data-href]')) {
-    const im = [...a.querySelectorAll('img')].find((i) => { const s = bestSrc(i); return s && !junk.test(s) }); if (!im) continue
+    const all = [...a.querySelectorAll('img')], im = all.find((i) => { const s = bestSrc(i); return s && !junk.test(s) }) ?? all.find((i) => /no_?-?image/i.test(bestSrc(i) ?? '')); if (!im) continue
     const href = a.getAttribute('href') || '', u = /^javascript|^#/.test(href) ? '' : abs(href, url); let card = a, p = prices(a.textContent + ' ' + (a.getAttribute('aria-label') ?? ''))
     for (let i = 0; i < 5 && !p.length && card.parentElement; i++) { card = card.parentElement; if (new Set([...card.querySelectorAll('a[href]')].filter((x) => x.querySelector('img')).map((x) => x.getAttribute('href').split('?')[0])).size > 1) break; p = prices(card.textContent) }
     if (!p.length) continue
     const lab = (a.getAttribute('aria-label') || '').split(',')[0].trim(), alt = (im.getAttribute('alt') || '').trim(), lines = [...card.querySelectorAll('*')].filter((e) => !e.children.length).map(txt).filter((t) => t.length > 3 && t.length < 90 && !/^[\d,.%\s원₩+()-]+$/.test(t) && !/^(무료배송|품절|쿠폰|단독|신상|NEW|BEST|SALE|좋아요|리뷰)/i.test(t))
     const cand = [lab, alt, ...lines].filter((t) => t && t.length > 2), name = cand.find((t) => classify(t)) ?? cand[0]; if (!name) continue
-    put({ name, price: Math.min(...p.slice(0, 3)), img: abs(bestSrc(im), url), url: u })
+    if (/^[^\s]{1,6}\/[^\s]{1,8}$/.test(name)) continue // '재킷/베스트' 같은 분류 이름
+    put({ name, price: Math.min(...p.slice(0, 3)), img: junk.test(bestSrc(im)) ? '' : abs(bestSrc(im), url), url: u })
   }
   if (seen.size < 4) for (const o of fromJson_(doc, url)) put(o)
   const r = [...seen.values()].slice(0, 80); r.skipped = skip; return r
