@@ -21,13 +21,13 @@ export const BN = ['pelvis', 'sp1', 'sp2', 'chest', 'neck', 'head', ...side('A')
 export const JOINTS = BN.length - 3
 
 // ── 포즈 ──
-export const POSES = [['weight', '짝다리'], ['waist', '허리에 손'], ['pocket', '주머니에 손'], ['collar', '옷깃 잡기'], ['hair', '머리 쓸어 넘기기'], ['cross', '다리 교차'], ['walk', '걸어 나오기'], ['turn', '뒤돌아보기']]
+export const POSES = [['weight', '짝다리'], ['waist', '허리에 손'], ['pocket', '주머니에 손'], ['collar', '옷깃 잡기'], ['behind', '뒷짐'], ['cross', '다리 교차'], ['walk', '걸어 나오기'], ['turn', '뒤돌아보기']]
 export const ZERO = { x: 0, y: 0, yaw: 0, pr: 0, py: 0, pp: 0, cy: 0, cr: 0, cp: 0, hy: 0, hr: 0, hp: 0, sc: 0 }
 for (const k of 'ab') for (const q of ['x', 'z', 'l', 'w', 't', 'h', 'u', 'k']) ZERO[k + q] = 0 // 발: x z 이동(cm), l 들기, w 방향, t 발끝 벌림, h 뒤꿈치, u 몸 가운데에서 잰 자리로 옮기는 정도, k 그 자리(바깥쪽 cm)
-for (const q of ['h', 'p', 'c', 'r', 's', 'o', 'e', 'g', 'n']) { ZERO[q + 'a'] = 0; ZERO[q + 'b'] = 0 } // 손: h 허리, p 주머니, c 옷깃, r 머리로 / s 흔들기 o 벌리기 e 팔꿈치 굽힘(도) g 손가락 쥠 n 어깨 올림(cm)
+for (const q of ['h', 'p', 'c', 'r', 'd', 's', 'o', 'e', 'g', 'n']) { ZERO[q + 'a'] = 0; ZERO[q + 'b'] = 0 } // 손: h 허리, p 주머니, c 옷깃, r 머리로, d 등 뒤로 / s 흔들기 o 벌리기 e 팔꿈치 굽힘(도) g 손가락 쥠 n 어깨 올림(cm)
 const SIG = new Set(['x', 'yaw', 'pr', 'py', 'cy', 'cr', 'hy', 'hr', 'ax', 'bx', 'aw', 'bw', 'at', 'bt']), FOOT = new Set(['ax', 'az', 'al', 'aw', 'at', 'ah', 'au', 'ak', 'bx', 'bz', 'bl', 'bw', 'bt', 'bh', 'bu', 'bk'])
 /** 좌우를 뒤집은 자세 */
-const flip = (o) => { const r = {}; for (const k in o) { let q = k; if (FOOT.has(k)) q = (k[0] === 'a' ? 'b' : 'a') + k[1]; else if (k.length === 2 && 'ab'.includes(k[1]) && 'hpcrsoegn'.includes(k[0])) q = k[0] + (k[1] === 'a' ? 'b' : 'a'); r[q] = SIG.has(k) ? -o[k] : o[k] } return r }
+const flip = (o) => { const r = {}; for (const k in o) { let q = k; if (FOOT.has(k)) q = (k[0] === 'a' ? 'b' : 'a') + k[1]; else if (k.length === 2 && 'ab'.includes(k[1]) && 'hpcrdsoegn'.includes(k[0])) q = k[0] + (k[1] === 'a' ? 'b' : 'a'); r[q] = SIG.has(k) ? -o[k] : o[k] } return r }
 // 아래 값은 연구용 거리 사진 속 1,958명의 관절 각도를 재서 정함: 어깨와 골반의 반대 기울기 3~8도, 두 발 사이 13cm 안팎, 팔꿈치는 내려도 24~37도 굽음, 허리 손은 팔 벌림 31도·팔꿈치 75도,
 // 주머니 손은 팔꿈치 30도, 옷깃 손은 팔꿈치 93도·가슴 위 0.7, 머리 손은 팔꿈치 95도·어깨 위 0.11, 교차한 발목은 가운데를 3~7cm 넘어감
 const easy = { ea: 14, eb: 14, oa: 3, ob: 3, ga: 0.25, gb: 0.25 }
@@ -48,10 +48,10 @@ const K = {
     [0, {}], [0.4, { ...easy, hy: 3, hp: 5, ea: 34, oa: 5 }],
     [1.2, { ca: 1, ga: 0.55, eb: 28, ob: 5, gb: 0.3, cy: -5, cr: 2, hy: 6, hp: 3, x: 1.5, pr: 2.2, na: 0.5, au: 0.6, ak: 6, az: 5, at: -10, bu: 0.6, bk: 5 }],
     [2.0, { ca: 1, ga: 0.62, eb: 34, ob: 6, gb: 0.35, cy: -9, cr: 2.8, hy: 14, hr: -2.5, hp: -2, x: 2, pr: 3, na: 0.8, au: 0.6, ak: 6, az: 6, at: -12, ah: 2, bu: 0.6, bk: 5 }]], back: [[1.3, {}]] },
-  hair: { hold: 1.9, keys: [
-    [0, {}], [0.55, { ...easy, hy: -4, hp: 4, hr: -2, ea: 40, oa: 12 }],
-    [1.7, { ra: 1, ga: 0.3, eb: 14, ob: 4, na: 2.2, hy: 7, hr: -5, hp: 1, cr: -3.5, cy: -4, x: 2, pr: 2.6, au: 0.7, ak: 6, az: 6, at: -11, bu: 0.7, bk: 2.5 }],
-    [2.5, { ra: 1, ga: 0.42, eb: 18, ob: 5, na: 2.6, hy: 13, hr: -7, hp: -3, cr: -4.6, cy: -8, x: 2.6, pr: 3.4, au: 0.7, ak: 6, az: 7, at: -13, ah: 3, bu: 0.7, bk: 2.5 }]], back: [[1.45, {}]] },
+  behind: { hold: 2.1, keys: [
+    [0, {}], [0.45, { ...easy, hy: -4, hp: 2, oa: 9, ob: 9, sa: -6, sb: -6 }],
+    [1.35, { da: 1, db: 1, ga: 0.5, gb: 0.5, x: 2, pr: 2.6, cr: -4.4, cy: -3, cp: -3, hy: 5, hp: 1, na: 0.3, nb: 0.3, au: 0.7, ak: 6, az: 6, at: -11, bu: 0.7, bk: 3 }],
+    [2.15, { da: 1, db: 1, ga: 0.55, gb: 0.55, x: 2.6, pr: 3.4, cr: -5.6, cy: -6, cp: -4, hy: 15, hr: -2, hp: -1, na: 0.5, nb: 0.5, au: 0.7, ak: 6, az: 7, at: -13, ah: 2, bu: 0.7, bk: 3 }]], back: [[0.5, { oa: 9, ob: 9, sa: -5, sb: -5 }], [1.2, {}]] },
   cross: { hold: 2, keys: [
     [0, {}], [0.45, { ...easy, x: 2.4, pr: 1.6, hy: 4, al: 3 }],
     [1.2, { ...easy, au: 1, ak: -3.5, az: 12, at: 2, bu: 1, bk: -4.5, bt: 19, x: 1, pr: 1.6, cr: -2.6, hy: 8, hr: 2, ea: 22, eb: 24, oa: 6, ob: 5 }],
@@ -78,7 +78,7 @@ const K = {
     const H = i === 3 ? 0.9 : 1.35; keys.push([t + 1.5, { ...e, yaw: b, aw: b, bw: b - 2, ...r }], [t + 1.02 + H, { ...e, yaw: b + 1, aw: b, bw: b - 2, ...r, hy: (r.hy ?? 0) * 1.12, x: r.x * 1.2 }]); t += 1.02 + H }
   const end = { yaw: 360, aw: 360, bw: 360 }; K.tour = { hold: 0.05, keys: [...keys, [t + 0.7, end]], back: [[0.05, end]] }
 }
-const LEAD = { hy: -0.11, hr: -0.09, hp: -0.09, x: -0.04, pr: 0, cy: 0.05, cr: 0.05, ha: 0.06, hb: 0.12, pa: 0.05, pb: 0.13, ca: 0.05, cb: 0.05, ra: 0.06, rb: 0.06, sa: 0.12, sb: 0.12, oa: 0.06, ob: 0.06, ea: 0.1, eb: 0.1, ga: 0.16, gb: 0.16, na: 0.02, nb: 0.02, bx: 0.2, bz: 0.2, bu: 0.2, bk: 0.2, bt: 0.2, bw: 0.06 } // 머리가 먼저, 팔과 손가락은 조금 늦게
+const LEAD = { hy: -0.11, hr: -0.09, hp: -0.09, x: -0.04, pr: 0, cy: 0.05, cr: 0.05, ha: 0.06, hb: 0.12, pa: 0.05, pb: 0.13, ca: 0.05, cb: 0.05, ra: 0.06, rb: 0.06, da: 0.05, db: 0.1, sa: 0.12, sb: 0.12, oa: 0.06, ob: 0.06, ea: 0.1, eb: 0.1, ga: 0.16, gb: 0.16, na: 0.02, nb: 0.02, bx: 0.2, bz: 0.2, bu: 0.2, bk: 0.2, bt: 0.2, bw: 0.06 } // 머리가 먼저, 팔과 손가락은 조금 늦게
 /** 열쇠 자세 사이를 멈춤 없이 잇는 곡선(지나치게 튀지 않게 기울기를 조임) */
 function sample(keys, t, k, lag = 0) {
   t -= (LEAD[k] ?? 0) + lag; const n = keys.length, v = (i) => keys[i][1][k] ?? 0; if (t <= keys[0][0]) return v(0); if (t >= keys[n - 1][0]) return v(n - 1)
@@ -154,21 +154,21 @@ export class Skel {
       F['kn' + k] = r.bend / 60; F['hi' + k] = angleOf(pR, r.R1) / D / 40; F['leg' + k] = F['hi' + k] * 0.4; F['sh' + k] = F['kn' + k] * 0.25; this.legs[k] = { h, k: r.k, e: r.e, bend: r.bend, miss: r.miss, up: f.up }
     }
     for (const [k, s, W] of [['A', -1, 0], ['B', 1, 1]]) {
-      const lk = k.toLowerCase(), w = S['h' + lk], pk = S['p' + lk], cw = S['c' + lk], rw = S['r' + lk], sw = S['s' + lk], ot = S['o' + lk], eb = S['e' + lk], up = S['n' + lk], all = cl(w + pk + cw + rw)
+      const lk = k.toLowerCase(), w = S['h' + lk], pk = S['p' + lk], cw = S['c' + lk], rw = S['r' + lk], dw = S['d' + lk], sw = S['s' + lk], ot = S['o' + lk], eb = S['e' + lk], up = S['n' + lk], all = cl(w + pk + cw + rw + dw)
       // 빗장뼈: 팔을 들수록 어깨도 따라 올라감
       const cv = V.sub(j['sh' + k], j['cl' + k]), raise = (up * cm + rw * 2.2 * cm) / Math.max(1, V.len(cv)), Cl = (O['cl' + k] = after(C, mm(Rz(-s * raise), Ry(-s * (cw * 7 + rw * 5) * D)), j['cl' + k])), h = on(Cl, j['sh' + k])
       const R = mm(C.R, mm(Rx(sw * D), Rz(-s * ot * D))), tn = (1 - Math.cos(S.yaw * D)) / 2, va = V.sub(j['el' + k], j['sh' + k]), vf = mv(Rx(eb * D), V.sub(j['wr' + k], j['el' + k])), arm = V.add(V.add(va, vf), [s * 3 * cm * tn, 0, -j['wr' + k][2] * 0.9 * tn]), r0 = V.add(h, mv(R, arm)), rp = mv(R, V.n(V.add(V.add(V.k(perp(j['sh' + k], j['el' + k], j['wr' + k]), 1 / cm), [0, 0, 1e-3]), [s * 0.6 * (S.live ?? 0), 0, -0.2 * eb - 2.5 * (S.live ?? 0)])))
       const d2 = (x, y) => this.depth(x, y), hx = this.ww[W] + s * 3.2 * cm, T1 = on(P, [hx, this.wy + 1 * cm, 5 * cm]), px2 = lerp(this.hw[W], c0[0], 0.3), T2 = on(P, [px2, c0[1] - 4 * cm, d2(px2, c0[1] - 4 * cm) - this.wrR[W] - 1.2 * cm])
       const cx = j.neck[0] + s * 0.13 * this.T, cyy = j.hip[1] - 0.66 * this.T, T3 = on(C, [cx, cyy, d2(cx, cyy) + this.wrR[W] + 1.5 * cm]), hw = this.headW ?? 8 * cm, at4 = (f) => on(O.head, [this.J.chin.x + s * (hw + 5 * cm), lerp(this.J.chin.y, this.J.top ?? this.J.chin.y - 22 * cm, f), 7 * cm]), T4 = (() => { const a = at4(0.66), b = at4(0.3), c = at4(1.02), l1 = Math.max(V.len(V.sub(j['el' + k], j['sh' + k])), this.tall * cm * 0.172), l2 = Math.max(V.len(V.sub(j['wr' + k], j['el' + k])), this.tall * cm * 0.15), R0 = (l1 + l2) * 0.975, Rm = Math.sqrt(l1 * l1 + l2 * l2 - 1.486 * l1 * l2) + 1.6 * cm, ds = (q) => V.len(V.sub(q, h)), da = ds(a), lo = cl((da - R0) / Math.max(1e-3, da - ds(b))), up = cl((Rm - da) / Math.max(1e-3, ds(c) - da)); return V.mix(V.mix(a, b, lo), c, up) })() // 팔이 짧으면 귀 옆, 길면 정수리 쪽 머리를 쓸어 넘김
-      let t = r0, pole = rp; const go = (T, pl, a) => { t = V.mix(t, T, a); pole = V.add(V.k(pole, 1 - a), V.k(mv(C.R, pl), a)) }; go(T1, [s, 0.1, -0.35], w); go(T2, [s * 0.75, 0, -0.7], pk); go(T3, [s * 0.9, 0.75, 0.1], cw); go(T4, [s, 0.45, 0.25], rw)
-      const arc = (a) => Math.sin(Math.PI * cl(a)); t = V.add(t, mv(P.R, [s * cm * (5 * arc(w + pk) + 3 * arc(cw) + 12 * arc(rw)), 0, cm * (3 * arc(w + pk) + 9 * arc(cw) + 11 * arc(rw))])) // 몸을 뚫고 지나가지 않게 바깥으로 돌아서 감
+      let t = r0, pole = rp; const go = (T, pl, a) => { t = V.mix(t, T, a); pole = V.add(V.k(pole, 1 - a), V.k(mv(C.R, pl), a)) }; go(T1, [s, 0.1, -0.35], w); go(T2, [s * 0.75, 0, -0.7], pk); go(T3, [s * 0.9, 0.75, 0.1], cw); go(T4, [s, 0.45, 0.25], rw); { const x = j.neck[0] + s * 3.5 * cm, y = c0[1] - 1 * cm; go(on(P, [x, y, -d2(x, y) * 0.95 - this.wrR[W] - 1.5 * cm]), [s * 0.8, 0.1, -0.75], dw) }
+      const arc = (a) => Math.sin(Math.PI * cl(a)); t = V.add(t, mv(P.R, [s * cm * (5 * arc(w + pk) + 3 * arc(cw) + 12 * arc(rw) + 9 * arc(dw)), 0, cm * (3 * arc(w + pk) + 9 * arc(cw) + 11 * arc(rw) - 4 * arc(dw))])) // 몸을 뚫고 지나가지 않게 바깥으로 돌아서 감
       const base = mm(Cl.R, mm(Rx(sw * 0.8 * D), Rz(-s * ot * D))), L0 = this.tall * cm, kk = (a, b, r) => lerp(1, cl(L0 * r / V.len(V.sub(j[b + k], j[a + k])), 1, 1.7), all), k1 = kk('sh', 'el', 0.172), k2 = kk('el', 'wr', 0.15), ik = (t) => two(h, t, j['sh' + k], j['el' + k], j['wr' + k], pole, base, base, k1, k2)
-      let r = ik(t); for (let it = 0; it < 2; it++) { const d = this.clear(O, r.k, r.e, k, s, 1 - pk); if (V.len(d) < 0.02 * cm) break; t = V.add(t, d); r = ik(t) } // 팔이 몸통에 파묻히면 밖으로 밀어냄
+      let r = ik(t); for (let it = 0; it < 2; it++) { const d = this.clear(O, r.k, r.e, k, s, (1 - pk) * (1 - dw)); if (V.len(d) < 0.02 * cm) break; t = V.add(t, d); r = ik(t) } // 팔이 몸통에 파묻히면 밖으로 밀어냄
       O['ua' + k] = r.A; O['fa' + k] = r.B; O['el' + k] = half(r.R1, r.R2, j['el' + k], r.k, 0.12)
       // 손목: 손가락 방향과 손등 방향을 맞춤
       const d0 = V.n(V.sub(j['wr' + k], j['el' + k])), f0 = mm(swing(mv(base, d0), mv(r.R2, d0)), base), fd = mv(r.R2, d0)
       const t1 = (u) => { const X = V.n(u); return X }, turnTo = (o, dir, bk, a) => { const X = t1(dir), cur = mv(f0, d0), sw = angleOf(I3, swing(cur, X)), lim = Math.min(1, 75 * D / Math.max(1e-3, sw)), Q = slerp(I3, swing(cur, X), a * lim), Xn = mv(Q, cur), z1 = mv(Q, mv(f0, z0)), zb = V.n(V.sub(bk, V.k(Xn, V.dot(bk, Xn)))), za = V.n(V.sub(z1, V.k(Xn, V.dot(z1, Xn)))); let p = Math.atan2(V.dot(Xn, V.x(za, zb)), V.dot(za, zb)) / D; const c = -s * 35; p = ((p - c + 540) % 360) - 180 + c; this.phi = p; const L = 95, e = Math.abs(p); p = Math.sign(p) * (e > L ? L + 12 * (1 - Math.exp(-(e - L) / 30)) : e); return mm(axis(Xn, p * a * D), mm(Q, f0)) }, z0 = V.n(V.sub([0, 0, 1], V.k(d0, d0[2])))
-      let H = f0; for (const [a, dir, bk] of [[w, mv(P.R, [-s * 0.45, 0.8, 0.45]), mv(P.R, [s * 0.75, 0, 0.66])], [pk, V.add(fd, mv(P.R, [0, 0.4, 0])), mv(P.R, [s * 0.5, 0, 0.87])], [cw, V.add(V.k(fd, 0.9), mv(C.R, [-s * 0.55, -0.5, 0.12])), mv(C.R, [s * 0.3, 0.1, 0.95])], [rw, V.add(V.k(fd, 0.5), mv(O.head.R, [-s * 0.35, -0.75, -0.4])), mv(O.head.R, [s * 0.95, 0, 0.3])]]) if (a > 0) H = turnTo(H, dir, bk, cl(a)) // 손목은 75도, 아래팔 비틀림은 95도쯤까지만
+      let H = f0; for (const [a, dir, bk] of [[w, mv(P.R, [-s * 0.45, 0.8, 0.45]), mv(P.R, [s * 0.75, 0, 0.66])], [pk, V.add(fd, mv(P.R, [0, 0.4, 0])), mv(P.R, [s * 0.5, 0, 0.87])], [cw, V.add(V.k(fd, 0.9), mv(C.R, [-s * 0.55, -0.5, 0.12])), mv(C.R, [s * 0.3, 0.1, 0.95])], [dw, V.add(V.k(fd, 0.6), mv(P.R, [-s * 0.5, 0.3, 0])), mv(P.R, [0, 0, 1])], [rw, V.add(V.k(fd, 0.5), mv(O.head.R, [-s * 0.35, -0.75, -0.4])), mv(O.head.R, [s * 0.95, 0, 0.3])]]) if (a > 0) H = turnTo(H, dir, bk, cl(a)) // 손목은 75도, 아래팔 비틀림은 95도쯤까지만
       const Hd = (O['hand' + k] = bone(H, j['wr' + k], r.e)), fr = mm(swing(mv(H, d0), fd), H); O['tw' + k] = bone(mm(slerp(r.R2, fr, 0.55), I3), j['wr' + k], r.e)
       // 손가락: 마디 셋이 차례로 접힘(새끼손가락 쪽이 조금 더)
       const g = S['g' + lk], fx2 = V.n(j['n' + k]), cu = (o, p, a) => after(o, axis(fx2, a * D * -s), p); for (let f = 1; f <= 4; f++) { const e = 0.82 + f * 0.09, a = cu(Hd, j[`f${k}${f}1`], (3 + 52 * g) * e), b = cu(a, j[`f${k}${f}2`], (4 + 70 * g) * e), c = cu(b, j[`f${k}${f}3`], (2 + 42 * g) * e); O[`f${k}${f}1`] = a; O[`f${k}${f}2`] = b; O[`f${k}${f}3`] = c } O[`th${k}1`] = cu(Hd, j[`th${k}1`], 10 * g); O[`th${k}2`] = cu(O[`th${k}1`], j[`th${k}2`], 24 * g)
