@@ -13,14 +13,16 @@ export function bodyOf(me) {
 
 const T = { m: { top: [['S', 44, 100, 67], ['M', 46, 106, 69], ['L', 48, 112, 71], ['XL', 50, 118, 73], ['2XL', 52, 124, 75]], bottom: [['28', 72, 97, 29, 27, 100, 18], ['30', 77, 101, 30, 28, 102, 18.5], ['32', 82, 105, 31, 29, 104, 19], ['34', 87, 109, 32, 29.5, 105, 19.5], ['36', 92, 113, 33, 30, 106, 20]] }, f: { top: [['S', 37, 88, 58], ['M', 39, 94, 60], ['L', 41, 100, 62], ['XL', 43, 107, 64]], bottom: [['S', 64, 90, 27, 26, 96, 17], ['M', 69, 95, 28.5, 27, 98, 17.5], ['L', 74, 100, 30, 28, 99, 18], ['XL', 80, 106, 31.5, 29, 100, 18.5]] } }
 const has = (it, r) => r.test(it.words || it.name || '')
-export const isShort = (it) => it.slot === 'bottom' ? has(it, /쇼츠|반바지|숏팬츠|버뮤다|shorts/i) : has(it, /반팔|숏슬리브|하프(?!\s*(집업|zip|넥|코트))|민소매|나시|탱크|슬리브리스|short.?sleeve|티셔츠(?!.*(긴팔|롱))/i) && !has(it, /긴팔|롱슬리브|long/i)
+const SHORT = /반팔|숏슬리브|하프(?!\s*(집업|zip|넥|코트))|민소매|나시|탱크|슬리브리스|short.?sleeve/i, LONG = /긴팔|롱슬리브|long/i, MID = /[5-9]부(?!\s*(바지|팬츠|레깅스|슬랙스))|[오육칠팔구]부\s*(소매|티|셔츠|블라우스|니트)|쿼터\s*슬리브|3\/4|three.?quarter/i
+/** 이름에 소매 길이가 안 적힌 옷은 상품 사진에서 잰 소매(it.arm)를 따름 */
+export const isShort = (it) => it.slot === 'bottom' ? has(it, /쇼츠|반바지|숏팬츠|버뮤다|shorts/i) : has(it, LONG) || (has(it, MID) && !has(it, SHORT)) ? false : has(it, SHORT) ? true : it.arm ? it.arm === 'short' : has(it, /티셔츠/i)
 const sleeveless = (it) => has(it, /민소매|나시|탱크|슬리브리스|베스트|조끼|vest|sleeveless|tank/i)
 
 /** 사이즈표가 없을 때 쓰는 표준 치수 */
 export function standard(it, sex) {
   const s = T[sex === 'f' ? 'f' : 'm'], over = has(it, /오버|루즈|빅|박시|와이드|벌룬|over|loose|wide|boxy/i), slim = has(it, /슬림|스키니|머슬|타이트|slim|skinny/i), crop = has(it, /크롭|crop/i), long = has(it, /롱|맥시|long|maxi/i)
   if (it.slot === 'shoes') return Array.from({ length: 13 }, (_, i) => ({ label: String((sex === 'f' ? 220 : 240) + i * 5), v: { foot: ((sex === 'f' ? 220 : 240) + i * 5) / 10 } }))
-  if (['top', 'outer', 'dress'].includes(it.slot)) return s.top.map(([l, sh, c, len], i) => { const o = it.slot === 'outer'; const v = { shoulder: sh + (o ? 2 : 0) + (over ? 5 : 0), chest: c + (o ? 9 : 0) + (over ? 12 : 0) - (slim ? 7 : 0), length: len + (o ? 2 : 0) - (crop ? 12 : 0) }; if (it.slot === 'dress') v.length = long ? 120 + i * 1.5 : 92 + i * 1.5; if (o && has(it, /코트|롱패딩|coat/i)) v.length = has(it, /하프|숏/) ? 82 + i * 2 : 108 + i * 2; v.sleeve = sleeveless(it) ? 0 : isShort(it) && !o ? (sex === 'f' ? 17 : 21) + i * 0.7 : (sex === 'f' ? 57 : 60) + i; return { label: l, v } })
+  if (['top', 'outer', 'dress'].includes(it.slot)) return s.top.map(([l, sh, c, len], i) => { const o = it.slot === 'outer'; const v = { shoulder: sh + (o ? 2 : 0) + (over ? 5 : 0), chest: c + (o ? 9 : 0) + (over ? 12 : 0) - (slim ? 7 : 0), length: len + (o ? 2 : 0) - (crop ? 12 : 0) }; if (it.slot === 'dress') v.length = long ? 120 + i * 1.5 : 92 + i * 1.5; if (o && has(it, /코트|롱패딩|coat/i)) v.length = has(it, /하프|숏/) ? 82 + i * 2 : 108 + i * 2; v.sleeve = sleeveless(it) ? 0 : isShort(it) && !o ? (sex === 'f' ? 17 : 21) + i * 0.7 : has(it, MID) && !has(it, LONG) ? (sex === 'f' ? 42 : 45) + i * 0.7 : (sex === 'f' ? 57 : 60) + i; return { label: l, v } })
   if (it.slot === 'bottom') return s.bottom.map(([l, w, h, t, r, len, hem]) => ({ label: l, v: isShort(it) ? { waist: w, hip: h + 4, thigh: t + 3, rise: r, length: r + 19, hem: t } : { waist: w, hip: h + (over ? 8 : 0) - (slim ? 3 : 0), thigh: t + (over ? 6 : 0) - (slim ? 3 : 0), rise: r + (over ? 2 : 0), length: len, hem: hem + (over ? 7 : 0) - (slim ? 3 : 0) } }))
   if (it.slot === 'skirt') return s.bottom.map(([l, w, h]) => ({ label: l, v: { waist: w, hip: h + 2, length: has(it, /미니|숏|mini/i) ? 40 : has(it, /롱|맥시|long|maxi/i) ? 85 : 65 } }))
   return []

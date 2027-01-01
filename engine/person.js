@@ -1,20 +1,20 @@
 // 전신 사진 읽기: 자세 점 + 부위 마스크 → 몸의 좌표계(1cm가 몇 픽셀인지, 어깨선, 허리, 다리)
 import { inpaint } from './inpaint.js'
-import { blur, box, clamp, fill, guided, lum, plane, resizePlane, smooth } from './px.js'
+import { blur, box, clamp, fill, guide, guided, lum, plane, resizePlane, smooth } from './px.js'
 
 export const G = { bg: [0], hat: [1], hair: [2], glasses: [3], top: [4, 17], bottom: [5, 6, 8], dress: [7], shoes: [9, 10], skin: [11], legs: [12, 13], arms: [14, 15], bag: [16] }
 
 /** 부위 나누기 결과(0~1)를 묶음별로 만들고 사진 윤곽에 맞춰 다듬음 */
 export function groups(prob, pw, ph, box_, w, h, gray, want = Object.keys(G)) {
-  const o = {}, [bx, by, bw, bh] = box_
+  const o = {}, [bx, by, bw, bh] = box_, N = pw * ph, r = Math.max(2, Math.round(Math.min(bw, bh) / 130)), U = guide(gray, w, h, r), x0 = Math.max(0, -bx), x1 = Math.min(bw, w - bx)
   for (const k of want) {
-    const s = new Float32Array(pw * ph)
-    for (const c of G[k]) for (let i = 0; i < s.length; i++) s[i] += prob[c * pw * ph + i]
-    const z = resizePlane(s, pw, ph, bw, bh), full = plane(w * h, k === 'bg' ? 1 : 0)
-    for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) { const X = x + bx, Y = y + by; if (X >= 0 && Y >= 0 && X < w && Y < h) full[Y * w + X] = z[y * bw + x] }
-    const r = Math.max(2, Math.round(Math.min(bw, bh) / 130))
-    const g = guided(gray, full, w, h, r, 4e-4)
-    for (let i = 0; i < g.length; i++) g[i] = smooth(0.28, 0.72, g[i])
+    const s = new Float32Array(N), part = k !== 'bg'; let u0 = pw, u1 = -1, v0 = ph, v1 = -1
+    for (const c of G[k]) for (let i = 0, j = c * N; i < N; i++, j++) s[i] += prob[j]
+    if (part) { for (let y = 0, i = 0; y < ph; y++) for (let x = 0; x < pw; x++, i++) if (s[i] > 0.01) { if (x < u0) u0 = x; if (x > u1) u1 = x; if (y < v0) v0 = y; if (y > v1) v1 = y } if (u1 < 0) { o[k] = plane(w * h); continue } } // 사진에 없는 부위
+    const z = resizePlane(s, pw, ph, bw, bh), full = plane(w * h, part ? 0 : 1), m = 3 * r + 3, X = (u, c) => clamp(Math.round(u * bw / pw + bx + c * (bw / pw + m)), 0, w), Y = (v, c) => clamp(Math.round(v * bh / ph + by + c * (bh / ph + m)), 0, h), area = part ? [Y(v0, -1), Y(v1 + 1, 1), X(u0, -1), X(u1 + 1, 1)] : null
+    for (let y = Math.max(0, -by); y < bh && y + by < h; y++) if (x1 > x0) full.set(z.subarray(y * bw + x0, y * bw + x1), (y + by) * w + bx + x0)
+    const g = guided(gray, full, w, h, r, 4e-4, U, area), [ya, yb, xa, xb] = area ?? [0, h, 0, w]
+    for (let y = ya; y < yb; y++) for (let i = y * w + xa, e = y * w + xb; i < e; i++) { const v = g[i]; g[i] = v <= 0.28 ? 0 : v >= 0.72 ? 1 : smooth(0.28, 0.72, v) }
     o[k] = g
   }
   return o
@@ -74,6 +74,12 @@ export function readPerson(img, pose, prob, pw, ph, bx, cm) {
   if (Math.min(a.wr.x - hip.x, 0) > -shW * 0.25 || Math.max(b.wr.x - hip.x, 0) < shW * 0.25) warn.push('팔이 몸 앞이나 뒤에 있습니다. 팔을 살짝 벌린 사진이면 소매가 더 자연스럽습니다.')
   return { w, h, d, gray, m, person, a, b, sh, hip, an, full, px, cm, top, bot: Math.max(bot, heel), heel: heel || Math.max(bot, Math.min(h - 1, hip.y + torso * 1.5)), chin, nose, mouth, neck, tipA, tipB, shW, torso, crotch, tone, warn, veil }
 }
+/** 모든 뼈대에서 굵기(r cm)보다 먼 점인지 */
+function farFrom(bones, px) {
+  const N = bones.length, B = new Float64Array(N * 6); bones.forEach(([p0, p1, r], k) => { const dx = p1.x - p0.x, dy = p1.y - p0.y; B.set([p0.x, p0.y, dx, dy, dx * dx + dy * dy || 1, (r * px) ** 2], k * 6) }); let last = 0
+  const hit = (k, x, y) => { const ux = x - B[k], uy = y - B[k + 1], dx = B[k + 2], dy = B[k + 3]; let t = (ux * dx + uy * dy) / B[k + 4]; t = t < 0 ? 0 : t > 1 ? 1 : t; const a = ux - dx * t, b = uy - dy * t; return a * a + b * b <= B[k + 5] }
+  return (x, y) => { if (hit(last, x, y)) return false; for (let k = 0; k < N * 6; k += 6) if (hit(k, x, y)) { last = k; return false } return true }
+}
 /** 주인공만 남김: 뼈대와 이어지지 않은 사람, 뼈대에서 너무 먼 조각, 팔다리 굵기를 한참 벗어난 '살'을 정리 */
 function tidy(m, person, a, b, nose, w, h, px, d) {
   const n = w * h, K = Object.keys(m), lab = new Int32Array(n), on = (i) => person[i] > 0.5, seed = new Set(); let id = 0, cut = 0
@@ -81,10 +87,10 @@ function tidy(m, person, a, b, nose, w, h, px, d) {
   const mark = (p0, p1) => { for (let t = 0; t <= 1; t += 0.05) { const x = Math.round(p0.x + (p1.x - p0.x) * t), y = Math.round(p0.y + (p1.y - p0.y) * t); if (x >= 0 && y >= 0 && x < w && y < h && lab[y * w + x]) seed.add(lab[y * w + x]) } }
   const bones = [[nose, { x: (a.sh.x + b.sh.x) / 2, y: (a.sh.y + b.sh.y) / 2 }, 30], [a.sh, b.sh, 30], [a.sh, a.hip, 34], [b.sh, b.hip, 34], [a.hip, b.hip, 34], ...[a, b].flatMap((S) => [[S.sh, S.el, 24], [S.el, S.wr, 22], [S.hip, S.kn, 40], [S.kn, S.an, 40], [S.an, S.toe, 20], [S.wr, S.hand, 20]])]
   for (const [p0, p1] of bones) mark(p0, p1)
-  const far = (x, y) => { let d = 1e9; for (const [p0, p1, r] of bones) { const dx = p1.x - p0.x, dy = p1.y - p0.y, t = clamp(((x - p0.x) * dx + (y - p0.y) * dy) / (dx * dx + dy * dy || 1)); d = Math.min(d, Math.hypot(x - p0.x - dx * t, y - p0.y - dy * t) / (r * px)) } return d }
-  const fz = new Int32Array(n), sz = [0], farOn = (i) => on(i) && seed.has(lab[i]) && far(i % w, i / w | 0) > 1; { const F = new Uint8Array(n); for (let i = 0; i < n; i++) if (on(i)) F[i] = farOn(i) ? 1 : 0; let q = 0; for (let s = 0; s < n; s++) { if (!F[s] || fz[s]) continue; const st = [s]; fz[s] = ++q; let c = 0; while (st.length) { const i = st.pop(), x = i % w; c++; for (const j of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < n && F[j] && !fz[j]) { fz[j] = q; st.push(j) } } sz[q] = c } } const small = (i) => fz[i] > 0 && sz[fz[i]] < 700 * px * px
+  const far = farFrom(bones, px)
+  const fz = new Int32Array(n), sz = [0], farOn = (i) => seed.has(lab[i]) && far(i % w, i / w | 0); { const F = new Uint8Array(n); for (let i = 0; i < n; i++) if (on(i)) F[i] = farOn(i) ? 1 : 0; let q = 0; for (let s = 0; s < n; s++) { if (!F[s] || fz[s]) continue; const st = [s]; fz[s] = ++q; let c = 0; while (st.length) { const i = st.pop(), x = i % w; c++; for (const j of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < n && F[j] && !fz[j]) { fz[j] = q; st.push(j) } } sz[q] = c } } const small = (i) => fz[i] > 0 && sz[fz[i]] < 700 * px * px
   const limbD = (x, y, P, r) => { let d = 1e9; for (let i = 0; i < P.length - 1; i++) { const p0 = P[i], p1 = P[i + 1], dx = p1.x - p0.x, dy = p1.y - p0.y, t = clamp(((x - p0.x) * dx + (y - p0.y) * dy) / (dx * dx + dy * dy || 1)); d = Math.min(d, Math.hypot(x - p0.x - dx * t, y - p0.y - dy * t) / (lerpx(r[i], r[i + 1], t) * px)) } return d }
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (person[i] < 0.02) continue; const out = (on(i) && !seed.has(lab[i])) || far(x, y) > 1 ? 1 : 0
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (person[i] < 0.02) continue; const out = (on(i) && !seed.has(lab[i])) || far(x, y) ? 1 : 0
     if (out && (m.bag[i] > 0.35 || small(i))) { for (const k of K) if (k !== 'bag') m[k][i] = 0; m.bag[i] = 1; continue } // 멀리 늘어진 가방이나 들고 있던 물건은 함께 지울 대상
     if (out) { for (const k of K) m[k][i] = 0; m.bg[i] = 1; person[i] = 0; cut++; continue }
     if (m.legs[i] > 0.02) { const d = Math.min(...[a, b].map((S) => limbD(x, y, [S.hip, S.kn, S.an, S.toe], [15, 9.5, 8, 9]))); if (d > 1) { const v = m.legs[i] * smooth(1, 1.25, d); m.legs[i] -= v; m.bottom[i] = Math.min(1, m.bottom[i] + v) } }
@@ -111,16 +117,16 @@ function sew(c, d, know, w, h) {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, j = (y / s | 0) * W + (x / s | 0); if (know[i]) { q0[j]++; for (let k = 0; k < 3; k++) c0[j * 3 + k] += d[i * 4 + k] / 255 } else { q1[j]++; for (let k = 0; k < 3; k++) c1[j * 3 + k] += c[i * 3 + k] } }
   const avg = (C, Q, j, r) => { const x0 = j % W, y0 = j / W | 0, a = [0, 0, 0]; let t = 0; for (let v = -r; v <= r; v++) for (let u = -r; u <= r; u++) { const X = x0 + u, Y = y0 + v; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const z = Y * W + X; t += Q[z]; for (let k = 0; k < 3; k++) a[k] += C[z * 3 + k] } return t ? a.map((v) => v / t) : null }
   for (let j = 0; j < N; j++) { ins[j] = q1[j] > 0 ? 1 : 0; if (q0[j] && q1[j]) { const A = avg(c0, q0, j, 1), B = avg(c1, q1, j, 1); if (A && B) { fix[j] = 1; for (let k = 0; k < 3; k++) D[k][j] = clamp(A[k] - B[k], -0.3, 0.3) } } }
-  for (let it = 0; it < 260; it++) for (let j = it & 1; j < N; j++) { if (!ins[j] || fix[j]) continue; const x = j % W; for (let k = 0; k < 3; k++) { const P = D[k]; let a = 0, t = 0.012; if (x) { a += P[j - 1]; t += 0.25 } if (x < W - 1) { a += P[j + 1]; t += 0.25 } if (j >= W) { a += P[j - W]; t += 0.25 } if (j < N - W) { a += P[j + W]; t += 0.25 } P[j] = a * 0.25 / t } }
+  { const J = [], A = [], T = []; for (let j = 0; j < N; j++) { if (!ins[j] || fix[j]) continue; const x = j % W; let t = 0.012; const v = [x ? j - 1 : -1, x < W - 1 ? j + 1 : -1, j >= W ? j - W : -1, j < N - W ? j + W : -1]; for (const z of v) if (z >= 0) t += 0.25; J.push(j); A.push(...v.map((z) => (z < 0 ? N : z))); T.push(t) } // 바깥 이웃은 늘 0인 자리(N)를 가리킴
+    const Z = J.length, j0 = Int32Array.from(J), a4 = Int32Array.from(A), t0 = Float64Array.from(T), f = j0.length && j0[0] === 0 ? 1 : 0, Q = D.map((P) => { const q = new Float32Array(N + 1); q.set(P); return q })
+    for (let it = 0; it < 260; it++) for (let z = it & 1 ? f : 0, e = z * 4; z < Z; z++, e += 4) { const j = j0[z], a = a4[e], b = a4[e + 1], c = a4[e + 2], g = a4[e + 3], t = t0[z]; for (let k = 0; k < 3; k++) { const P = Q[k]; P[j] = (P[a] + P[b] + P[c] + P[g]) * 0.25 / t } }
+    for (let k = 0; k < 3; k++) D[k].set(Q[k].subarray(0, N)) }
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (know[i]) continue; const fx = clamp((x + 0.5) / s - 0.5, 0, W - 1), fy = clamp((y + 0.5) / s - 0.5, 0, H - 1), X = Math.min(W - 2, fx | 0), Y = Math.min(H - 2, fy | 0), u = fx - X, v = fy - Y; for (let k = 0; k < 3; k++) { const P = D[k], j = Y * W + X; c[i * 3 + k] = clamp(c[i * 3 + k] + (P[j] * (1 - u) + P[j + 1] * u) * (1 - v) + (P[j + W] * (1 - u) + P[j + W + 1] * u) * v) } }
 }
 
-/** 배경만 남긴 판과, 옷을 벗긴 자리의 살·옷감 채움 재료 */
-export function readyPerson(p, backdrop) {
-  const { w, h, d, m } = p, n = w * h
-  const far = blur(p.person, w, h, Math.max(2, p.px * 1.5)), know = plane(n)
-  for (let i = 0; i < n; i++) know[i] = far[i] < 0.02 ? 1 : 0
-  let f = fill(d, know, w, h); const bg = plane(n * 3)
+/** 사람을 지운 원래 배경. 오래 걸리므로 원래 배경을 볼 때만 만들고 기억해 둠 */
+export function scene(p) {
+  if (p.plate) return p.plate; const { w, h, d } = p, n = w * h, { far, know, rough } = p.raw3; let f = rough; const bg = plane(n * 3)
   if (p.clean === undefined) { const hole = new Uint8Array(n); for (let i = 0; i < n; i++) hole[i] = know[i] ? 0 : 1; p.clean = inpaint(d, hole, f, w, h)
     if (p.clean) { // 둘레와 밝기가 이어지게: 큰 명암은 주변에서 번져 온 색을, 결은 가져온 조각을 따름
       const R = Math.max(3, p.px * 2.2), dp = box(box(Float32Array.from(hole), w, h, p.px * 3), w, h, p.px * 3), d1 = box(box(Float32Array.from(hole), w, h, p.px * 1.1), w, h, p.px * 1.1), two = (v) => box(box(v, w, h, R), w, h, R)
@@ -129,7 +135,16 @@ export function readyPerson(p, backdrop) {
   if (p.clean && !p.sewn) { p.sewn = true; sew(p.clean, d, know, w, h) }
   if (p.clean) f = p.clean
   for (let i = 0; i < n; i++) { const k = 1 - smooth(0.02, 0.3, far[i]); for (let c = 0; c < 3; c++) bg[i * 3 + c] = f[i * 3 + c] * (1 - k) + d[i * 4 + c] / 255 * k }
-  p.plate = bg
+  p.raw3 = null; return (p.plate = bg)
+}
+
+/** 배경만 남긴 판과, 옷을 벗긴 자리의 살·옷감 채움 재료 */
+export function readyPerson(p, backdrop) {
+  const { w, h, d, m } = p, n = w * h
+  const far = blur(p.person, w, h, Math.max(2, p.px * 1.5)), know = plane(n)
+  for (let i = 0; i < n; i++) know[i] = far[i] < 0.02 ? 1 : 0
+  const rough = fill(d, know, w, h), mix = (f) => { const bg = new Float32Array(n * 3); for (let i = 0, j = 0, q = 0; i < n; i++, j += 3, q += 4) { const k = 1 - smooth(0.02, 0.3, far[i]), u = 1 - k; bg[j] = f[j] * u + d[q] / 255 * k; bg[j + 1] = f[j + 1] * u + d[q + 1] / 255 * k; bg[j + 2] = f[j + 2] * u + d[q + 2] / 255 * k } return bg }
+  p.plate0 = mix(rough); p.raw3 = { far, know, rough } // 단색 배경에서는 윤곽의 색을 가를 때만 쓰므로 번진 색으로 충분함
   const all = plane(n), sk = plane(n); for (let i = 0; i < n; i++) all[i] = m.skin[i] + m.arms[i] + m.legs[i]
   const inn = box(all, w, h, Math.max(2, p.px * 0.5)); for (let i = 0; i < n; i++) { const t = Math.max(0.06, p.tone[0] - p.tone[2]), q = (d[i * 4] - d[i * 4 + 2]) / 255; sk[i] = inn[i] > 0.96 && q > t * 0.35 ? 1 : 0 } // 살로 잘못 잡힌 흰 깃은 살색 재료에서 뺌
   p.skinFill = fill(d, sk, w, h)

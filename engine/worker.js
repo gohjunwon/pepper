@@ -8,7 +8,8 @@ import { FilesetResolver, PoseLandmarker } from '../vendor/mp/vision_bundle.mjs'
 import * as ort from '../vendor/ort/ort.wasm.min.mjs'
 import { readPerson, readyPerson } from './person.js'
 import { readGarment } from './garment.js'
-import { compose } from './wear.js'
+import { compose, studio } from './wear.js'
+import { limbs } from './limb.js'
 import { rig } from './rig.js'
 import { resizePlane } from './px.js'
 
@@ -21,24 +22,37 @@ async function read(r, name, size) {
   const rd = r.body.getReader(), L = []; let n = 0; tell(name, 0, Math.max(all, 1)); for (;;) { const { done, value } = await rd.read(); if (done) break; L.push(value); n += value.length; tell(name, Math.min(n, all - 1), all) }
   const o = new Uint8Array(n); let k = 0; for (const c of L) { o.set(c, k); k += c.length } tell(name, all, all); return o
 }
-const SIZE = { 'pose.task': 9398198, 'clothes.onnx': 4384537, 'cutout.onnx': 44173029 }
+const SIZE = { 'pose.task': 9398198, 'clothes.onnx': 4384537, 'cutout.onnx': 44173029, 'cutout-f.onnx': 93023 }
 async function model(name) {
   const url = new URL('../models/' + name, import.meta.url).href; let c = null, r
   try { c = await caches.open('ibeobom-models-v1'); r = await c.match(url) } catch { /* 저장 불가 */ }
   if (!r) { r = await realFetch(url); if (!r.ok) throw new Error('인식 도구를 내려받지 못했습니다.'); const b = await read(r, name, SIZE[name]); try { await c?.put(url, new Response(b, { headers: { 'content-type': 'application/octet-stream', 'content-length': String(b.length) } })) } catch { /* 공간 부족 */ } return b }
   return new Uint8Array(await r.arrayBuffer())
 }
-let lm, sess, person = null, body = null
+let lm, sess, person = null, pv = 0 // pv: 몇 번째로 읽은 사람인지
 const store = new Map() // 분석을 마친 옷
-const ready = (async () => {
-  const base = new URL('../vendor/', import.meta.url).href
-  ort.env.wasm.wasmPaths = base + 'ort/'; ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1; ort.env.logLevel = 'error'
-  const [fs, a, b] = await Promise.all([FilesetResolver.forVisionTasks(base + 'mp', true), model('pose.task'), model('clothes.onnx')])
-  self.ModuleFactory = (await import(fs.wasmLoaderPath)).default
-  lm = await PoseLandmarker.createFromOptions(fs, { baseOptions: { modelAssetBuffer: a, delegate: 'CPU' }, runningMode: 'IMAGE', numPoses: 1, minPoseDetectionConfidence: 0.4, minPosePresenceConfidence: 0.4 })
-  sess = await ort.InferenceSession.create(b, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' })
+const CORES = navigator.hardwareConcurrency || 1, LIB = new URL('../vendor/', import.meta.url).href, wasm = { executionProviders: ['wasm'], graphOptimizationLevel: 'all' }
+let go; const begin = new Promise((k) => (go = k)) // 화면에서 시작하라고 할 때까지 기다림
+const ready = begin.then(async () => {
+  ort.env.wasm.wasmPaths = LIB + 'ort/'; ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, CORES) : 1; ort.env.logLevel = 'error'
+  const [fs, a, b] = await Promise.all([FilesetResolver.forVisionTasks(LIB + 'mp', true), model('pose.task'), model('clothes.onnx')])
+  const one = async () => { self.ModuleFactory = (await import(fs.wasmLoaderPath)).default; lm = await PoseLandmarker.createFromOptions(fs, { baseOptions: { modelAssetBuffer: a, delegate: 'CPU' }, runningMode: 'IMAGE', numPoses: 1, minPoseDetectionConfidence: 0.4, minPosePresenceConfidence: 0.4 }) }
+  await Promise.all([one(), ort.InferenceSession.create(b, wasm).then((v) => (sess = v))])
   say({ ready: true })
-})().catch((e) => { console.error(e); say({ error: '인식 도구를 준비하지 못했습니다. 인터넷 연결을 확인하고 새로 고침해 주세요.' }); throw e })
+}).catch((e) => { console.error(e); say({ error: '인식 도구를 준비하지 못했습니다. 인터넷 연결을 확인하고 새로 고침해 주세요.' }); throw e })
+ready.catch(() => {})
+
+// ── 짝 작업 스레드 ── 코어가 넉넉한 기기에서는 사진·입히기와 옷 오려내기·입체를 둘이 나눠 동시에 함
+let mate = null, waiting = 0, urgent = 0
+const SAB = self.crossOriginIsolated && typeof SharedArrayBuffer === 'function'
+/** 큰 배열은 두 스레드가 같은 자리를 함께 보게 함(복사하지 않음) */
+function share(o) { if (!SAB || !o || typeof o !== 'object') return o; if (ArrayBuffer.isView(o)) { if (o.byteLength < 65536 || o.buffer instanceof SharedArrayBuffer) return o; const c = new o.constructor(new SharedArrayBuffer(o.byteLength)); c.set(o); return c } if (Array.isArray(o)) return o; for (const k in o) if (k !== 'raw') o[k] = share(o[k]); return o }
+function give(m) { if (!mate) return; try { mate.postMessage(m) } catch (e) { console.error(e) } }
+function take({ data: m }) { if (m.person) { person = m.person; pv = m.pv } if (m.plate && m.pv === pv && person) Object.assign(person, { plate: m.plate, clean: m.clean, sewn: true }); if (m.g) store.set(m.id, m.g) }
+const until = async (f, ms = 8000) => { const t = performance.now(); while (!f() && performance.now() - t < ms) await new Promise((k) => setTimeout(k, 6)) }
+const gate = new MessageChannel(), opens = []; gate.port1.onmessage = () => opens.shift()?.(); const breath = () => new Promise((k) => { opens.push(k); gate.port2.postMessage(0) })
+const STOP = new Error('later')
+const buffers = (v, out = []) => { if (ArrayBuffer.isView(v)) { if (v.buffer instanceof ArrayBuffer && !out.includes(v.buffer)) out.push(v.buffer) } else if (v && typeof v === 'object' && !(v instanceof Blob)) for (const x of Object.values(v)) buffers(x, out); return out }
 
 async function toImg(blob, max, min = 0) {
   const b = await createImageBitmap(blob), L = Math.max(b.width, b.height), s = L < min ? min / L : Math.min(1, max / L), w = Math.max(2, Math.round(b.width * s)), h = Math.max(2, Math.round(b.height * s)), c = new OffscreenCanvas(w, h), x = c.getContext('2d', { willReadFrequently: true })
@@ -77,15 +91,34 @@ async function parse(img, [bx, by, bw, bh]) {
   return [o, W, H]
 }
 
-let cut = null
-/** 상품 사진에서 앞에 있는 물체만 오려 냄(필요할 때만 내려받음) */
+// ── 상품 사진에서 앞에 있는 물체만 오려 냄 ── 결과는 작게 적어 두었다가 같은 사진이면 다시 씀
+let cpuCut = null, gpuCut = null, trust = false, last = null
+/** 상품 사진에서 본 소매 길이: 양쪽이 비슷하게 재어졌을 때만 믿음 */
+function armLen(g) { if (!['top', 'dress'].includes(g.slot) || !g.slA || !g.slB || !g.tipA) return null; const L = (s, t) => s.pts.slice(1).reduce((a, q) => [a[0] + Math.hypot(q.x - a[1].x, q.y - a[1].y), q], [0, t])[0], a = L(g.slA, g.tipA), b = L(g.slB, g.tipB), r = (a + b) / 2 / Math.max(1, Math.abs(g.tipB.x - g.tipA.x)); return Math.min(a, b) < Math.max(a, b) * 0.92 ? null : r > 1.25 && r < 2.6 ? 'long' : r > 0.3 && r < 0.95 ? 'short' : null }
+const cutCpu = () => (cpuCut ??= model('cutout.onnx').then((b) => ort.InferenceSession.create(b, wasm)).catch((e) => { cpuCut = null; throw e }))
+/** 그래픽카드용: 무게값은 이미 받은 cutout.onnx를 그대로 쓰고, 계산 순서만 소수 계산으로 적은 작은 파일(cutout-f)을 더함 */
+const cutGpu = () => (gpuCut ??= (async () => {
+  const a = await navigator.gpu?.requestAdapter(); if (!a || a.isFallbackAdapter || a.info?.isFallbackAdapter || /swiftshader|llvmpipe|software/i.test([a.info?.architecture, a.info?.description].join())) return null // 그래픽카드 흉내만 내는 것은 더 느림
+  const o = await import('../vendor/ort/ort.webgpu.min.mjs'); o.env.wasm.wasmPaths = LIB + 'ort/'; o.env.logLevel = 'error'; const [b, f] = await Promise.all([model('cutout.onnx'), model('cutout-f.onnx')])
+  return { o, s: await o.InferenceSession.create(f, { executionProviders: ['webgpu'], externalData: [{ path: 'cutout.onnx', data: b }] }) }
+})().catch((e) => { console.warn('그래픽카드를 쓸 수 없어 CPU로 처리합니다', e); return null }))
+const inferGpu = async (k, x, ms = 15000) => { let stuck; const t = new k.o.Tensor('float32', x, [1, 3, 320, 320]); try { const r = await Promise.race([k.s.run({ [k.s.inputNames[0]]: t }), new Promise((_, no) => { stuck = setTimeout(() => no(new Error('그래픽카드가 응답하지 않습니다')), ms) })]); return new Float32Array(r[k.s.outputNames[0]].data) } finally { clearTimeout(stuck) } }
+const sane = (a) => { let lo = 1e9, hi = -1e9; for (let i = 0; i < a.length; i += 7) { const v = a[i]; if (v !== v) return false; if (v < lo) lo = v; if (v > hi) hi = v } return lo > -0.01 && hi < 1.01 && hi - lo > 0.05 }
+async function infer(x) {
+  if (trust) { const k = await cutGpu(); if (k) try { const r = await inferGpu(k, x); if (sane(r)) return r } catch (e) { console.warn(e) } trust = false; say({ gpu: 'no' }) }
+  const s = await cutCpu(), t = performance.now(), r = (await s.run({ [s.inputNames[0]]: new ort.Tensor('float32', x, [1, 3, 320, 320]) }))[s.outputNames[0]].data; last = { x, y: new Float32Array(r), ms: performance.now() - t }; return last.y
+}
+const CUTS = 'ibeobom-cut-v1', hash = async (d) => [...new Uint8Array(await crypto.subtle.digest('SHA-1', d))].map((v) => v.toString(16).padStart(2, '0')).join('')
 async function cutout(img) {
-  const s = await (cut ??= model('cutout.onnx').then((b) => ort.InferenceSession.create(b, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' })).catch((e) => { cut = null; throw e }))
   const S = 320, c = new OffscreenCanvas(S, S), x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.fillStyle = '#fff'; x.fillRect(0, 0, S, S); x.drawImage(img.c, 0, 0, S, S)
-  const d = x.getImageData(0, 0, S, S).data, f = new Float32Array(3 * S * S), M = [0.485, 0.456, 0.406], D = [0.229, 0.224, 0.225]; let mx = 1; for (let i = 0; i < d.length; i++) if (i % 4 < 3) mx = Math.max(mx, d[i])
-  for (let i = 0; i < S * S; i++) for (let k = 0; k < 3; k++) f[k * S * S + i] = (d[i * 4 + k] / mx - M[k]) / D[k]
-  const r = (await s.run({ [s.inputNames[0]]: new ort.Tensor('float32', f, [1, 3, S, S]) }))[s.outputNames[0]].data; let lo = 1e9, hi = -1e9; for (let i = 0; i < S * S; i++) { lo = Math.min(lo, r[i]); hi = Math.max(hi, r[i]) }
-  const o = new Float32Array(S * S); for (let i = 0; i < o.length; i++) o[i] = (r[i] - lo) / (hi - lo || 1); return resizePlane(o, S, S, img.w, img.h)
+  const d = x.getImageData(0, 0, S, S).data; let box = null, key = null, m = null; try { key = new URL('../cut/' + await hash(d), import.meta.url).href; box = await caches.open(CUTS); const r = await box.match(key); if (r) m = new Uint8Array(await r.arrayBuffer()) } catch { /* 저장 불가 */ }
+  if (m?.length !== S * S) {
+    const f = new Float32Array(3 * S * S), M = [0.485, 0.456, 0.406], D = [0.229, 0.224, 0.225]; let mx = 1; for (let i = 0; i < d.length; i++) if (i % 4 < 3 && d[i] > mx) mx = d[i]
+    for (let i = 0; i < S * S; i++) for (let k = 0; k < 3; k++) f[k * S * S + i] = (d[i * 4 + k] / mx - M[k]) / D[k]
+    const r = await infer(f); let lo = 1e9, hi = -1e9; for (let i = 0; i < S * S; i++) { lo = Math.min(lo, r[i]); hi = Math.max(hi, r[i]) } m = new Uint8Array(S * S); for (let i = 0; i < m.length; i++) m[i] = Math.round((r[i] - lo) / (hi - lo || 1) * 255)
+    if (box) try { await box.put(key, new Response(m)); const K = await box.keys(); for (let i = 0; i < K.length - 240; i++) await box.delete(K[i]) } catch { /* 공간 부족 */ }
+  }
+  const o = new Float32Array(S * S); for (let i = 0; i < o.length; i++) o[i] = m[i] / 255; return resizePlane(o, S, S, img.w, img.h)
 }
 
 /** 왼쪽·오른쪽이 뒤바뀐 자세(뒤집은 뒷모습)를 앞모습의 순서로 맞춤 */
@@ -98,10 +131,10 @@ const ops = {
     if (T < 40) throw new Error('사람이 너무 작거나 앉아 있는 사진입니다. 서 있는 전신 사진을 올려 주세요.')
     const x0 = Math.max(0, Math.floor(Math.min(...xs) - T * 0.35)), x1 = Math.min(img.w, Math.ceil(Math.max(...xs) + T * 0.35)), y0 = Math.max(0, Math.floor(Math.min(...ys) - T * 0.55)), y1 = Math.min(img.h, Math.ceil(Math.max(...ys) + T * 0.25)), bx = [x0, y0, x1 - x0, y1 - y0]
     const [o, pw, ph] = await parse(img, bx)
-    person = readyPerson(readPerson(img, P, o, pw, ph, bx, cm)); hairTone(person); person.raw = { img, P, o, pw, ph, bx }
-    const p = person; return { w: p.w, h: p.h, tilt, photo: await img.c.convertToBlob({ type: 'image/jpeg', quality: 0.93 }), warn: p.warn, full: p.full, top: p.top / p.h, heel: p.heel / p.h, px: p.px, cm, shoulder: p.shW / p.px + 5, tone: p.tone, wears: Object.fromEntries(['top', 'bottom', 'dress', 'shoes', 'hat', 'glasses'].map((k) => { let s = 0; for (let i = 0; i < p.m[k].length; i += 5) s += p.m[k][i]; return [k, s * 5 / p.m[k].length > (k === 'glasses' ? 0.0004 : 0.002)] })) }
+    meet(readyPerson(readPerson(img, P, o, pw, ph, bx, cm)), { img, P, o, pw, ph, bx })
+    const p = person; return { pv, w: p.w, h: p.h, tilt, photo: await img.c.convertToBlob({ type: 'image/jpeg', quality: 0.93 }), warn: p.warn, full: p.full, top: p.top / p.h, heel: p.heel / p.h, px: p.px, cm, shoulder: p.shW / p.px + 5, tone: p.tone, wears: Object.fromEntries(['top', 'bottom', 'dress', 'shoes', 'hat', 'glasses'].map((k) => { let s = 0; for (let i = 0; i < p.m[k].length; i += 5) s += p.m[k][i]; return [k, s * 5 / p.m[k].length > (k === 'glasses' ? 0.0004 : 0.002)] })) }
   },
-  async height({ cm }) { if (!person) return null; const r = person.raw; person = readyPerson(readPerson(r.img, r.P, r.o, r.pw, r.ph, r.bx, cm)); hairTone(person); person.raw = r; return { px: person.px, top: person.top / person.h, heel: person.heel / person.h, cm } },
+  async height({ cm }) { if (!person) return null; const r = person.raw; if (!r) return null; meet(readyPerson(readPerson(r.img, r.P, r.o, r.pw, r.ph, r.bx, cm)), r); return { pv, px: person.px, top: person.top / person.h, heel: person.heel / person.h, cm } },
   /** 상품 사진이 앞인지 뒤인지: 얼굴과 어깨의 좌우로 가름 */
   async face({ blob }) {
     await ready; const img = await toImg(blob, 520), P = pose(img, true), [o, pw, ph] = await parse(img, [0, 0, img.w, img.h]), n = pw * ph, A = (...c) => { let s = 0; for (const k of c) for (let i = 0; i < n; i++) s += o[k * n + i]; return s / n }, face = A(11), hair = A(2), skin = face + A(12, 13, 14, 15), T = P ? Math.abs(P[23].y + P[24].y - P[11].y - P[12].y) / 2 || 1 : 1, dx = P ? (P[11].x - P[12].x) / T : 0
@@ -116,26 +149,45 @@ const ops = {
     }
     const [o, pw, ph] = await parse(img, [0, 0, img.w, img.h])
     const g = await readGarment(img, poses, o, pw, ph, [0, 0, img.w, img.h], slot, name, () => cutout(img)); if (!g.ok) return g
-    store.set(id, g); const [x0, y0, x1, y1] = g.bb, w = x1 - x0 + 1, h = y1 - y0 + 1, s = Math.min(1, 240 / Math.max(w, h)), c = new OffscreenCanvas(w, h), D = new Uint8ClampedArray(w * h * 4)
+    if (mate) { share(g); give({ id, g }) } store.set(id, g); const [x0, y0, x1, y1] = g.bb, w = x1 - x0 + 1, h = y1 - y0 + 1, s = Math.min(1, 240 / Math.max(w, h)), c = new OffscreenCanvas(w, h), D = new Uint8ClampedArray(w * h * 4)
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = ((y + y0) * g.w + x + x0) * 4, j = (y * w + x) * 4, a = g.tex[i + 3]; for (let k = 0; k < 3; k++) D[j + k] = a > 0.003 ? g.tex[i + k] / a * 255 : 0; D[j + 3] = a * 255 }
     c.getContext('2d').putImageData(new ImageData(D, w, h), 0, 0); const t = new OffscreenCanvas(Math.max(1, w * s | 0), Math.max(1, h * s | 0)), q = t.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(c, 0, 0, t.width, t.height)
-    return { ok: true, thumb: await t.convertToBlob({ type: 'image/webp', quality: 0.9 }), colors: g.colors, score: g.score, worn: g.worn, cut: g.cut, sideOn: !!g.sideOn, sig: (() => { const N = 24, s = new OffscreenCanvas(N, N), q = s.getContext('2d', { willReadFrequently: true }); q.imageSmoothingQuality = 'high'; q.drawImage(c, 0, 0, N, N); return [...q.getImageData(0, 0, N, N).data] })(), ratio: h / w, dbg: self.DBG && { t: [g.tipA, g.tipB, g.pitA, g.pitB].map((q) => q && [Math.round(q.x), Math.round(q.y)]), hem: g.hemY, bb: g.bb, w: g.w, h: g.h, sl: [g.slA?.pts, g.slB?.pts], neck: [g.neckA, g.neckB, g.neckDepth], pose: !!g.spx } }
+    return { ok: true, thumb: await t.convertToBlob({ type: 'image/webp', quality: 0.9 }), colors: g.colors, score: g.score, worn: g.worn, cut: g.cut, sideOn: !!g.sideOn, arm: armLen(g), sig: (() => { const N = 24, s = new OffscreenCanvas(N, N), q = s.getContext('2d', { willReadFrequently: true }); q.imageSmoothingQuality = 'high'; q.drawImage(c, 0, 0, N, N); return [...q.getImageData(0, 0, N, N).data] })(), ratio: h / w, dbg: self.DBG && { t: [g.tipA, g.tipB, g.pitA, g.pitB].map((q) => q && [Math.round(q.x), Math.round(q.y)]), hem: g.hemY, bb: g.bb, w: g.w, h: g.h, sl: [g.slA?.pts, g.slB?.pts], neck: [g.neckA, g.neckB, g.neckDepth], pose: !!g.spx } }
   },
   async drop({ id }) { store.delete(id); store.delete(id + ':b') },
   async has({ ids }) { return ids.filter((i) => !store.has(i)) },
-  async rig({ items, body, opt }) { // 포즈용 층
-    await ready; if (!person) return null; const t = performance.now(), r = rig(person, items.map((i) => ({ ...i, g: store.get(i.id), gb: store.get(i.id + ':b') })).filter((i) => i.g), body, opt ?? {}); r.ms = Math.round(performance.now() - t); return r
+  async rig({ items, body, opt, pv: want = 0, ahead }) { // 포즈용 층. ahead: 쉬는 동안 미리 하는 것이라, 급한 일이 오면 그만둠
+    await ready; await until(() => pv >= want); if (!person) return null; const t = performance.now(), rest = async () => { await breath(); if (ahead && waiting > 1 && !urgent) throw STOP }
+    try { const r = await rig(person, items.map((i) => ({ ...i, g: store.get(i.id), gb: store.get(i.id + ':b') })).filter((i) => i.g), body, opt ?? {}, rest); r.ms = Math.round(performance.now() - t); return r } catch (e) { if (e === STOP) return null; throw e } finally { urgent = 0 }
   },
   async wear({ items, body, opt }) {
-    await ready; if (!person) return null; const t = performance.now()
-    const r = compose(person, items.map((i) => ({ ...i, g: store.get(i.id) })).filter((i) => i.g), body, opt ?? {})
-    const c = new OffscreenCanvas(person.w, person.h); c.getContext('2d').putImageData(new ImageData(r.d, person.w, person.h), 0, 0)
-    return { blob: await c.convertToBlob({ type: 'image/webp', quality: 0.93 }), info: r.info, ms: Math.round(performance.now() - t) }
+    await ready; if (!person) return null; await until(() => items.every((i) => store.has(i.id)), 4000); const t = performance.now(), p = person
+    const r = compose(p, items.map((i) => ({ ...i, g: store.get(i.id) })).filter((i) => i.g), body, opt ?? {}); if (mate && p.plate && !p.told) { p.told = true; p.plate = share(p.plate); if (p.clean) p.clean = share(p.clean); give({ pv, plate: p.plate, clean: p.clean }) } if (opt?.backdrop) shownNow = { d: r.d, cover: r.cover, hex: opt.backdrop, p }
+    return { blob: await jpeg(r.d, p.w, p.h), info: r.info, ms: Math.round(performance.now() - t) }
+  },
+  /** 배경색만 바꾼 미리보기: 방금 그린 그림에서 배경이 비치는 만큼만 새 색으로 옮김. 곧 정확한 그림이 뒤따름 */
+  async tint({ hex }) {
+    const s = shownNow; if (!s || s.p !== person) return null; const p = s.p, n = p.w * p.h, a = studio(p.w, p.h, s.hex, p), A = a.slice(), B = studio(p.w, p.h, hex, p), o = new Uint8ClampedArray(s.d)
+    for (let i = 0, j = 0, k = 0; i < n; i++, j += 4, k += 3) { const t = (1 - s.cover[i]) * 255; if (t <= 0) continue; o[j] += (B[k] - A[k]) * t; o[j + 1] += (B[k + 1] - A[k + 1]) * t; o[j + 2] += (B[k + 2] - A[k + 2]) * t } return { blob: await jpeg(o, p.w, p.h) }
+  },
+  /** 사진을 읽은 뒤 쉬는 동안, 첫 옷을 입힐 때 필요한 것을 미리 계산해 둠 */
+  async warm({ body, opt }) { if (!person) return; limbs(person, body); if (opt?.backdrop) studio(person.w, person.h, opt.backdrop, person) },
+  /** 오려내기 도구를 미리 받아 켜 둠 */
+  async stock() { await ready; if (trust) await cutGpu(); else await cutCpu() },
+  /** 같은 계산을 그래픽카드로도 해 보고, 결과가 같고 더 빠를 때만 앞으로 씀 */
+  async probe() {
+    await ready; if (trust) return true; if (!last) return null; const { x, y, ms } = last, k = await cutGpu(); if (!k) return false
+    try { await inferGpu(k, x, 8000); const t = performance.now(), z = await inferGpu(k, x, 3000), took = performance.now() - t; let flip = 0, sum = 0; for (let i = 0; i < y.length; i++) { const d = Math.abs(y[i] - z[i]); sum += d; if (!(d < 0.35)) flip++ } trust = sum / y.length < 0.01 && flip < y.length * 0.002 && took < ms * 0.7; if (trust) { const c = await cpuCut?.catch(() => null); cpuCut = null; c?.release?.() } else { k.s.release?.() } return trust } catch (e) { console.warn(e); return false }
   },
 }
+let shownNow = null
+async function jpeg(d, w, h) { const c = new OffscreenCanvas(w, h); c.getContext('2d').putImageData(new ImageData(d, w, h), 0, 0); return c.convertToBlob({ type: 'image/jpeg', quality: 0.95 }) }
+function meet(p, raw) { hairTone(p); if (mate) share(p); person = p; pv++; give({ person: { ...p }, pv }); p.raw = raw; shownNow = null }
 function hairTone(p) { const t = [0, 0, 0]; let c = 0; for (let i = 0; i < p.m.hair.length; i += 3) if (p.m.hair[i] > 0.97) { c++; for (let k = 0; k < 3; k++) t[k] += p.d[i * 4 + k] / 255 } p.hairTone = t.map((v) => (c ? v / c : 0.12)) }
 
 let q = Promise.resolve(), live = 0
-self.onmessage = (e) => { const { id, op, args } = e.data; if (args?.live) live = args.live
+self.onmessage = (e) => { const { id, op, args, start, port, gpu, urge } = e.data
+  if (port) { mate = port; mate.onmessage = take } if (gpu) trust = true; if (urge) urgent = 1; if (start) go(); if (!op) return
+  if (args?.live) live = args.live; waiting++
   q = q.then(async () => { try { if (args?.live && args.live < live) return say({ id, ok: null }) // 더 새로운 요청이 기다리면 그리지 않고 넘어감
-    say({ id, ok: await ops[op](args) }) } catch (x) { console.error(x); say({ id, err: String(x?.message ?? x) }) } }) }
+    const ok = await ops[op](args ?? {}); say({ id, ok }, op === 'rig' ? buffers(ok) : []) } catch (x) { console.error(x); say({ id, err: String(x?.message ?? x) }) } finally { waiting-- } }) }

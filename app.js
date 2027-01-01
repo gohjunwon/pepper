@@ -10,10 +10,26 @@ const url = new Map() // 화면에 쓰는 임시 주소
 let photoBlob = null, shown = null, origin = null
 
 // ── 작업 스레드 ──
-const W = new Worker('./engine/worker.js', { type: 'module' }), waits = new Map(); let seq = 0, got = new Set()
-W.onmessage = ({ data: d }) => { if (d.id) { const w = waits.get(d.id); waits.delete(d.id); d.err ? w[1](new Error(d.err)) : w[0](d.ok) } else if (d.load) loading(d.load); else if (d.ready) { S.ready = true; if (/내려받는/.test(S.busy)) busy('준비하는 중') } else if (d.error) { S.dead = d.error; toast(d.error) } }
-W.onerror = () => { S.dead = '이 브라우저에서는 입혀 보기 도구를 실행할 수 없습니다. 크롬이나 엣지 최신 버전에서 열어 주세요.'; toast(S.dead) }
-const call = (op, args) => new Promise((a, b) => { waits.set(++seq, [a, b]); W.postMessage({ id: seq, op, args }) })
+// 코어와 메모리가 넉넉한 기기에서는 둘로 나눔: W는 사진 읽기와 입히기, V는 옷 오려내기와 입체. 작은 기기에서는 W 하나가 모두 맡음
+const SMALL = /iPhone|iPad|Android|Mobile/i.test(navigator.userAgent) || (navigator.deviceMemory ?? 8) < 4 || (navigator.hardwareConcurrency || 1) < 4 || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform)), LINK = navigator.connection
+/** 쓰기 전에 미리 받아 두어도 되는 연결인지 */
+const roomy = () => navigator.onLine && !LINK?.saveData && LINK?.type !== 'cellular' && !/2g|3g/.test(LINK?.effectiveType ?? '') && (!SMALL || LINK?.type === 'wifi')
+const waits = new Map(), GPU = 'ibeobom-gpu', GV = '1.31.1a', mark = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v) } catch { return null } }; let seq = 0, got = new Set(), running = 0
+function hire(main) {
+  const w = new Worker('./engine/worker.js', { type: 'module' })
+  w.onmessage = ({ data: d }) => { if (d.id) { const q = waits.get(d.id); if (!q) return; waits.delete(d.id); if (q[2] === V) running--; d.err ? q[1](new Error(d.err)) : q[0](d.ok) } else if (d.load) loading(d.load); else if (d.gpu === 'no') mark(GPU, null); else if (d.ready) { if (!main) return; S.ready = true; rest(); if (V !== W) V.postMessage({ start: 1 }); if (/내려받는/.test(S.busy)) busy('준비하는 중') } else if (d.error) { if (!main) return alone(); S.dead = d.error; toast(d.error) } }
+  w.onerror = () => { if (!main) return alone(); S.dead = '이 브라우저에서는 입혀 보기 도구를 실행할 수 없습니다. 크롬이나 엣지 최신 버전에서 열어 주세요.'; toast(S.dead) }
+  return w
+}
+/** 둘째 작업 스레드를 켤 수 없으면 맡긴 일을 모두 W가 이어서 함 */
+function alone() { if (V === W) return; const old = V; V = W; TWO = false; for (const [id, q] of waits) if (q[2] === old) { q[2] = W; W.postMessage({ id, op: q[3], args: q[4] }) } old.terminate() }
+const W = hire(true); let V = SMALL ? W : hire(false), TWO = V !== W
+if (TWO) { const c = new MessageChannel(); W.postMessage({ port: c.port1 }, [c.port1]); V.postMessage({ port: c.port2 }, [c.port2]) }
+if (!SMALL && mark(GPU) === GV) V.postMessage({ gpu: 1 })
+W.postMessage({ start: 1 }); if (TWO) self.caches?.has('ibeobom-models-v1').then((y) => y && V.postMessage({ start: 1 })).catch(() => {}) // 처음 여는 날은 W가 도구를 다 받은 뒤에 V를 켜서 같은 파일을 두 번 받지 않음
+const SIDE = new Set(['garment', 'face', 'rig', 'stock', 'probe'])
+const ask = (w, op, args) => new Promise((a, b) => { waits.set(++seq, [a, b, w, op, args]); if (w === V) running++; w.postMessage({ id: seq, op, args }) })
+const call = (op, args) => { if (op === 'drop' && TWO) ask(V, op, args); return ask(SIDE.has(op) ? V : W, op, args) }
 
 let tt; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), Math.max(2600, m.length * 85)) }
 function busy(m) { S.busy = m; const b = $('.busy'); if (b) { b.hidden = !m; b.textContent = busyText() } }
@@ -53,17 +69,17 @@ async function detail(i, again) { // 목록에서 담은 옷은 고를 때 상�
 
 /** 사진에서 옷을 오려 냄. 여러 장이면 가장 알맞은 장을 고름 */
 const prepping = new Map()
-function prep(i) {
+function prep(i, still) { // still: 쉬는 동안 미리 하는 것이라 화면에 표시하지 않음
   if (got.has(i.id)) return Promise.resolve(true); if (prepping.has(i.id)) return prepping.get(i.id)
   const p = (async () => {
     if (!i.imgs.length && !i.up) await detail(i)
-    i.busy = true; side(); const src = (k) => url.get('up' + i.id) ?? i.imgs[k], slot = i.slot; let best = null, blobs = {}
+    if (!still) { i.busy = true; side() } const src = (k) => url.get('up' + i.id) ?? i.imgs[k], slot = i.slot; let best = null, blobs = {}
     const test = async (k) => { try { const b = await getPhoto(src(k)); blobs[k] = b; const r = await call('garment', { id: i.id, blob: b, slot, name: i.name }); if (r.ok && (!best || r.score > best.r.score + 0.02)) best = { k, r } ; return r } catch (e) { i.why = e.message; return null } }
     if (slot === 'acc') { i.busy = false; return false }
     if (i.pick != null) await test(i.pick); else { const N = Math.min(3, i.imgs.length || 1); for (let k = 0; k < N; k++) { const r = await test(k); if (r?.ok && r.score > 0.5) break } }
     if (!best) { i.busy = false; i.err = i.why || '사진에서 옷을 찾지 못했습니다. 옷만 나온 다른 사진을 골라 주세요.'; side(); return false }
     if (i.pick == null && Object.keys(blobs).length > 1) await call('garment', { id: i.id, blob: blobs[best.k], slot, name: i.name })
-    i.pick ??= best.k; i.sideOn = best.r.sideOn; i.shape = { worn: best.r.worn, sig: best.r.sig, ratio: best.r.ratio }; i.colors = best.r.colors; i.cut = best.r.cut; i.busy = false; i.err = ''; got.add(i.id); setCut(i.id, best.r.thumb); db.set('cut' + i.id, best.r.thumb); save(); side(); return true
+    i.pick ??= best.k; i.sideOn = best.r.sideOn; if (best.r.arm) i.arm = best.r.arm; i.shape = { worn: best.r.worn, sig: best.r.sig, ratio: best.r.ratio }; i.colors = best.r.colors; i.cut = best.r.cut; i.busy = false; i.err = ''; got.add(i.id); setCut(i.id, best.r.thumb); db.set('cut' + i.id, best.r.thumb); save(); side(); return true
   })().finally(() => prepping.delete(i.id)); prepping.set(i.id, p); return p
 }
 /** 상품 사진들 가운데 뒤에서 찍은 사진을 찾아 등판으로 씀. 없으면 앞모습으로 짐작 */
@@ -101,12 +117,36 @@ const off = (id) => { for (const k in S.on) if (S.on[k] === id) delete S.on[k]; 
 
 let dn = 0
 async function draw() {
-  poseOff(); if (!S.person) return; const my = ++dn, L = worn().filter((i) => i.slot !== 'acc')
+  poseOff(); if (!S.person) return; const my = ++dn, L = worn().filter((i) => i.slot !== 'acc'); clearTimeout(idle)
   busy(L.some((i) => !got.has(i.id)) ? '옷을 오려 내는 중' : '입히는 중'); let ok = []
-  for (const i of L) if (await prep(i)) ok.push(i); else if (my === dn && i.err) toast(`${i.name}: ${i.err}`)
-  if (my !== dn) return; ok = ok.filter((i) => Object.values(S.on).includes(i.id)); busy('입히는 중')
-  try { const r = await render(ok, {}, my); if (my !== dn) return; if (!r) throw new Error('empty'); const u = URL.createObjectURL(r.blob); if (shown && shown !== origin) URL.revokeObjectURL(shown); shown = u; S.info = r.info; S.blob = r.blob; $('.frame>img').src = u; if (TU) TU.on = false; tape(); if (r.info.fit) console.info('[입어봄] 예전 계산 대비 폭(cm)\n' + fitRows().map((q) => `${q.부위}: ${q.예전} → ${q.지금} (${q.px}px, ${q.pct}%)`).join('\n')) } catch (e) { console.error(e); if (my === dn) toast('입히지 못했습니다. 다른 사진으로 해 보세요.') }
-  if (my === dn) { busy(''); recs(true); foot() }
+  for (const [k, i] of L.entries()) { if (await prep(i)) ok.push(i); else if (my === dn && i.err) toast(`${i.name}: ${i.err}`); if (my !== dn) return; if (TWO && ok.length && L.slice(k + 1).some((x) => !got.has(x.id))) render(ok.slice(), {}, my).then((r) => r && my === dn && S.busy && put(r)).catch(() => {}) } // 여러 벌이면 준비된 옷부터 하나씩 보여 줌
+  ok = ok.filter((i) => Object.values(S.on).includes(i.id)); busy('입히는 중')
+  try { const r = await render(ok, {}, my); if (my !== dn) return; if (!r) throw new Error('empty'); put(r); if (r.info.fit) console.info('[입어봄] 예전 계산 대비 폭(cm)\n' + fitRows().map((q) => `${q.부위}: ${q.예전} → ${q.지금} (${q.px}px, ${q.pct}%)`).join('\n')) } catch (e) { console.error(e); if (my === dn) toast('입히지 못했습니다. 다른 사진으로 해 보세요.') }
+  if (my === dn) { busy(''); recs(true); foot(); rest() }
+}
+/** 그린 그림을 화면에 놓음 */
+function put(r) { const u = URL.createObjectURL(r.blob); if (shown && shown !== origin) URL.revokeObjectURL(shown); shown = u; if (r.info) S.info = r.info; S.blob = r.blob; $('.frame>img').src = u; if (TU) TU.on = false; tape() }
+
+// ── 쉬는 동안 미리 준비 ── 입은 모습의 입체와 다음에 고를 만한 옷을 미리 만들어 두어, 눌렀을 때 바로 나오게 함
+let idle = 0, RG = null // RG: 마지막으로 만든 입체 { key, p }
+const rigKey = (L) => JSON.stringify([S.person?.pv, L.map((i) => [pack(i), backs.get(i.id) === 'ok']), body(), optOf()])
+function rigOf(L, ahead) { // 같은 차림이면 만들어 둔 것을 그대로 씀
+  const key = rigKey(L); if (RG?.key === key) { if (!ahead) V.postMessage({ urge: 1 }); return RG.p }
+  const o = (RG = { key }); o.p = call('rig', { items: L.map((i) => pack(i)), body: body(), opt: optOf(), pv: S.person.pv, ahead }); o.p.then((r) => { o.done = true; if (!r && RG === o) RG = null }, () => { if (RG === o) RG = null }); return o.p
+}
+const calm = () => !S.busy && !PO && !running && !document.hidden
+function rest(ms = 900) { clearTimeout(idle); idle = setTimeout(quiet, ms) }
+async function quiet() {
+  if (!S.ready || (!S.person && !S.items.length)) return; if (!calm()) return rest(1500); const my = dn, L = worn().filter((i) => got.has(i.id)), stop = () => my !== dn || !calm()
+  try {
+    if (S.items.length && !S.stocked && roomy()) { S.stocked = true; await call('stock'); if (stop()) return } // 오려내기 도구 미리 켜기
+    if (!TWO || !S.person) return; import('./pose.js').catch(() => {})
+    if (mark(GPU) !== GV && !S.probed && navigator.gpu && roomy() && !(+(mark(GPU + '-try') ?? '').split(' ')[1] > 1 && (mark(GPU + '-try') ?? '').startsWith(GV)) && got.size) { // 그래픽카드가 같은 결과를 더 빨리 내는지 한 번 확인. 확인하다가 창이 멈춘 적이 있으면 다시 하지 않음
+      const t = (mark(GPU + '-try') ?? '').split(' '), n = t[0] === GV ? +t[1] || 0 : 0; mark(GPU + '-try', `${GV} ${n + 1}`); const r = await call('probe').catch(() => false); mark(GPU + '-try', r === false ? `${GV} 9` : null); if (r !== null) S.probed = true; if (r) mark(GPU, GV); if (stop()) return }
+    if (L.length && roomy()) { for (const i of L) { await seekBack(i); if (stop()) return } const k = rigKey(L); if (RG?.key !== k) { const r = await rigOf(L, true); if (my !== dn) return; if (!r) return rest(2500) } if (stop()) return }
+    const want = [...new Set([...S.items.slice(0, 4), ...(S.recs ?? []).slice(0, 3).flatMap((c) => c.set ?? [])])].filter((i) => i?.id && i.slot !== 'acc' && !got.has(i.id) && !i.err && (i.imgs?.length || i.up)).slice(0, 8)
+    if (roomy()) for (const i of want) { await prep(i, true); if (stop()) return }
+  } catch (e) { console.warn(e) }
 }
 const pack = (i, label) => { const f = fits(i), r = f.rows.find((x) => x.label === (label ?? S.size[i.id])) ?? f.best, v = { ...(r?.v ?? {}) }; for (const k in v) if (Array.isArray(v[k])) v[k] = (v[k][0] + v[k][1]) / 2; return { id: i.id, slot: i.slot, name: i.name, sz: v, adj: S.adj[i.id] } }
 const optOf = (t = S.tune) => ({ backdrop: S.back || null, tuck: S.tuck, fit: t, light: t.light })
@@ -139,19 +179,19 @@ const BG = [['#ffffff', '하양'], ['#121314', '검정'], ['#dbe8f6', '하늘'],
 const bgHtml = () => { const own = S.back && !BG.some(([c]) => c === S.back); return `<div class="bgs" role="group" aria-label="배경색"><span class="small mute">배경</span>${BG.map(([c, n]) => `<button class="sw" data-a="bg" data-v="${c}" style="--c:${c}" title="${n}" aria-label="${n}" ${press(S.back === c)}></button>`).join('')}<label class="sw any" style="--c:${own ? S.back : '#fff'}" title="원하는 색 고르기" data-on="${own}"><input type="color" data-bg value="${own ? S.back : '#cfe3f5'}" aria-label="원하는 색 고르기"></label><button class="chip" data-a="bg" data-v="" ${press(!S.back)}>원본</button></div>` }
 /** 사진 양옆 빈자리도 고른 배경색으로 이어 보이게 */
 function bgSide() { const e = $('.stage'); if (!e) return; const c = S.back; if (!c) return e.style.removeProperty('--bk'); const v = [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16)), l = (v[0] * 0.3 + v[1] * 0.59 + v[2] * 0.11) / 255, t = Math.max(0, Math.min(1, (l - 0.9) / 0.1)), s = 1 - 0.75 * t * t * (3 - 2 * t), f = (q) => `rgb(${v.map((x) => Math.round(x * (1 - s * q))).join()})`; e.style.setProperty('--bk', `linear-gradient(${f(0.025)},${f(0.082)} 88%,${f(0.055)})`) }
-let bgt; function setBg(c, wait = 0) { S.back = c; save(); bgSide(); for (const b of document.querySelectorAll('.bgs [data-a=bg]')) b.setAttribute('aria-pressed', b.dataset.v === c); const l = $('.bgs .any'); if (l) { const own = !!c && !BG.some(([q]) => q === c); l.dataset.on = own; if (own) l.style.setProperty('--c', c) } clearTimeout(bgt); bgt = setTimeout(draw, wait) }
+let bgt; function setBg(c, wait = 0) { S.back = c; save(); bgSide(); for (const b of document.querySelectorAll('.bgs [data-a=bg]')) b.setAttribute('aria-pressed', b.dataset.v === c); const l = $('.bgs .any'); if (l) { const own = !!c && !BG.some(([q]) => q === c); l.dataset.on = own; if (own) l.style.setProperty('--c', c) } clearTimeout(bgt); if (!c || PO || !S.person || S.busy || !S.blob) { bgt = setTimeout(draw, wait); return } const my = dn; call('tint', { hex: c, live: my }).then((r) => { if (r && my === dn && S.back === c) put(r) }).catch(() => {}); bgt = setTimeout(draw, Math.max(wait, 260)) }
 
 // ── 움직이는 포즈 ──
 const POSE = [['weight', '짝다리'], ['waist', '허리에 손'], ['pocket', '주머니에 손'], ['collar', '옷깃 잡기'], ['hair', '머리 넘기기'], ['cross', '다리 교차'], ['walk', '걸어 나오기'], ['turn', '뒤돌아보기']]
 let PO = null // 지금 열린 포즈 화면
-function poseOff() { if (!PO) return; PO.seq++; PO.p.free(); PO.c.remove(); PO = null; document.body.classList.remove('posing'); $('.stage')?.classList.remove('posing'); foot() }
+function poseOff() { if (!PO) return; rest(); if (SMALL) RG = null; PO.seq++; PO.p.free(); PO.c.remove(); PO = null; document.body.classList.remove('posing'); $('.stage')?.classList.remove('posing'); foot() }
 /** 입은 모습을 입체로 만듦. spin이면 돌려 보기로, 아니면 포즈를 차례로 */
 async function poseOn(spin) {
   if (!S.person || PO) return; if (S.busy) return toast('옷을 다 입힌 뒤에 눌러 주세요.')
   const my = dn, L = worn().filter((i) => got.has(i.id)); busy('뒷모습 사진을 찾는 중')
   try {
-    for (const i of L) { await seekBack(i); if (my !== dn) return } busy('입체로 만드는 중(10초쯤)')
-    const [m, r] = await Promise.all([import('./pose.js'), call('rig', { items: L.map((i) => pack(i)), body: body(), opt: optOf() })]); if (my !== dn || !r) return
+    for (const i of L) { await seekBack(i); if (my !== dn) return } if (RG?.key !== rigKey(L) || !RG.done) busy('입체로 만드는 중(몇 초)')
+    const [m, r] = await Promise.all([import('./pose.js'), rigOf(L).then((r) => r ?? rigOf(L))]); if (my !== dn || !r) return
     const c = document.createElement('canvas'); c.width = r.w; c.height = r.h; c.className = 'pose'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', '입은 모습을 돌려 보는 화면. 좌우로 끌거나 화살표 키로 돌립니다'); c.tabIndex = 0; const p = new m.Poser(c, r); if (my !== dn) return p.free()
     PO = { p, c, seq: 0, side: {}, now: '', backed: L.filter((i) => r.backed?.includes(i.id)).map((i) => i.name), guess: L.filter((i) => BACKABLE.includes(i.slot) && !r.backed?.includes(i.id)) }; p.tick = dial; turnBy(c, p); $('.frame').append(c); $('.stage').classList.add('posing'); document.body.classList.add('posing'); busy(''); if (spin) { p.auto = 46; foot(); p.look(dial) } else strike(POSE.map((x) => x[0]))
   } catch (e) { console.error(e); toast(/WebGL2|포즈 화면/.test(e.message) ? e.message : '포즈를 준비하지 못했습니다. 다시 눌러 주세요.') } finally { if (my === dn) busy('') }
@@ -185,7 +225,7 @@ async function setPhoto(blob, sample) {
     if (/hei[cf]/i.test(blob.type) || /\.hei[cf]$/i.test(blob.name ?? '')) { busy('아이폰 사진을 바꾸는 중'); blob = await heic(blob) }
     const cm = +S.me.h || (S.me.sex === 'f' ? 161 : 174), p = await call('person', { blob, cm }); S.person = p; S.tip = true; photoBlob = blob
     if (origin) URL.revokeObjectURL(origin); origin = URL.createObjectURL(p.photo ?? blob); delete p.photo; shown = origin; if (Math.abs(p.tilt ?? 0) > 2) toast(`기울어진 사진을 ${Math.abs(p.tilt).toFixed(0)}도 바로 세웠습니다.`)
-    if (S.keep && !sample) db.set('photo', blob); stage(); await draw()
+    if (S.keep && !sample) db.set('photo', blob); stage(); call('warm', { body: body(), opt: optOf() }); await draw()
   } catch (e) { busy(''); if (!S.person) stage(); toast(/activeTexture|WebGL|getContext/i.test(e.message) ? '이 브라우저는 그래픽 기능(WebGL)이 꺼져 있어 몸을 인식할 수 없습니다. 크롬 설정에서 그래픽 가속을 켜거나 다른 브라우저에서 열어 주세요.' : e.message) }
 }
 async function heic(b) { const m = await import('./vendor/heif/libheif-bundle.mjs'), lib = await (m.default?.({}) ?? m), d = new lib.HeifDecoder(), g = d.decode(new Uint8Array(await b.arrayBuffer()))[0], w = g.get_width(), h = g.get_height(), c = Object.assign(document.createElement('canvas'), { width: w, height: h }), x = c.getContext('2d'), D = x.createImageData(w, h); await new Promise((ok, no) => g.display(D, (r) => (r ? ok() : no(new Error('아이폰 사진을 열지 못했습니다. JPG로 저장해 다시 올려 주세요.'))))); x.putImageData(D, 0, 0); return new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.94)) }
@@ -354,7 +394,7 @@ document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if ($('.dlg')) close(); else poseOff() } })
 let md; /** 직접 잰 치수 칸의 흐린 어림값만 바꿈(입력 중인 칸은 건드리지 않음) */
 const guess = () => { const b = body(); for (const k of ['shoulder', 'chest', 'waist', 'hip', 'foot']) { const e = $(`[data-me=${k}]`); if (e) e.placeholder = k === 'foot' ? Math.round(b.foot * 10) : b[k] } }
-let hd; const reheight = () => { clearTimeout(hd); hd = setTimeout(async () => { if (S.person) { const cm = +S.me.h || (S.me.sex === 'f' ? 161 : 174), r = await call('height', { cm }); Object.assign(S.person, r); draw() } }, 350) }
+let hd; const reheight = () => { clearTimeout(hd); hd = setTimeout(async () => { if (S.person) { const cm = +S.me.h || (S.me.sex === 'f' ? 161 : 174); busy('키에 맞추는 중'); const r = await call('height', { cm }).catch(() => null); if (r) Object.assign(S.person, r); draw() } }, 350) }
 document.addEventListener('input', (e) => { const t = e.target, d = t.dataset
   if (d.me && t.tagName === 'INPUT') { S.me[d.me] = t.value.replace(/[^\d.]/g, ''); save(); clearTimeout(hd); if (d.me === 'h') { if (+t.value > 119 && +t.value < 221) reheight() } else hd = setTimeout(draw, 350); guess(); clearTimeout(md); md = setTimeout(() => { side(); recs(true) }, 220) }
   if ('bg' in d && t.type === 'color') { const l = t.parentElement; l.style.setProperty('--c', t.value); l.dataset.on = true }
@@ -394,5 +434,5 @@ addEventListener('hashchange', incoming)
   const [s, items, looks] = await Promise.all([db.get('state'), db.get('items'), db.get('looks')]); if (s && s.bgv !== 2) { delete s.back; s.bgv = 2 } if (s) for (const k in s) S[k] = typeof S[k] === 'object' && S[k] && !Array.isArray(S[k]) ? { ...S[k], ...s[k] } : s[k]; S.items = items ?? []; S.looks = looks ?? []
   await Promise.all([...S.items.flatMap((i) => [db.get('cut' + i.id).then((b) => b && setCut(i.id, b)), i.up && db.get('up' + i.id).then((b) => b && url.set('up' + i.id, URL.createObjectURL(b))), i.hasBack && db.get('back' + i.id).then((b) => b && url.set('back' + i.id, URL.createObjectURL(b)))]), ...S.looks.map((l) => db.get('look' + l.id).then((b) => b && url.set('look' + l.id, URL.createObjectURL(b))))])
   for (const k in S.on) if (!it(S.on[k])) delete S.on[k]; shell(); incoming()
-  const p = S.keep && await db.get('photo'); if (p) setPhoto(p).then(me)
+  const p = S.keep && await db.get('photo'); if (p) { if (TWO) for (const i of worn()) if (i.slot !== 'acc') prep(i, true); setPhoto(p).then(me) }
 })()

@@ -6,44 +6,49 @@ export const plane = (n, v = 0) => { const p = new Float32Array(n); if (v) p.fil
 
 export function lum(d, n) { const o = new Float32Array(n); for (let i = 0, j = 0; i < n; i++, j += 4) o[i] = (d[j] * 0.299 + d[j + 1] * 0.587 + d[j + 2] * 0.114) / 255; return o }
 
-export function box(src, w, h, r) {
+let T0 = new Float32Array(0) // 계산 도중에만 쓰는 자리(다시 씀)
+/** 상자 흐림. area: [첫 줄, 끝 줄, 첫 칸, 끝 칸] 안만 계산함(그 밖은 모두 0인 그림일 때) */
+export function box(src, W, H, r, area) {
   r = Math.max(1, Math.round(r))
-  const t = new Float32Array(src.length), o = new Float32Array(src.length)
-  for (let y = 0; y < h; y++) {
-    let s = 0; const k = y * w
-    for (let x = -r; x <= r; x++) s += src[k + clamp(x, 0, w - 1)]
-    for (let x = 0; x < w; x++) { t[k + x] = s / (2 * r + 1); s += src[k + Math.min(w - 1, x + r + 1)] - src[k + Math.max(0, x - r)] }
+  const n = src.length, N = 2 * r + 1, o = new Float32Array(n); if (T0.length < n) T0 = new Float32Array(n); const t = T0
+  const ya = area ? area[0] : 0, yb = area ? area[1] : H, xa = area ? area[2] : 0, w = (area ? area[3] : W) - xa, h = yb - ya; if (w < 1 || h < 1) return o
+  const x1 = Math.min(w, r + 1), x2 = Math.max(x1, w - r - 1)
+  for (let y = ya; y < yb; y++) {
+    const k = y * W + xa, e = k + w - 1, a = src[k], b = src[e]; let s = 0, x = 0
+    for (let q = -r; q <= r; q++) s += q < 0 ? a : q < w ? src[k + q] : b
+    for (; x < x1; x++) { t[k + x] = s / N; s += (x + r + 1 < w ? src[k + x + r + 1] : b) - a }
+    for (let i = k + x, z = k + x2; i < z; i++) { t[i] = s / N; s += src[i + r + 1] - src[i - r] }
+    for (x = x2 > x ? x2 : x; x < w; x++) { t[k + x] = s / N; s += b - src[k + x - r] }
   }
-  const col = new Float32Array(w)
-  for (let y = -r; y <= r; y++) { const k = clamp(y, 0, h - 1) * w; for (let x = 0; x < w; x++) col[x] += t[k + x] }
+  const col = new Float32Array(w), K = ya * W + xa
+  for (let y = -r; y <= r; y++) { const k = K + (y < 0 ? 0 : y > h - 1 ? h - 1 : y) * W; for (let x = 0; x < w; x++) col[x] += t[k + x] }
   for (let y = 0; y < h; y++) {
-    const k = y * w, a = Math.min(h - 1, y + r + 1) * w, b = Math.max(0, y - r) * w
-    for (let x = 0; x < w; x++) { o[k + x] = col[x] / (2 * r + 1); col[x] += t[a + x] - t[b + x] }
+    const k = K + y * W, a = K + Math.min(h - 1, y + r + 1) * W, b = K + Math.max(0, y - r) * W
+    for (let x = 0; x < w; x++) { const c = col[x]; o[k + x] = c / N; col[x] = c + (t[a + x] - t[b + x]) }
   }
   return o
 }
 export const blur = (s, w, h, r) => box(box(s, w, h, r), w, h, r)
 
 /** 사진의 실제 윤곽을 따라 마스크 가장자리를 다듬음(guided filter) */
-export function guided(I, p, w, h, r, eps) {
-  const n = w * h, ip = new Float32Array(n), ii = new Float32Array(n)
-  for (let i = 0; i < n; i++) { ip[i] = I[i] * p[i]; ii[i] = I[i] * I[i] }
-  const mI = box(I, w, h, r), mp = box(p, w, h, r), mip = box(ip, w, h, r), mii = box(ii, w, h, r)
-  const a = new Float32Array(n), b = new Float32Array(n)
-  for (let i = 0; i < n; i++) { a[i] = (mip[i] - mI[i] * mp[i]) / (mii[i] - mI[i] * mI[i] + eps); b[i] = mp[i] - a[i] * mI[i] }
-  const ma = box(a, w, h, r), mb = box(b, w, h, r), o = new Float32Array(n)
-  for (let i = 0; i < n; i++) o[i] = clamp(ma[i] * I[i] + mb[i])
-  return o
+export function guided(I, p, w, h, r, eps, G = guide(I, w, h, r), area = null) {
+  const n = w * h, ip = new Float32Array(n), { mI, mii } = G, [ya, yb, xa, xb] = area ?? [0, h, 0, w]
+  for (let y = ya; y < yb; y++) for (let i = y * w + xa, e = y * w + xb; i < e; i++) ip[i] = I[i] * p[i]
+  const mp = box(p, w, h, r, area), mip = box(ip, w, h, r, area), a = ip, b = mp
+  for (let y = ya; y < yb; y++) for (let i = y * w + xa, e = y * w + xb; i < e; i++) { const m = mI[i], q = mp[i]; a[i] = (mip[i] - m * q) / (mii[i] - m * m + eps); b[i] = q - a[i] * m }
+  const ma = box(a, w, h, r, area), mb = box(b, w, h, r, area)
+  for (let y = ya; y < yb; y++) for (let i = y * w + xa, e = y * w + xb; i < e; i++) { const v = ma[i] * I[i] + mb[i]; mb[i] = v < 0 ? 0 : v > 1 ? 1 : v }
+  return mb
 }
+/** 같은 사진으로 여러 마스크를 다듬을 때 한 번만 계산해 함께 쓰는 값 */
+export function guide(I, w, h, r) { const ii = new Float32Array(w * h); for (let i = 0; i < ii.length; i++) ii[i] = I[i] * I[i]; return { mI: box(I, w, h, r), mii: box(ii, w, h, r) } }
 
 export function resizePlane(s, w, h, W, H) {
-  const o = new Float32Array(W * H), fx = w / W, fy = h / H
+  const o = new Float32Array(W * H), fx = w / W, fy = h / H, X0 = new Int32Array(W), X1 = new Int32Array(W), Q = new Float64Array(W)
+  for (let x = 0; x < W; x++) { const u = clamp((x + 0.5) * fx - 0.5, 0, w - 1); X0[x] = u | 0; X1[x] = Math.min(w - 1, X0[x] + 1); Q[x] = u - X0[x] }
   for (let y = 0; y < H; y++) {
-    const v = clamp((y + 0.5) * fy - 0.5, 0, h - 1), y0 = v | 0, y1 = Math.min(h - 1, y0 + 1), b = v - y0
-    for (let x = 0; x < W; x++) {
-      const u = clamp((x + 0.5) * fx - 0.5, 0, w - 1), x0 = u | 0, x1 = Math.min(w - 1, x0 + 1), a = u - x0
-      o[y * W + x] = (s[y0 * w + x0] * (1 - a) + s[y0 * w + x1] * a) * (1 - b) + (s[y1 * w + x0] * (1 - a) + s[y1 * w + x1] * a) * b
-    }
+    const v = clamp((y + 0.5) * fy - 0.5, 0, h - 1), y0 = v | 0, A = y0 * w, B = Math.min(h - 1, y0 + 1) * w, b = v - y0, k = y * W
+    for (let x = 0; x < W; x++) { const x0 = X0[x], x1 = X1[x], a = Q[x]; o[k + x] = (s[A + x0] * (1 - a) + s[A + x1] * a) * (1 - b) + (s[B + x0] * (1 - a) + s[B + x1] * a) * b }
   }
   return o
 }
@@ -52,28 +57,31 @@ export function resizePlane(s, w, h, W, H) {
 export function fill(d, weight, w, h) {
   const lv = [], n = w * h
   const c = new Float32Array(n * 4)
-  for (let i = 0; i < n; i++) { const a = weight[i]; c[i * 4] = d[i * 4] / 255 * a; c[i * 4 + 1] = d[i * 4 + 1] / 255 * a; c[i * 4 + 2] = d[i * 4 + 2] / 255 * a; c[i * 4 + 3] = a }
+  for (let i = 0, j = 0; i < n; i++, j += 4) { const a = weight[i]; if (!a) continue; c[j] = d[j] / 255 * a; c[j + 1] = d[j + 1] / 255 * a; c[j + 2] = d[j + 2] / 255 * a; c[j + 3] = a }
   lv.push([c, w, h])
   while (lv.at(-1)[1] > 2 && lv.at(-1)[2] > 2) {
     const [s, sw, sh] = lv.at(-1), W = (sw + 1) >> 1, H = (sh + 1) >> 1, o = new Float32Array(W * H * 4)
-    for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) { const i = (y * sw + x) * 4, j = ((y >> 1) * W + (x >> 1)) * 4; for (let k = 0; k < 4; k++) o[j + k] += s[i + k] }
-    for (let i = 0; i < W * H; i++) { const a = o[i * 4 + 3], m = a > 1 ? 1 / a : 1; for (let k = 0; k < 4; k++) o[i * 4 + k] *= m }
+    for (let y = 0, i = 0; y < sh; y++) { const J = (y >> 1) * W; for (let x = 0; x < sw; x++, i += 4) { const j = (J + (x >> 1)) * 4; o[j] += s[i]; o[j + 1] += s[i + 1]; o[j + 2] += s[i + 2]; o[j + 3] += s[i + 3] } }
+    for (let j = 0; j < o.length; j += 4) { const a = o[j + 3]; if (a > 1) { const m = 1 / a; o[j] *= m; o[j + 1] *= m; o[j + 2] *= m; o[j + 3] *= m } }
     lv.push([o, W, H])
   }
   for (let l = lv.length - 2; l >= 0; l--) {
-    const [s, sw, sh] = lv[l], [p, pw, ph] = lv[l + 1]
+    const [s, sw, sh] = lv[l], [p, pw, ph] = lv[l + 1], X0 = new Int32Array(sw), X1 = new Int32Array(sw), Q = new Float64Array(sw)
+    for (let x = 0; x < sw; x++) { const u = clamp((x + 0.5) / 2 - 0.5, 0, pw - 1); X0[x] = u | 0; X1[x] = Math.min(pw - 1, X0[x] + 1); Q[x] = u - X0[x] }
     for (let y = 0; y < sh; y++) {
-      const v = clamp((y + 0.5) / 2 - 0.5, 0, ph - 1), y0 = v | 0, y1 = Math.min(ph - 1, y0 + 1), b = v - y0
-      for (let x = 0; x < sw; x++) {
-        const i = (y * sw + x) * 4, a = s[i + 3]; if (a >= 0.999) continue
-        const u = clamp((x + 0.5) / 2 - 0.5, 0, pw - 1), x0 = u | 0, x1 = Math.min(pw - 1, x0 + 1), q = u - x0
-        const A = (y0 * pw + x0) * 4, B = (y0 * pw + x1) * 4, C = (y1 * pw + x0) * 4, D = (y1 * pw + x1) * 4
-        for (let k = 0; k < 4; k++) s[i + k] += ((p[A + k] * (1 - q) + p[B + k] * q) * (1 - b) + (p[C + k] * (1 - q) + p[D + k] * q) * b) * (1 - a)
+      const v = clamp((y + 0.5) / 2 - 0.5, 0, ph - 1), y0 = v | 0, y1 = Math.min(ph - 1, y0 + 1), b = v - y0, b1 = 1 - b
+      for (let x = 0, i = y * sw * 4; x < sw; x++, i += 4) {
+        const a = s[i + 3]; if (a >= 0.999) continue
+        const x0 = X0[x], x1 = X1[x], q = Q[x], q1 = 1 - q, a1 = 1 - a, A = (y0 * pw + x0) * 4, B = (y0 * pw + x1) * 4, C = (y1 * pw + x0) * 4, D = (y1 * pw + x1) * 4
+        s[i] += ((p[A] * q1 + p[B] * q) * b1 + (p[C] * q1 + p[D] * q) * b) * a1
+        s[i + 1] += ((p[A + 1] * q1 + p[B + 1] * q) * b1 + (p[C + 1] * q1 + p[D + 1] * q) * b) * a1
+        s[i + 2] += ((p[A + 2] * q1 + p[B + 2] * q) * b1 + (p[C + 2] * q1 + p[D + 2] * q) * b) * a1
+        s[i + 3] += ((p[A + 3] * q1 + p[B + 3] * q) * b1 + (p[C + 3] * q1 + p[D + 3] * q) * b) * a1
       }
     }
   }
   const o = new Float32Array(n * 3)
-  for (let i = 0; i < n; i++) { const a = c[i * 4 + 3] || 1; for (let k = 0; k < 3; k++) o[i * 3 + k] = c[i * 4 + k] / a }
+  for (let i = 0, j = 0, k = 0; i < n; i++, j += 4, k += 3) { const a = c[j + 3] || 1; o[k] = c[j] / a; o[k + 1] = c[j + 1] / a; o[k + 2] = c[j + 2] / a }
   return o
 }
 
@@ -81,13 +89,18 @@ export function fill(d, weight, w, h) {
 export function keepBig(m, w, h, min = 0.12) {
   const n = w * h, id = new Int32Array(n), st = new Int32Array(n), size = [0]; let c = 0
   for (let s = 0; s < n; s++) {
-    if (id[s] || m[s] < 0.5) continue
+    if (!(m[s] >= 0.5) || id[s]) continue
     let top = 0, k = 0; st[top++] = s; id[s] = ++c
-    while (top) { const i = st[--top], x = i % w; k++; for (const j of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < n && !id[j] && m[j] >= 0.5) { id[j] = c; st[top++] = j } }
+    while (top) { const i = st[--top], x = i % w; k++; let j = i - 1
+      if (x && !id[j] && m[j] >= 0.5) { id[j] = c; st[top++] = j }
+      if (x < w - 1 && !id[j = i + 1] && m[j] >= 0.5) { id[j] = c; st[top++] = j }
+      if ((j = i - w) >= 0 && !id[j] && m[j] >= 0.5) { id[j] = c; st[top++] = j }
+      if ((j = i + w) < n && !id[j] && m[j] >= 0.5) { id[j] = c; st[top++] = j } }
     size.push(k)
   }
-  const mx = Math.max(...size); if (!mx) return m
-  const near = box(Float32Array.from(id, (v) => (v && size[v] >= mx * min ? 1 : 0)), w, h, 2), o = new Float32Array(n)
+  let mx = 0; for (const v of size) if (v > mx) mx = v; if (!mx) return m
+  const on = new Float32Array(n); for (let i = 0; i < n; i++) if (id[i] && size[id[i]] >= mx * min) on[i] = 1
+  const near = box(on, w, h, 2), o = new Float32Array(n)
   for (let i = 0; i < n; i++) o[i] = near[i] > 0.02 ? m[i] : 0
   return o
 }

@@ -1,5 +1,5 @@
 // 한 번 연 화면은 인터넷 없이도 열리게 저장하고, 여러 CPU 코어를 쓸 수 있게 보안 머리글을 붙임. 새 판이 있으면 새 판을 먼저 씀
-const SHELL = 'ibeobom-shell-v1', LIB = 'ibeobom-lib-v1', KEEP = [SHELL, LIB, 'ibeobom-models-v1']
+const SHELL = 'ibeobom-shell-v1', LIB = 'ibeobom-lib-v1', KEEP = [SHELL, LIB, 'ibeobom-models-v1', 'ibeobom-cut-v1']
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (e) => e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith('ibeobom-') && !KEEP.includes(k)) await caches.delete(k); await self.clients.claim() })()))
 const isolate = (r) => { if (!r || r.type === 'opaque' || r.status === 0) return r; const h = new Headers(r.headers); h.set('Cross-Origin-Opener-Policy', 'same-origin'); h.set('Cross-Origin-Embedder-Policy', 'require-corp'); h.set('Cross-Origin-Resource-Policy', 'same-origin'); return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h }) }
