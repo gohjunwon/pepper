@@ -307,7 +307,7 @@ export function compose(p, items, B, opt, log = {}) {
   const seg = (a, b, x, y) => { const dx = b.x - a.x, dy = b.y - a.y, t = clamp(((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1)); return [Math.hypot(x - a.x - dx * t, y - a.y - dy * t), t] }
   const arms = [[p.a.sh, p.a.el, 5.0, 4.1], [p.a.el, p.a.wr, 4.0, 2.7], [p.b.sh, p.b.el, 5.0, 4.1], [p.b.el, p.b.wr, 4.0, 2.7]], BL = limbs(p, B)
   /** 가려졌던 살: [보이는 정도, 팔다리 그림에서의 자리] */
-  const limb = (isArm, i) => { const D = isArm ? BL.arms : BL.legs; let e = D[i * 4 + 3]; if (e < 0.004) return 0; if (isArm) { const A = BL.armsAt[i], t = posOf(A), v = slv[sideOf(A)], f = t < 0.5 ? t : 0.5 + (t - 0.5) * 0.84; e *= v > 0 && !capS[sideOf(A)] ? smooth(v - 0.14, v - 0.05, f) : Math.max(smooth(-0.02, 0.05, t), trust ? 1 - trust[i] : 0) } return e }
+  const limb = (isArm, i) => { const D = isArm ? BL.arms : BL.legs; let e = D[i * 4 + 3]; if (e < 0.004) return 0; if (isArm) { const A = BL.armsAt[i], t = posOf(A), v = slv[sideOf(A)], f = t < 0.5 ? t : 0.5 + (t - 0.5) * 0.84; e *= v > 0 && !capS[sideOf(A)] ? smooth(v - 0.14, v - 0.05, f) : Math.max(smooth(-0.02, 0.05, t), smooth(0.3, 0.8, p.person[i])) } return e }
   const handy = (x, y) => [p.a, p.b].some((S) => Math.hypot(x - S.hand.x, y - S.hand.y) < 7 * px || Math.hypot(x - S.wr.x, y - S.wr.y) < 5 * px)
   const waistY = p.crotch.y - 24 * px, body = bodyHalf(p, B), ax = axis(p), neckY = p.sh.y + 3 * px
   const paint = (i, c, a) => { for (let k = 0; k < 3; k++) out[i * 3 + k] = lerp(out[i * 3 + k], c[k], a) }
@@ -433,6 +433,7 @@ export function compose(p, items, B, opt, log = {}) {
   const s1 = Math.max(1, 0.45 * px), s2 = Math.max(2, 1.5 * px), skin0 = newTop && !opt.bare ? out.slice() : null, hz = plane(n); for (const k of [0, 1]) if (noHand[k]) { const S = k ? p.b : p.a; for (let i = 0; i < n; i++) if (m.arms[i] > 0.02) hz[i] = Math.max(hz[i], 1 - smooth(13 * px, 15 * px, Math.hypot(i % W - lerp(S.wr.x, S.hand.x, 0.9), (i / W | 0) - lerp(S.wr.y, S.hand.y, 0.9)))) }
   for (const l of L) {
     const al = plane(n); let any = 0; for (let i = 0; i < n; i++) { al[i] = l.d[i * 4 + 3]; any += al[i] } if (any < 4) continue
+    const before = !opt.bare && !opt.keep && newTop && (l.part === 'torso' || l.part === 'bottom') ? out.slice() : null
     const cloth = ['top', 'outer', 'dress', 'bottom', 'skirt', 'muffler'].includes(l.name), near1 = box(al, W, H, s1), far1 = blur(al, W, H, s2), dy = Math.round(0.5 * px) * W
     const wide1 = cloth ? box(box(al, W, H, 2.2 * px), W, H, 1.4 * px) : null, dy2 = Math.round(1.4 * px) * W
     const soft = box(al, W, H, 1), T = l.name === 'outer' || l.name === 'muffler' ? 0.5 : l.part === 'bottom' ? 0.3 : 0.42
@@ -451,6 +452,8 @@ export function compose(p, items, B, opt, log = {}) {
       for (let k = 0; k < 3; k++) out[i * 3 + k] = lerp(out[i * 3 + k], clamp(l.d[i * 4 + k] / a * q * wb[k]), clamp(A))
       cover[i] = Math.max(cover[i], A); if (A > 0.5 && LAB[l.name]) lab[i] = LAB[l.name]
     }
+    if (before) for (let i = 0; i < n; i++) { // 옷 앞에 있는 팔과 손: 밑에 깔린 옷의 가장자리 선이나 그늘이 비치지 않게 그대로 되돌림
+      const A = BL.armsAt[i]; if (A < 0 || far1[i] < 0.004) continue; const v = slv[sideOf(A)], lo = Math.max(0.16, Math.min(v + 0.05, 0.95)), g = smooth(lo, lo + 0.05, armF[i]); if (g <= 0) continue; const rl = m.arms[i] * (1 - hz[i]) * (trust ? trust[i] : 1), F = smooth(0.35, 0.95, clamp(Math.max(rl, 0) + limb(true, i) * (1 - rl))) * g * (1 - Math.min(1, (l.sv?.[i] ?? 0) * 1.5)); if (F > 0.004) for (let z = 0; z < 3; z++) out[i * 3 + z] = lerp(out[i * 3 + z], before[i * 3 + z], F) }
     if (l.name === 'shoes') for (const S of [p.a, p.b]) for (let y = Math.max(0, S.an.y - 8 * px | 0); y < Math.min(H, S.an.y + 2 * px); y++) for (let x = Math.max(0, S.an.x - 6 * px | 0); x < Math.min(W, S.an.x + 6 * px); x++) { // 발목은 신발 입구 안으로 들어가 보이게
       const i = y * W + x, a = clamp(m.legs[i] + m.skin[i]) * (1 - smooth(0.75, 1.05, Math.hypot((x - S.an.x) / (4.3 * px), Math.max(0, y - S.an.y + 1.6 * px) / (2.2 * px)))) * (al[i] > 0.02 ? 1 : 0); if (a > 0.02) { orig(i, a * 0.97); for (let z = 0; z < 3; z++) out[i * 3 + z] *= 1 - 0.25 * a * smooth(S.an.y - 2.5 * px, S.an.y, y) } }
     if (l.part === 'bottom') {
