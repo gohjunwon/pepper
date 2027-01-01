@@ -1,4 +1,5 @@
 // 전신 사진 읽기: 자세 점 + 부위 마스크 → 몸의 좌표계(1cm가 몇 픽셀인지, 어깨선, 허리, 다리)
+import { inpaint } from './inpaint.js'
 import { blur, box, clamp, fill, guided, lum, plane, resizePlane, smooth } from './px.js'
 
 export const G = { bg: [0], hat: [1], hair: [2], glasses: [3], top: [4, 17], bottom: [5, 6, 8], dress: [7], shoes: [9, 10], skin: [11], legs: [12, 13], arms: [14, 15], bag: [16] }
@@ -75,7 +76,13 @@ export function readyPerson(p, backdrop) {
   const { w, h, d, m } = p, n = w * h
   const far = blur(p.person, w, h, Math.max(2, p.px * 1.5)), know = plane(n)
   for (let i = 0; i < n; i++) know[i] = far[i] < 0.02 ? 1 : 0
-  const f = fill(d, know, w, h), bg = plane(n * 3)
+  let f = fill(d, know, w, h); const bg = plane(n * 3)
+  if (p.clean === undefined) { const hole = new Uint8Array(n); for (let i = 0; i < n; i++) hole[i] = know[i] ? 0 : 1; p.clean = inpaint(d, hole, f, w, h)
+    if (p.clean) { // 둘레와 밝기가 이어지게: 큰 명암은 주변에서 번져 온 색을, 결은 가져온 조각을 따름
+      const R = Math.max(3, p.px * 2.2), dp = box(box(Float32Array.from(hole), w, h, p.px * 3), w, h, p.px * 3), d1 = box(box(Float32Array.from(hole), w, h, p.px * 1.1), w, h, p.px * 1.1), two = (v) => box(box(v, w, h, R), w, h, R)
+      for (let k = 0; k < 3; k++) { const a = plane(n), b = plane(n); for (let i = 0; i < n; i++) { a[i] = p.clean[i * 3 + k]; b[i] = hole[i] ? f[i * 3 + k] : d[i * 4 + k] / 255 } const A = two(a), Q = two(b); for (let i = 0; i < n; i++) if (hole[i]) p.clean[i * 3 + k] = clamp(a[i] + (Q[i] - A[i]) * (1 - 0.6 * smooth(0.7, 1, dp[i])))
+        const r1 = Math.max(2, p.px * 0.6), one = (v) => box(box(v, w, h, r1), w, h, r1), c = plane(n); for (let i = 0; i < n; i++) c[i] = hole[i] ? p.clean[i * 3 + k] : b[i]; const C = one(c), D = one(b); for (let i = 0; i < n; i++) if (hole[i]) p.clean[i * 3 + k] = clamp(c[i] + (D[i] - C[i]) * (1 - smooth(0.55, 0.97, d1[i]))) } } } // 지운 자리는 흐린 색 대신 주변 배경 조각으로
+  if (p.clean) f = p.clean
   for (let i = 0; i < n; i++) { const k = 1 - smooth(0.02, 0.3, far[i]); for (let c = 0; c < 3; c++) bg[i * 3 + c] = f[i * 3 + c] * (1 - k) + d[i * 4 + c] / 255 * k }
   p.plate = bg
   const all = plane(n), sk = plane(n); for (let i = 0; i < n; i++) all[i] = m.skin[i] + m.arms[i] + m.legs[i]
@@ -89,9 +96,15 @@ export function readyPerson(p, backdrop) {
   const a = box(g, w, h, r), aw = box(old, w, h, r), b = box(g, w, h, R), bw = box(old, w, h, R), sh = plane(n, 1)
   for (let i = 0; i < n; i++) if (aw[i] > 0.4 && bw[i] > 0.1) sh[i] = clamp((a[i] / aw[i]) / Math.max(0.08, b[i] / bw[i]), 0.82, 1.14)
   p.shade = box(sh, w, h, p.px)
+  // 사진에서 보이는 몸통의 반너비(팔은 뺌): 키·몸무게로 어림한 몸이 사진보다 넓지 않게
+  { const ax = (y) => lerpx(p.sh, p.hip, Math.max(0, Math.min(1, (y - p.sh.y) / Math.max(1, p.hip.y - p.sh.y)))), y0 = Math.round(p.sh.y + p.torso * 0.24), y1 = Math.min(h - 1, Math.round(p.hip.y + 2 * p.px)), raw = [], o = plane(h)
+    for (let y = y0; y <= y1; y++) { const c = ax(y), e = [0, 0]; for (const k of [0, 1]) for (let q = 0; q < 40 * p.px; q++) { const x = Math.round(c + (k ? q : -q)); if (x < 0 || x >= w || p.person[y * w + x] < 0.5 || (q > 6 * p.px && m.arms[y * w + x] > 0.5)) break; e[k] = q } raw.push((e[0] + e[1]) / 2) }
+    const r2 = Math.round(3 * p.px); for (let i = 0; i < raw.length; i++) { const v = raw.slice(Math.max(0, i - r2), i + r2 + 1).sort((a, b) => a - b); o[y0 + i] = v[v.length >> 1] } if (raw.length) { for (let y = 0; y < y0; y++) o[y] = o[y0]; for (let y = y1 + 1; y < h; y++) o[y] = o[y1] } p.half = o }
   // 사진 전체 밝기(어두운 실내면 옷도 어둡게)
   const v = []; for (let i = 0; i < n; i += 37) if (p.person[i] > 0.9) v.push(p.gray[i]); v.sort((x, y) => x - y)
   const t = p.tone[0] * 0.3 + p.tone[1] * 0.59 + p.tone[2] * 0.11
+  // 사진 조명의 색: 배경과 살의 평균이 어느 쪽으로 치우쳤는지(따뜻한 실내등이면 옷도 살짝 따뜻하게)
+  const wb = [0, 0, 0]; for (let i = 0; i < n; i += 23) if (p.gray[i] > 0.12 && p.gray[i] < 0.96) for (let k = 0; k < 3; k++) wb[k] += d[i * 4 + k]; const wm = (wb[0] + wb[1] + wb[2]) / 3 || 1; p.wb = wb.map((v) => clamp(1 + (v / wm - 1) * 0.2, 0.92, 1.08))
   p.expo = clamp(0.82 + (Math.max(v[(v.length * 0.98) | 0] ?? 1, t + 0.25) - 0.75) * 0.9, 0.72, 1.02)
   return p
 }

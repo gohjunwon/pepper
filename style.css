@@ -41,6 +41,8 @@ details>summary{cursor:pointer;font-size:13.5px;color:var(--mute);padding:8px 0;
 .frame>img{height:100%;width:auto;max-width:100%;object-fit:contain;border-radius:4px;background:#cfd5d9}
 .frame>.pose{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border-radius:4px}.posing .tape{display:none}
 .poses{display:grid;gap:9px}.poses .chips{flex-wrap:wrap;gap:6px}.poses .chip{background:var(--soft);height:36px;border-radius:18px;padding:0 14px}.poses .chip[aria-pressed=true]{background:var(--ink)}.poses .between{gap:8px 14px;flex-wrap:wrap}
+.tune{display:grid;gap:8px}.tune .chips{flex-wrap:wrap;gap:6px}.tune .chip{background:var(--soft)}.tune .chip[aria-pressed=true]{background:var(--ink)}.tune .cols{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 20px;align-items:start}.tune .adj{grid-template-columns:78px 1fr 44px}.tune input:disabled{opacity:.35}.cut{font-size:13px;display:grid;gap:3px;line-height:1.55;white-space:nowrap}
+.mirror.two{gap:8px}.mirror.two>.frame{flex:1 1 0;min-width:0;width:auto!important}.mirror>.ref{flex:1 1 0;min-width:0;height:100%;object-fit:contain;border-radius:4px;background:#cfd5d9}
 .tape{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .tape text{font:600 11px 'Pretendard Variable',sans-serif}
 .busy{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:rgba(20,24,27,.86);color:#fff;border-radius:18px;padding:7px 14px;font-size:13.5px;white-space:nowrap;z-index:3}
@@ -96,6 +98,7 @@ details>summary{cursor:pointer;font-size:13.5px;color:var(--mute);padding:8px 0;
  #toast{bottom:74px}.field{grid-template-columns:1fr 130px}.field input{height:44px;font-size:16px}.url input{font-size:16px}.chip{height:38px;border-radius:19px}.seg button{height:38px}.empty h2{font-size:24px}
 }
 @media (max-width:640px){.sum{flex-wrap:nowrap}.sum>div:first-child{flex:none}.acts{flex-wrap:nowrap;overflow-x:auto;min-width:0;scrollbar-width:none;margin:0 -12px 0 0;padding:2px 12px 2px 2px}.acts::-webkit-scrollbar{display:none}.acts .btn{flex:none;height:38px}}
+@media (max-width:640px){.tune .cols{grid-template-columns:1fr}.tune .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px}.tune .chip{flex:none}.cut{grid-template-columns:auto auto;justify-content:space-between;font-size:12.5px;gap:1px 10px}.cut .pct{display:none}}
 @media (max-width:420px){header .hidem{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .adj output{text-align:right;color:var(--mute)}
