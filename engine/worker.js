@@ -11,7 +11,7 @@ import { readGarment } from './garment.js'
 import { compose, studio } from './wear.js'
 import { limbs } from './limb.js'
 import { rig } from './rig.js'
-import { resizePlane } from './px.js'
+import { box, clamp, fill, guided, keepBig, lerp, lum, resizePlane, smooth } from './px.js'
 
 const say = (m, t = []) => self.postMessage(m, t)
 /** 내려받은 만큼을 화면에 알림 */
@@ -172,6 +172,21 @@ const ops = {
   },
   /** 사진을 읽은 뒤 쉬는 동안, 첫 옷을 입힐 때 필요한 것을 미리 계산해 둠 */
   async warm({ body, opt }) { if (!person) return; limbs(person, body); if (opt?.backdrop) studio(person.w, person.h, opt.backdrop, person) },
+  /** 실제 사진처럼 그려 온 그림의 배경만 고른 색으로. 발밑 그림자는 원래 사진의 것을 옮김 */
+  async recolor({ blob, hex, k = 1 }) {
+    const img = await toImg(blob, 1152, 800), { w, h } = img, n = w * h; let d = img.d, F = await cutout(img)
+    if (k !== 1) { // 내 몸무게에 맞춰 머리와 발은 두고 몸 폭만 조금 바꿈
+      let t = h, b = 0, l = w, r = 0; for (let i = 0; i < n; i++) if (F[i] > 0.6) { const x = i % w, y = i / w | 0; if (y < t) t = y; b = y; if (x < l) l = x; if (x > r) r = x }
+      const ax = (l + r) / 2, H = b - t, D = new Uint8ClampedArray(n * 4), G = new Float32Array(n); for (let y = 0; y < h; y++) { const v = (y - t) / H, s = 1 + (k - 1) * smooth(0.125, 0.215, v) * (1 - 0.6 * smooth(0.88, 0.94, v)); for (let x = 0; x < w; x++) { const u = clamp(ax + (x - ax) / s, 0, w - 1.001), a = u | 0, f = u - a, i = y * w + x, j = y * w + a; G[i] = lerp(F[j], F[j + 1], f); for (let c = 0; c < 4; c++) D[i * 4 + c] = lerp(d[j * 4 + c], d[j * 4 + 4 + c], f) } }
+      d = D; F = G
+    }
+    const gray = lum(d, n), a = guided(gray, F, w, h, 4, 1e-4); for (let i = 0; i < n; i++) a[i] = smooth(0.12, 0.88, a[i])
+    const core = new Float32Array(n), inn = box(a, w, h, 1.5); for (let i = 0; i < n; i++) core[i] = inn[i] > 0.985 ? 1 : 0; const f = fill(d, core, w, h); let bot = 0, l = w, r = 0; for (let i = 0; i < n; i++) if (a[i] > 0.6) { const x = i % w; bot = Math.max(bot, i / w | 0); if (x < l) l = x; if (x > r) r = x }
+    let top = h; for (let i = 0; i < n; i++) if (a[i] > 0.6) { top = i / w | 0; break } const px = (bot - top) / 172; if (!hex) return { blob: await jpeg(d, w, h), px, heel: bot / h, top: top / h, w, h }; const B = studio(w, h, hex, { heel: bot, px, hip: { x: (l + r) / 2 } }), o = new Uint8ClampedArray(n * 4), far = box(Float32Array.from(a, (v) => 1 - v), w, h, 6 * px)
+    const ref = new Float32Array(h); for (let y = 0; y < h; y++) { const v = []; for (let x = 0; x < w; x += 3) if (a[y * w + x] < 0.01 && far[y * w + x] > 0.97) v.push(gray[y * w + x]); v.sort((p, q) => p - q); ref[y] = v.length > 8 ? v[v.length * 0.6 | 0] : y ? ref[y - 1] : 0.8 }
+    for (let i = 0; i < n; i++) { const y = i / w | 0, s = y > bot - 14 * px ? clamp(gray[i] / Math.max(0.05, ref[y]), 0.45, 1) : 1, sh = lerp(1, s, smooth(bot - 14 * px, bot - 6 * px, y) * (1 - a[i])), t = core[i] ? 1 : smooth(0.86, 0.99, inn[i]); for (let k = 0; k < 3; k++) o[i * 4 + k] = 255 * lerp(B[i * 3 + k] * sh, lerp(f[i * 3 + k], d[i * 4 + k] / 255, t), a[i]); o[i * 4 + 3] = 255 }
+    return { blob: await jpeg(o, w, h), px, heel: bot / h, top: top / h, w, h }
+  },
   /** 오려내기 도구를 미리 받아 켜 둠 */
   async stock() { await ready; if (trust) await cutGpu(); else await cutCpu() },
   /** 같은 계산을 그래픽카드로도 해 보고, 결과가 같고 더 빠를 때만 앞으로 씀 */

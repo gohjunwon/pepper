@@ -11,7 +11,7 @@ export function bodyOf(me) {
   o.thigh = o.hip * 0.585; o.arm = h * 0.335; o.inseam = h * (f ? 0.452 : 0.45); o.est = est; return o
 }
 
-const T = { m: { top: [['S', 44, 100, 67], ['M', 46, 106, 69], ['L', 48, 112, 71], ['XL', 50, 118, 73], ['2XL', 52, 124, 75]], bottom: [['28', 72, 97, 29, 27, 100, 18], ['30', 77, 101, 30, 28, 102, 18.5], ['32', 82, 105, 31, 29, 104, 19], ['34', 87, 109, 32, 29.5, 105, 19.5], ['36', 92, 113, 33, 30, 106, 20]] }, f: { top: [['S', 37, 88, 58], ['M', 39, 94, 60], ['L', 41, 100, 62], ['XL', 43, 107, 64]], bottom: [['S', 64, 90, 27, 26, 96, 17], ['M', 69, 95, 28.5, 27, 98, 17.5], ['L', 74, 100, 30, 28, 99, 18], ['XL', 80, 106, 31.5, 29, 100, 18.5]] } }
+const T = { m: { top: [['S', 44, 100, 67], ['M', 46, 106, 69], ['L', 48, 112, 71], ['XL', 50, 118, 73], ['2XL', 52, 124, 75], ['3XL', 54, 130, 76], ['4XL', 56, 137, 77]], bottom: [['28', 72, 97, 29, 27, 100, 18], ['30', 77, 101, 30, 28, 102, 18.5], ['32', 82, 105, 31, 29, 104, 19], ['34', 87, 109, 32, 29.5, 105, 19.5], ['36', 92, 113, 33, 30, 106, 20], ['38', 97, 118, 34.5, 30.5, 106, 20.5], ['40', 103, 123, 36, 31, 107, 21], ['42', 110, 129, 37.5, 32, 107, 21.5]] }, f: { top: [['XS', 35.5, 83, 57], ['S', 37, 88, 58], ['M', 39, 94, 60], ['L', 41, 100, 62], ['XL', 43, 107, 64], ['2XL', 45, 114, 66], ['3XL', 47, 121, 67], ['4XL', 49, 129, 68]], bottom: [['XS', 60, 85, 25.5, 25.5, 95, 16.5], ['S', 64, 90, 27, 26, 96, 17], ['M', 69, 95, 28.5, 27, 98, 17.5], ['L', 74, 100, 30, 28, 99, 18], ['XL', 80, 106, 31.5, 29, 100, 18.5], ['2XL', 87, 112, 33.5, 30, 101, 19], ['3XL', 94, 118, 35.5, 31, 101, 19.5], ['4XL', 102, 125, 37.5, 32, 102, 20]] } }
 const has = (it, r) => r.test(it.words || it.name || '')
 const SHORT = /반팔|숏슬리브|하프(?!\s*(집업|zip|넥|코트))|민소매|나시|탱크|슬리브리스|short.?sleeve/i, LONG = /긴팔|롱슬리브|long/i, MID = /[5-9]부(?!\s*(바지|팬츠|레깅스|슬랙스))|[오육칠팔구]부\s*(소매|티|셔츠|블라우스|니트)|쿼터\s*슬리브|3\/4|three.?quarter/i
 /** 이름에 소매 길이가 안 적힌 옷은 상품 사진에서 잰 소매(it.arm)를 따름 */
@@ -32,14 +32,71 @@ export function rowsOf(it, sex) {
   const st = standard(it, sex)
   if (it.bodyChart && it.sizes?.length) return it.sizes.map((r, i) => { const s = st[Math.min(st.length - 1, Math.max(0, i + (st.length > it.sizes.length ? 0 : 0)))] ?? { v: {} }, v = { ...s.v }, c = r.v.chest, w = r.v.waist, h = r.v.hip, m = (x) => (Array.isArray(x) ? (x[0] + x[1]) / 2 : x); if (c) { v.chest = m(c) + (it.slot === 'outer' ? 18 : 12); v.shoulder = 44.5 + (m(c) - 97) * 0.22 - (sex === 'f' ? 4 : 0) } if (w) v.waist = m(w) + 1; if (h) v.hip = m(h) + 6; return { label: r.label, v, body: r.v, est: true } })
   if (!it.sizes?.length) return st.map((r) => ({ ...r, est: true }))
-  return it.sizes.map((r) => { const key = ['chest', 'waist', 'length', 'foot'].find((k) => r.v[k] && st[0]?.v[k]), s = key ? [...st].sort((a, b) => Math.abs(a.v[key] - r.v[key]) - Math.abs(b.v[key] - r.v[key]))[0] : st[1] ?? st[0], v = { ...(s?.v ?? {}) }; for (const k in r.v) if (!Array.isArray(r.v[k])) v[k] = r.v[k]; if (sleeveless(it)) v.sleeve = r.v.sleeve ?? 0; if (r.v.sleeve > 66 && ['top', 'outer', 'dress'].includes(it.slot)) v.sleeve = r.v.sleeve - (v.shoulder ?? 46) / 2; return { label: r.label, v, seen: Object.keys(r.v) } })
+  return it.sizes.map((r) => { const key = ['chest', 'waist', 'length', 'foot'].find((k) => r.v[k] && st[0]?.v[k]), s = key ? [...st].sort((a, b) => Math.abs(a.v[key] - r.v[key]) - Math.abs(b.v[key] - r.v[key]))[0] : st.find((r) => /^(M|32)$/.test(r.label)) ?? st[1] ?? st[0], v = { ...(s?.v ?? {}) }; for (const k in r.v) if (!Array.isArray(r.v[k])) v[k] = r.v[k]; if (sleeveless(it)) v.sleeve = r.v.sleeve ?? 0; if (r.v.sleeve > 66 && ['top', 'outer', 'dress'].includes(it.slot)) v.sleeve = r.v.sleeve - (v.shoulder ?? 46) / 2; return { label: r.label, v, seen: Object.keys(r.v) } })
+}
+
+// ── 라벨이 아니라 실측으로 ── 같은 L이라도 옷마다 크기가 달라, 쇼핑몰 실측을 흔한 치수와 견줌
+const PLAIN = /오버\s*(?:사이즈|핏)?|루즈\s*핏?|박시|빅(?=\s|사이즈|핏)|와이드|벌룬|세미|슬림\s*핏?|스키니|머슬\s*핏?|타이트|크롭|over\s*(?:sized?|fit)?|loose|wide|boxy|slim|skinny|cropp?e?d?/gi
+/** 핏 이름을 뺀, 같은 종류 옷의 흔한 치수 */
+const plain = (it, sex) => { const q = (t) => String(t ?? '').replace(PLAIN, ' '); return standard({ ...it, name: q(it.name), words: q(it.words || it.name) }, sex) }
+const isLow = (it) => it.slot === 'bottom' || it.slot === 'skirt', isTop = (it) => ['top', 'outer', 'dress'].includes(it.slot)
+/** 값 v가 표준표의 몇 번째 칸쯤인지(칸 사이는 소수) */
+const at = (st, k, v) => { const a = st.map((r) => r.v[k]); let i = 0; while (i < a.length - 2 && v > a[i + 1]) i++; const d = a[i + 1] - a[i]; return d > 0 ? cl(i + (v - a[i]) / d, -3, a.length + 2) : null }
+/** "L(100)", "XXL", "95", "66", "28" 같은 표기가 표준표의 몇 번째 칸인지 */
+export function labelAt(label, it, sex, st = plain(it, sex)) {
+  const t = String(label).toUpperCase(), low = isLow(it), f = sex === 'f', ix = (n) => { const i = st.findIndex((r) => r.label === n); return i < 0 ? null : { x: i, name: n } }
+  const a = t.match(/(?<![A-Z\d])(XXXL|XXL|[2-4]XL|XXS|XS|XL|S|M|L)(?![A-Z])/)?.[1], k = a && ({ XXL: '2XL', XXXL: '3XL', XXS: 'XS' }[a] ?? a)
+  if (k) { const r = low && !f ? ix({ XS: '28', S: '30', M: '32', L: '34', XL: '36', '2XL': '38', '3XL': '40', '4XL': '42' }[k]) : ix(k === 'XS' && !f ? 'S' : k); return r && { ...r, name: k } }
+  const n = +(t.match(/\d{2,3}/)?.[0] ?? 0); if (!n) return null
+  const w = f && { 44: 'XS', 55: 'S', 66: 'M', 77: 'L', 88: 'XL', 99: '2XL' }[n]; if (w) return { ...ix(w), name: String(n) }
+  if (low) { const x = n < 24 || n > 130 ? null : f ? at(st, 'waist', n < 50 ? n * 2.54 + 1 : n) : n < 50 ? cl((n - 28) / 2, -2, st.length) : at(st, 'waist', n); return x == null ? null : { x, name: String(n) } }
+  const c = (f ? { 80: 'XS', 85: 'S', 90: 'M', 95: 'L', 100: 'XL', 105: '2XL', 110: '3XL', 115: '4XL' } : { 85: 'S', 90: 'S', 95: 'M', 100: 'L', 105: 'XL', 110: '2XL', 115: '3XL', 120: '4XL' })[n]; return c ? { ...ix(c), name: String(n) } : null
+}
+const PN = { shoulder: '어깨너비', chest: '가슴둘레', sleeve: '소매', length: '총장', waist: '허리둘레', hip: '엉덩이둘레', thigh: '허벅지 단면', rise: '밑위', hem: '밑단' }, r1 = (v) => Math.round(v * 10) / 10
+/** 이 사이즈가 같은 표기의 흔한 옷보다 얼마나 크게·작게 나왔는지. 실측이 있는 옷만 */
+export function runs(it, r, sex) {
+  if (!r?.seen || it.bodyChart || !(isLow(it) || isTop(it))) return null
+  const st = plain(it, sex), band = it.stretch >= 1 || has(it, /밴딩|고무줄|조거|이지\s*팬츠/), W = isLow(it) ? { waist: band ? 0 : 1.5, hip: 2, thigh: 1 } : { chest: 2, shoulder: 1 }; let p = 0, w = 0
+  for (const k in W) if (W[k] && r.seen.includes(k) && r.v[k]) { const x = at(st, k, r.v[k]); if (x != null) { p += x * W[k]; w += W[k] } } if (!w) return null
+  const pos = p / w, L = labelAt(r.label, it, sex, st), near = st[cl(Math.round(pos), 0, st.length - 1)].label, base = (k) => { const i = cl(Math.floor(L.x), 0, st.length - 2); return lerp(st[i].v[k], st[i + 1].v[k], L.x - i) }
+  const parts = L ? ['shoulder', 'chest', 'waist', 'hip', 'thigh', 'sleeve', 'length'].filter((k) => r.seen.includes(k) && r.v[k] && base(k)).map((k) => ({ k, name: PN[k], d: r1(r.v[k] - base(k)) })) : [], diff = L ? r1(pos - L.x) : null
+  return { label: r.label, name: L?.name ?? '', near, pos, diff, level: diff == null ? 0 : diff >= 1.5 ? 2 : diff >= 0.5 ? 1 : diff <= -1.5 ? -2 : diff <= -0.5 ? -1 : 0, parts }
+}
+/** 평소 사이즈나 잘 맞는 내 옷의 실측에서 읽은 내 기준 */
+export function refOf(it, me) {
+  const low = isLow(it), v = {}, n = (k) => +me[k] || 0, put = (k, x) => { if (x > 0) v[k] = x }, both = (x, m) => (x > m ? x : x * 2); if (!low && !isTop(it)) return null
+  if (low) { put('waist', both(n('l_waist'), 55)); put('thigh', n('l_thigh') > 45 ? n('l_thigh') / 2 : n('l_thigh')); if (!isShort(it) && it.slot === 'bottom') put('length', n('l_length')) } else { put('shoulder', n('g_shoulder')); put('chest', both(n('g_chest'), 78)); put('sleeve', n('g_sleeve')); if (it.slot === 'top') put('length', n('g_length')) }
+  if (Object.keys(v).length) return { by: 'mine', v }
+  const u = low ? me.us_low : me.us_top, st = u && plain({ slot: it.slot === 'dress' ? 'top' : it.slot, name: '' }, me.sex), r = u && st.find((x) => x.label === u); return r ? { by: 'usual', v: low ? { waist: r.v.waist, hip: r.v.hip } : { chest: r.v.chest - (it.slot === 'outer' ? 9 : 0), shoulder: r.v.shoulder - (it.slot === 'outer' ? 2 : 0) } } : null
+}
+/** 평소 입을 법한 표기: 직접 고른 것이 먼저, 없으면 흔한 옷에서 가장 잘 맞는 칸 */
+export function usual(it, me) { const u = isLow(it) ? me.us_low : me.us_top; if (u) return u; return fit({ slot: it.slot === 'dress' ? 'top' : it.slot, name: '', words: ' ', stretch: 0 }, me).best?.label ?? '' }
+/** 잘 맞는 내 옷과의 차이(펴 놓고 잰 너비 기준) */
+export function vsMine(it, r, me) { const f = refOf(it, me); if (f?.by !== 'mine' || !r?.seen) return []; return Object.keys(f.v).filter((k) => r.seen.includes(k) && r.v[k] && !(k === 'sleeve' && r.v[k] < 40 !== f.v[k] < 40)).map((k) => { const h = k === 'chest' || k === 'waist' ? 2 : 1; return { k, name: { chest: '가슴 단면', waist: '허리 단면' }[k] ?? PN[k], d: r1((r.v[k] - f.v[k]) / h) } }) }
+/** 표준표의 이름을 그 상품이 쓰는 표기 방식(66·95·L)으로 바꿔 부름 */
+const KR = { XS: '44', S: '55', M: '66', L: '77', XL: '88', '2XL': '99' }, KM = { S: '90', M: '95', L: '100', XL: '105', '2XL': '110', '3XL': '115', '4XL': '120' }, KP = { 28: 'XS', 30: 'S', 32: 'M', 34: 'L', 36: 'XL', 38: '2XL', 40: '3XL', 42: '4XL' }
+const like = (near, label, it, sex) => { const t = String(label).toUpperCase(), abc = /(?<![A-Z\d])(\dXL|X*[SL]|M)(?![A-Z])/.test(t), n = +(t.match(/\d{2,3}/)?.[0] ?? 0); if (sex === 'f') return !abc && [44, 55, 66, 77, 88, 99].includes(n) ? KR[near] ?? near : near; if (isLow(it)) return abc ? KP[near] ?? near : near; return !abc && n >= 85 && n <= 120 ? KM[near] ?? near : near }
+/** 받침에 맞춘 조사 */
+const josa = (w, a, b) => { const c = String(w).trim().slice(-1).toUpperCase(), h = c.charCodeAt(0) - 0xac00; return w + ((h >= 0 && h < 11172 ? h % 28 > 0 : /[LMNR013678]/.test(c)) ? a : b) }
+/** 사이즈 안내 글: 크게·작게 나왔는지, 평소와 다른 사이즈를 골라야 하는지 */
+export function advise(it, me, f, r = f.best) {
+  if (!(isLow(it) || isTop(it)) || !r) return null
+  if (!it.sizes?.length) return { level: 0, est: true, head: '', text: '이 상품의 실측을 찾지 못해 흔한 치수로 어림했습니다. 같은 표기라도 옷마다 다르니 실측을 넣어 주세요.' }
+  const q = runs(it, r, me.sex); if (!q) return null; q.near = like(q.near, r.label, it, me.sex)
+  const top = [...q.parts].filter((p) => p.k !== 'length' && p.k !== 'sleeve').sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 2).map((p) => `${p.name} ${p.d > 0 ? '+' : p.d < 0 ? '−' : ''}${Math.abs(p.d)}cm`).join(', '), far = Math.abs(q.level) > 1 ? '훨씬 ' : ''
+  const head = !q.name ? `보통 ${q.near} 크기` : q.level > 0 ? '크게 나온 옷' : q.level < 0 ? '작게 나온 옷' : '표기대로 나온 옷'
+  let text = !q.name ? `이 옷의 ${josa(r.label, '은', '는')} 보통 ${josa(q.near, '과', '와')} 비슷한 크기입니다.` : q.level ? `이 옷의 ${josa(r.label, '은', '는')} 보통 ${q.name}보다 ${far}${q.level > 0 ? '크게' : '작게'} 나왔습니다(${top}). 보통 ${josa(q.near, '과', '와')} 비슷한 크기입니다.` : `이 옷의 ${josa(r.label, '은', '는')} 보통 ${josa(q.name, '과', '와')} 비슷한 크기입니다${top ? `(${top})` : ''}.`
+  const u0 = usual(it, me), u = u0 && like(u0, f.best?.label ?? '', it, me.sex), b = f.best && labelAt(f.best.label, it, me.sex), ux = u0 && labelAt(u0, it, me.sex); let pick = ''
+  const same = ux && f.rows.find((x) => { const y = labelAt(x.label, it, me.sex); return y && Math.abs(y.x - ux.x) < 0.5 }) // 평소 표기와 점수 차이가 작으면 굳이 바꾸라고 하지 않음
+  if (r === f.best && b && ux && Math.abs(b.x - ux.x) >= 0.75 && !(same && f.best.raw - same.raw < 4)) pick = `${(isLow(it) ? me.us_low : me.us_top) ? `평소 ${josa(u, '을', '를')} 입으시지만` : `이 체형이면 보통 ${josa(u, '을', '를')} 입지만`} 이 옷은 ${josa(r.label, '이', '가')} 더 맞습니다.`
+  return { level: q.level, head, text, pick, run: q }
 }
 
 const HEAVY = 0.5 // 보온 값이 이 이상이면 겨울 겉옷
 const EASE = { slim: { top: 4, outer: 12, dress: 4, hip: 2 }, regular: { top: 11, outer: 19, dress: 8, hip: 7 }, over: { top: 23, outer: 31, dress: 16, hip: 16 } }
 /** 각 사이즈가 내 몸에 맞는 정도 */
 export function fit(it, me, body = bodyOf(me)) {
-  const pref = me.fit ?? 'regular', st = it.stretch ?? (it.material?.some(([k, p]) => k === '스판' && p >= 2) || has(it, /밴딩|스트레치|고무줄|조거|스웨트|니트/) ? 1 : 0), rows = rowsOf(it, me.sex)
+  const pref = me.fit ?? 'regular', st = it.stretch ?? (it.material?.some(([k, p]) => k === '스판' && p >= 2) || has(it, /밴딩|스트레치|고무줄|조거|스웨트|니트/) ? 1 : 0), rows = rowsOf(it, me.sex), rf = refOf(it, me)?.v ?? {}
   const R = rows.map((r) => {
     const v = r.v, P = []; let pen = 0, W = 0
     const add = (k, name, d, ideal, lo, hi, w, unit, words) => { const e = d < lo ? (lo - d) * 6 + 12 + Math.abs(ideal - lo) * 0.8 : Math.abs(d - ideal) * (d > hi ? 1.8 : 1.1); pen += w * Math.min(70, e); W += w; P.push({ k, name, d: Math.round(d * 10) / 10, bad: d < lo ? 'small' : d > hi ? 'big' : '', word: d < lo ? words[0] : d < ideal - (ideal - lo) * 0.5 ? words[1] : d <= hi ? words[2] : words[3], unit }) }
@@ -49,15 +106,17 @@ export function fit(it, me, body = bodyOf(me)) {
       return done(r, P, pen, W)
     }
     if (['top', 'outer', 'dress'].includes(it.slot)) {
-      const E = EASE[pref][it.slot], ov = has(it, /오버|루즈|빅|박시|over|loose|boxy/i) ? 1 : 0, n = E + (ov && pref !== 'over' ? 9 : 0)
-      add('chest', '가슴 여유', v.chest - body.chest, n, st ? -2 : 2, n + (ov ? 11 : 14), 4, 'cm', ['끼어요', '몸에 붙어요', '편해요', '많이 커요'])
-      add('shoulder', '어깨', v.shoulder - body.shoulder, (pref === 'over' ? 6 : pref === 'slim' ? 0 : 1.5) + (ov && pref !== 'over' ? 4.5 : 0), -2.5, pref === 'over' ? 13 : ov ? 11 : 7, 3, 'cm', ['좁아요', '딱 맞아요', '잘 맞아요', '흘러내려요'])
-      if (it.slot !== 'dress') { const L = has(it, /크롭|crop/i) ? 0.33 : has(it, /코트|롱패딩|coat/i) ? 0.6 : 0.4; add('length', '총장', v.length - body.h * L, 0, -body.h * 0.05, body.h * 0.06, 1.2, 'cm', ['짧아요', '살짝 짧아요', '알맞아요', '길어요']) }
-      if (v.sleeve > 40) add('sleeve', '소매', v.sleeve - body.arm + Math.max(0, v.shoulder - body.shoulder) / 2, it.slot === 'outer' ? 2.5 : 1.5, -3, 5 + (it.slot === 'outer' ? 1.5 : 0) + (ov ? 2 : 0), 1.2, 'cm', ['짧아요', '살짝 짧아요', '알맞아요', '손등을 덮어요'])
+      const E = EASE[pref][it.slot], ov = has(it, /오버|루즈|빅|박시|over|loose|boxy/i) ? 1 : 0, o9 = ov && pref !== 'over' ? 1 : 0, n = rf.chest ? rf.chest - body.chest + E - EASE.regular.top + o9 * 7 : E + o9 * 9
+      add('chest', '가슴 여유', v.chest - body.chest, n, Math.min(st ? -2 : 2, n - 5), n + (ov ? 11 : 14), 4, 'cm', ['끼어요', '몸에 붙어요', '편해요', '많이 커요'])
+      const si = (rf.shoulder ? rf.shoulder - body.shoulder + (it.slot === 'outer' ? 1.5 : 0) + (pref === 'over' ? 4.5 : pref === 'slim' ? -1.5 : 0) : pref === 'over' ? 6 : pref === 'slim' ? 0 : 1.5) + o9 * 4.5
+      add('shoulder', '어깨', v.shoulder - body.shoulder, si, Math.min(-2.5, si - 3), Math.max(pref === 'over' ? 13 : ov ? 11 : 7, si + 5), 3, 'cm', ['좁아요', '딱 맞아요', '잘 맞아요', '흘러내려요'])
+      if (it.slot !== 'dress') { const L = has(it, /크롭|crop/i) ? 0.33 : has(it, /코트|롱패딩|coat/i) ? 0.6 : 0.4; const ln = rf.length && !has(it, /크롭|crop/i) ? rf.length : body.h * L; add('length', '총장', v.length - ln, 0, -body.h * 0.05, body.h * 0.06, 1.2, 'cm', ['짧아요', '살짝 짧아요', '알맞아요', '길어요']) }
+      if (v.sleeve > 40) add('sleeve', '소매', rf.sleeve > 40 ? v.sleeve - rf.sleeve + ((v.shoulder - (rf.shoulder ?? v.shoulder)) / 2) + 1.5 : v.sleeve - body.arm + Math.max(0, v.shoulder - body.shoulder) / 2, it.slot === 'outer' ? 2.5 : 1.5, -3, 5 + (it.slot === 'outer' ? 1.5 : 0) + (ov ? 2 : 0), 1.2, 'cm', ['짧아요', '살짝 짧아요', '알맞아요', '손등을 덮어요'])
     } else {
-      add('waist', st ? '허리(밴딩)' : '허리 여유', v.waist - body.waist, st ? -3 : 2, st ? -15 : -1, st ? 7 : 6, 4, 'cm', ['안 잠길 수 있어요', '딱 맞아요', '편해요', '벨트가 필요해요'])
-      add('hip', '엉덩이 여유', v.hip - body.hip, EASE[pref].hip, st ? -3 : 0, 20, 2.4, 'cm', ['끼어요', '몸에 붙어요', '편해요', '넉넉해요'])
-      if (it.slot === 'bottom') { add('thigh', '허벅지', v.thigh * 2 - body.thigh, pref === 'over' ? 12 : 6, st ? -3 : 0, 26, 1.2, 'cm', ['끼어요', '붙어요', '편해요', '아주 넓어요']); if (!isShort(it)) { const ins = v.length - v.rise; add('length', '밑단', ins - body.inseam, 0, -8, 5, 1.6, 'cm', ['발목이 보여요', '복숭아뼈 위', '알맞아요', '바닥에 끌려요']) } }
+      const wi = rf.waist ? rf.waist - body.waist + (pref === 'over' ? 2 : pref === 'slim' ? -1 : 0) : st ? -3 : 2
+      add('waist', st ? '허리(밴딩)' : '허리 여유', v.waist - body.waist, wi, st ? -15 : Math.min(-1, wi - 3), st ? 7 : Math.max(6, wi + 4), 4, 'cm', ['안 잠길 수 있어요', '딱 맞아요', '편해요', '벨트가 필요해요'])
+      add('hip', '엉덩이 여유', v.hip - body.hip, rf.hip ? rf.hip - body.hip + EASE[pref].hip - EASE.regular.hip : EASE[pref].hip, st ? -3 : 0, 20, 2.4, 'cm', ['끼어요', '몸에 붙어요', '편해요', '넉넉해요'])
+      if (it.slot === 'bottom') { add('thigh', '허벅지', v.thigh * 2 - body.thigh, rf.thigh ? rf.thigh * 2 - body.thigh + (pref === 'over' ? 6 : 0) : pref === 'over' ? 12 : 6, st ? -3 : 0, 26, rf.thigh ? 2 : 1.2, 'cm', ['끼어요', '붙어요', '편해요', '아주 넓어요']); if (!isShort(it)) { const ins = v.length - v.rise; add('length', '밑단', rf.length ? v.length - rf.length : ins - body.inseam, 0, -8, 5, 1.6, 'cm', ['발목이 보여요', '복숭아뼈 위', '알맞아요', '바닥에 끌려요']) } }
     }
     return done(r, P, pen, W)
   })

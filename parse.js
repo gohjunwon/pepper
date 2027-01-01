@@ -48,8 +48,8 @@ const num = (s) => { const m = String(s ?? '').replace(/,/g, '').match(/\d+(?:\.
 const abs = (u, base) => { try { u = String(u || '').trim(); if (!u || u.startsWith('data:')) return ''; if (u.startsWith('//')) u = 'https:' + u; const x = new URL(u, base); return /^https?:$/.test(x.protocol) ? x.href : '' } catch { return '' } }
 const txt = (e) => (e?.textContent ?? '').replace(/\s+/g, ' ').trim()
 
-const M = [['length', /총\s*장|총\s*기장|전체\s*길이|옷\s*길이|기장|^길이|body length|^length/i], ['shoulder', /어깨|shoulder/i], ['chest', /가슴|품(?!질)|chest|bust/i], ['sleeve', /소매\s*(?:길이|장)?$|소매길이|팔\s*길이|화장|sleeve/i], ['waist', /허리|waist/i], ['hip', /엉덩이|힙|hip/i], ['thigh', /허벅지|thigh/i], ['rise', /밑위|rise/i], ['hem', /밑단|hem|leg opening/i], ['foot', /발\s*길이|foot|굽\s*제외|mm/i], ['heel', /굽|heel/i], ['height', /발목\s*길이|목\s*길이/i]]
-const meas = (t) => { t = t.replace(/^\s*\d+\s*/, '').replace(/\(.*?\)/g, ' ').trim(); if (!t || t.length > 22) return null; if (/소매\s*(밑단|통|단)|암홀/.test(t)) return 'x'; for (const [k, r] of M) if (r.test(t)) return k; return null }
+const M = [['length', /총\s*장|총\s*기장|총\s*길이|전체\s*길이|옷\s*길이|기장|^길이|body length|^length/i], ['shoulder', /어깨|shoulder/i], ['chest', /가슴|품(?!질)|chest|bust/i], ['sleeve', /소매\s*(?:길이|장)?$|소매길이|팔\s*길이|화장|sleeve/i], ['waist', /허리|waist/i], ['hip', /엉덩이|힙|hip/i], ['thigh', /허벅지|thigh/i], ['rise', /밑위|rise/i], ['hem', /밑단|hem|leg opening/i], ['foot', /발\s*길이|foot|굽\s*제외|mm/i], ['heel', /굽|heel/i], ['height', /발목\s*길이|목\s*길이/i]]
+export const meas = (t) => { t = t.replace(/^\s*\d+\s*/, '').replace(/\(.*?\)/g, ' ').trim(); if (!t || t.length > 22) return null; if (/소매\s*(밑단|통|단)|암홀/.test(t)) return 'x'; for (const [k, r] of M) if (r.test(t)) return k; return null }
 const val = (t) => { t = t.replace(/,/g, '.'); const r = t.match(/(\d+(?:\.\d+)?)\s*(?:-|~|–|부터)\s*(\d+(?:\.\d+)?)/); if (r) return [+r[1], +r[2]]; const m = t.match(/^\D{0,6}(\d+(?:\.\d+)?)/); return m ? +m[1] : null }
 
 /** 재는 방법: f 단면(펴 놓고 잰 너비), r 둘레 */
@@ -77,9 +77,31 @@ export function sizeTables(doc) {
   }
   return out
 }
+const LAB = /^(?:XXS|XS|S|M|L|XL|XXL|XXXL|[2-5]XL|FREE|F|ONE(?:\s*SIZE)?|OS|\d{1,3}(?:호|인치|inch)?)(?:\s*[(/]\s*[\w~-]+\s*\)?)?$/i
+/** 복사해 붙인 실측표를 읽음. 칸이 탭·줄바꿈·빈칸 어느 것으로 나뉘어 있어도, 가로세로가 바뀌어 있어도 됨 */
+export function sizePaste(text, slot, strict) {
+  const K = /(총\s*기장|총\s*길이|총\s*장|전체\s*길이|기장|어깨\s*(?:너비|넓이|단면)?|가슴\s*(?:둘레|단면|너비)?|소매\s*(?:길이|기장|장|밑단|통|단)?|화장|암홀\s*(?:단면|둘레)?|허리\s*(?:둘레|단면)?|엉덩이\s*(?:둘레|단면)?|힙\s*(?:둘레|단면)?|허벅지\s*(?:둘레|단면)?|밑위\s*(?:길이)?|밑단\s*(?:둘레|단면|너비)?|발\s*길이|굽\s*(?:높이)?)/g
+  const t = String(text).replace(/\((?:cm|inch|단위[^)]*)\)|(?<=\d)\s*cm\b|단위\s*[:：]?\s*(?:cm|센티(?:미터)?)|[±]\s*\d+(?:\s*[~-]\s*\d+)?/gi, ' ').replace(K, (m) => `\t${m.replace(/\s+/g, '')}\t`).replace(/[|,:：/](?=\s|\t|$)|(?<=\s|\t)[|:：/-](?=\s|\t|$)/g, ' ')
+  const tk = t.split(/[\t\n\r]+|\s+/).map((x) => x.trim()).filter((x) => x && !/^(cm|inch|사이즈|size|치수|단면|둘레|실측|구분|호칭)$/i.test(x)), isM = (x) => meas(x), isN = (x) => /^\d{1,3}(?:[.,]\d+)?(?:[~-]\d{1,3}(?:\.\d+)?)?$/.test(x), ways = /단면\s*(기준|측정|사이즈|치수|실측|으로)/.test(text) ? 'f' : /둘레\s*(기준|측정|사이즈|치수|실측|으로)/.test(text) ? 'r' : ''
+  const ok = (rows) => rows.length && rows.every((r) => Object.keys(r.v).length) && (!strict || (rows.every((r) => LAB.test(r.label)) && Object.keys(rows[0].v).length > 1)); let best = null
+  for (let i = 0; i < tk.length && !best; i++) {
+    if (!isM(tk[i])) continue; let n = 1; while (i + n < tk.length && isM(tk[i + n])) n++
+    const cols = tk.slice(i, i + n).map(meas), m = Object.fromEntries(cols.map((c, j) => [c, how(tk[i + j]) || ways])), rows = []
+    if (n > 1) { // 위에 항목 이름, 아래로 사이즈
+      let j = i + n; while (j + n < tk.length + 0 || j + n === tk.length - 0) { const l = tk[j], v = tk.slice(j + 1, j + 1 + n); if (!l || v.length < n || !v.every((x) => isN(x) || /^[-–x]$/i.test(x)) || (!LAB.test(l) && isN(l))) break; rows.push({ label: l, v: Object.fromEntries(cols.map((c, q) => [c, val(v[q])]).filter(([c, x]) => c !== 'x' && x != null)), m }); j += n + 1 }
+      if (ok(rows)) best = rows
+    } else { // 왼쪽에 항목 이름, 옆으로 사이즈
+      let j = i; const R = []; while (j < tk.length && isM(tk[j])) { const a = []; let q = j + 1; while (q < tk.length && isN(tk[q])) a.push(tk[q++]); if (!a.length || (R.length && a.length !== R[0].a.length)) break; R.push({ k: meas(tk[j]), w: how(tk[j]) || ways, a }); j = q }
+      const c = R[0]?.a.length, b0 = c === 1 && /^[-–]$/.test(tk[i - 1] ?? '') ? i - 1 : i, L = tk.slice(Math.max(0, b0 - (c ?? 0)), b0); if (R.length > 1 && c) { const nm = L.length === c && L.every((x) => LAB.test(x)) ? L : null; if (!nm && strict) continue; const mm = Object.fromEntries(R.map((r) => [r.k, r.w])); for (let q = 0; q < c; q++) rows.push({ label: nm?.[q] ?? (c === 1 ? 'FREE' : `사이즈 ${q + 1}`), v: Object.fromEntries(R.map((r) => [r.k, val(r.a[q])]).filter(([k, x]) => k !== 'x' && x != null)), m: mm }); if (ok(rows)) best = rows }
+    }
+    i += n - 1
+  }
+  if (!best || best.length === 1) { const r = sizeText(text); if (r.length > (best?.length ?? 0)) best = r }
+  return best ? normRows(best, slot) : null
+}
 /** "M 어깨 45 가슴 52 총장 70"처럼 글로 적힌 실측 */
 export function sizeText(t) {
-  const K = '(?:총장|총기장|기장|어깨(?:너비|단면)?|가슴(?:둘레|단면)?|소매(?:길이|장)?|허리(?:둘레|단면)?|엉덩이(?:둘레|단면)?|힙|허벅지(?:단면|둘레)?|밑위(?:길이)?|밑단(?:단면|둘레)?)', re = new RegExp(`(?<![A-Za-z0-9가-힣.])((?:XXS|XS|S|M|L|XL|XXL|2XL|3XL|FREE|F|ONE|\\d{2,3})(?:\\s*사이즈)?)\\s*[\\])]?\\s*[:\\-–]?\\s*((?:${K}\\s*[:\\-]?\\s*\\d{1,3}(?:\\.\\d+)?\\s*(?:cm)?[\\s,/·|]*){2,})`, 'gi'), rows = []; let m
+  const K = '(?:총장|총기장|총길이|기장|어깨(?:너비|단면)?|가슴(?:둘레|단면|너비)?|소매(?:길이|장)?|허리(?:둘레|단면)?|엉덩이(?:둘레|단면)?|힙|허벅지(?:단면|둘레)?|밑위(?:길이)?|밑단(?:단면|둘레)?)', re = new RegExp(`(?<![A-Za-z0-9가-힣.])((?:XXS|XS|S|M|L|XL|XXL|2XL|3XL|FREE|F|ONE|\\d{2,3})(?:\\s*사이즈)?)\\s*[\\])]?\\s*[:\\-–]?\\s*((?:${K}\\s*[:\\-]?\\s*\\d{1,3}(?:\\.\\d+)?\\s*(?:cm)?[\\s,/·|]*){2,})`, 'gi'), rows = []; let m
   while ((m = re.exec(t)) && rows.length < 12) { const v = {}, w = {}; for (const q of m[2].matchAll(new RegExp(`(${K})\\s*[:\\-]?\\s*(\\d{1,3}(?:\\.\\d+)?)`, 'g'))) { const k = meas(q[1]); if (k && k !== 'x') { v[k] = +q[2]; w[k] = how(q[1]) } } if (Object.keys(v).length > 1) rows.push({ label: m[1].replace('사이즈', '').trim(), v, m: w }) }
   return rows
 }
@@ -163,7 +185,7 @@ export function parsePage(html, url) {
     const key = (imgs[0]?.match(/\d{5,}/g) ?? []).sort((a, b) => b.length - a.length)[0]; for (const i of doc.images) { if (imgs.length > 11) break; const s = bestSrc(i); if (s && key && s.includes(key)) put(s) }
     if (imgs.length < 3) for (const i of doc.querySelectorAll('[class*=thumb] img,[class*=swiper] img,[class*=detail] img,[class*=product] img')) { if (imgs.length > 7) break; put(bestSrc(i)) }
     const slot = classify(name, (prod?.category ?? '') + ' ' + crumb) ?? classify(T.slice(0, 200)) ?? 'top', tb = sizeTables(doc).map((r) => normRows(r, slot)).sort((a, b) => a.body - b.body || Math.max(...b.rows.map((r) => Object.keys(r.v).length)) - Math.max(...a.rows.map((r) => Object.keys(r.v).length)))
-    let sz = tb[0]; if (!sz) { const r = sizeText(T); if (r.length) sz = normRows(r, slot) }
+    let sz = tb[0]; if (!sz) { const r = sizeText(T); if (r.length) sz = normRows(r, slot) } if (!sz) for (const m of T.matchAll(/총\s*장|총\s*기장|총\s*길이|허리\s*(?:단면|둘레)|어깨\s*(?:너비|단면)/g)) { const r = sizePaste(T.slice(Math.max(0, m.index - 160), m.index + 900), slot, true); if (r) { sz = r; break } }
     const mt = materials([typeof prod?.material === 'string' ? prod.material : '', prod?.description ?? '', T].join(' ')), f = facts(doc, (prod?.description ?? '') + ' ' + T, name)
     const mv = T.match(/모델[^.]{0,40}?(\d{3})\s*cm[^.]{0,30}?(\d{2})\s*kg[^.]{0,40}?(XS|S|M|L|XL|FREE|\d{2,3})/i)
     return { type: 'product', items: [{ name: name.slice(0, 90) || '이름 없는 상품', brand: brandOf(), price: now, url, imgs, slot, sizes: sz?.rows ?? [], bodyChart: !!sz?.body, material: mt, ...f, model: mv ? `모델 ${mv[1]}cm ${mv[2]}kg, ${mv[3]} 착용` : '', full: true, words: (name + ' ' + (typeof prod?.category === 'string' ? prod.category : '') + ' ' + crumb).slice(0, 300) }] }

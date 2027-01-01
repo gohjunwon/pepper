@@ -66,6 +66,18 @@ const K = {
     [2.25, { ...easy, yaw: 147, aw: 154, bw: 140, bh: 12, pr: 3, x: 2, cr: -3, cy: -24, hy: -76, hr: 5, hp: 2, oa: 5, ob: 5 }]],
     back: [[0.55, { ...easy, yaw: 110, aw: 96, bw: 126, al: 4, hy: -52, cy: -14, oa: 7, ob: 7 }], [1.05, { ...easy, yaw: 42, aw: 14, bw: 58, bl: 5, hy: -24, cy: -6, sa: 8, sb: -8, oa: 6, ob: 6 }], [1.65, {}]] },
 }
+// 한 바퀴 돌아보기: 룩북 영상에서 잰 대로 90도를 0.8~1초에 돌고 1초 넘게 멈춤. 머리가 먼저 가고, 두 발은 번갈아 디디며, 팔은 조금 늦게 따라와 가라앉음
+{
+  const keys = [[0, {}], [0.4, { ...easy, x: -1.6, pr: -1.6, cr: 1.5, hy: 6 }]], rest = [
+    { hy: -28, hr: 2, cy: -7, pr: 2.6, cr: -3.4, x: 1.6, bh: 5 }, // 옆: 얼굴은 보는 사람 쪽에 남음
+    { hy: 0, hp: -1, cy: 2, pr: -2.8, cr: 3.2, x: -1.4, ah: 4 }, // 뒤
+    { hy: 26, hr: -2, cy: 7, pr: -2.4, cr: 3, x: -1.4, ah: 5 }, // 반대 옆
+    { hy: 0, pr: 2.4, cr: -3.4, x: 1.8, au: 0.5, ak: 6, az: 5, at: -9 }]
+  let t = 0.4; for (let i = 0; i < 4; i++) { const a = i * 90, b = a + 90, r = rest[i], e = { ...easy, ea: 20, eb: 20, oa: 4, ob: 4 }
+    keys.push([t + 0.26, { ...e, yaw: a + 14, aw: a + 40, al: 4.5, bw: a + 2, hy: 30, cy: 9, x: 0.6, oa: 7, ob: 7 }], [t + 0.52, { ...e, yaw: a + 50, aw: a + 84, bw: a + 22, hy: 24, cy: 8, x: 0.4, oa: 9, ob: 9, sa: 7, sb: -7 }], [t + 0.78, { ...e, yaw: a + 80, aw: b, bw: a + 66, bl: 4.5, hy: 8, cy: 3, oa: 8, ob: 8, sa: 3, sb: -3 }], [t + 1.02, { ...e, yaw: b, aw: b, bw: b - 4, hy: (r.hy ?? 0) * 0.5, cy: 0, oa: 5, ob: 5, sa: -3, sb: 3 }])
+    const H = i === 3 ? 0.9 : 1.35; keys.push([t + 1.5, { ...e, yaw: b, aw: b, bw: b - 2, ...r }], [t + 1.02 + H, { ...e, yaw: b + 1, aw: b, bw: b - 2, ...r, hy: (r.hy ?? 0) * 1.12, x: r.x * 1.2 }]); t += 1.02 + H }
+  const end = { yaw: 360, aw: 360, bw: 360 }; K.tour = { hold: 0.05, keys: [...keys, [t + 0.7, end]], back: [[0.05, end]] }
+}
 const LEAD = { hy: -0.11, hr: -0.09, hp: -0.09, x: -0.04, pr: 0, cy: 0.05, cr: 0.05, ha: 0.06, hb: 0.12, pa: 0.05, pb: 0.13, ca: 0.05, cb: 0.05, ra: 0.06, rb: 0.06, sa: 0.12, sb: 0.12, oa: 0.06, ob: 0.06, ea: 0.1, eb: 0.1, ga: 0.16, gb: 0.16, na: 0.02, nb: 0.02, bx: 0.2, bz: 0.2, bu: 0.2, bk: 0.2, bt: 0.2, bw: 0.06 } // 머리가 먼저, 팔과 손가락은 조금 늦게
 /** 열쇠 자세 사이를 멈춤 없이 잇는 곡선(지나치게 튀지 않게 기울기를 조임) */
 function sample(keys, t, k, lag = 0) {
