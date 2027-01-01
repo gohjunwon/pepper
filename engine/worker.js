@@ -49,6 +49,25 @@ function pose(img, blank) {
   const r = lm.detect(x.getImageData(0, 0, img.w, img.h)), p = r.landmarks?.[0]
   return p ? p.map((q) => ({ x: q.x * img.w, y: q.y * img.h, v: q.visibility ?? 1, z: q.z })) : null
 }
+/** 찍은 사진을 바로 세우고 인물을 가운데에 알맞은 크기로 맞춤. 사진 밖으로 나간 자리는 둘레 색으로 흐리게 채움 */
+const mid2 = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
+function turned(img, q) { const s = q % 2, w = s ? img.h : img.w, h = s ? img.w : img.h, c = new OffscreenCanvas(w, h), x = c.getContext('2d', { willReadFrequently: true }); x.translate(w / 2, h / 2); x.rotate(q * Math.PI / 2); x.drawImage(img.c, -img.w / 2, -img.h / 2); return { w, h, c, d: null } }
+function align(img) {
+  const up = (P) => { const s = mid2(P[11], P[12]), h = mid2(P[23], P[24]); return (h.y - s.y) / (Math.hypot(h.x - s.x, h.y - s.y) || 1) }, good = (P) => P && up(P) > 0.8 && P[0].y < mid2(P[23], P[24]).y
+  let P = pose(img); if (!good(P)) for (const q of [1, 3, 2]) { const t = turned(img, q), p = pose(t); if (good(p)) { img = t; P = p; break } } // 눕거나 거꾸로 저장된 사진
+  if (!P) return { img, P }
+  const S = mid2(P[11], P[12]), Hp = mid2(P[23], P[24]), A = mid2(P[27], P[28]), T = Math.hypot(S.x - Hp.x, S.y - Hp.y); if (T < 20) return { img, P }
+  const foot = Math.max(P[29].y, P[30].y, P[31].y, P[32].y), cut = foot > img.h * 0.992 || Math.min(P[27].v, P[28].v) < 0.2, low = cut ? Hp : A, a0 = Math.atan2(low.x - S.x, low.y - S.y), D = Math.PI / 180, tilt = Math.abs(a0) < 0.8 * D || Math.abs(a0) > 24 * D ? 0 : a0 * (cut ? 0.6 : 1) // 몸의 세로축이 선 정도
+  const cs = Math.cos(tilt), sn = Math.sin(tilt), rot = (p) => ({ x: p.x * cs - p.y * sn, y: p.x * sn + p.y * cs }), Q = P.map(rot), xs = Q.map((p) => p.x), ys = Q.map((p) => p.y), q = mid2(Q[11], Q[12]), qh = mid2(Q[23], Q[24])
+  const top = Math.min(...ys) - T * 0.34, bot = cut ? rot({ x: Hp.x, y: img.h }).y - Math.abs(sn) * T * 0.7 : Math.max(Q[29].y, Q[30].y, Q[31].y, Q[32].y) + T * 0.05, tall = bot - top, half = Math.max(tall * 0.29, Math.max(...xs) - (q.x + qh.x) / 2 + T * 0.3, (q.x + qh.x) / 2 - Math.min(...xs) + T * 0.3)
+  const Hh = tall / (cut ? 0.945 : 0.9), y0 = top - Hh * (cut ? 0.055 : 0.045), Ww = Math.min(Hh * 0.95, Math.max(Hh * 0.64, half * 2)), cx = (q.x + qh.x) / 2, h = 1040, k = h / Hh, w = Math.round(Ww * k / 2) * 2
+  const c = new OffscreenCanvas(w, h), x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.setTransform(k * cs, k * sn, -k * sn, k * cs, (-(cx - Ww / 2)) * k, -y0 * k)
+  const tw = Math.max(6, Math.round(img.w / 60)), th = Math.max(6, Math.round(img.h / 60)), t1 = new OffscreenCanvas(tw * 4, th * 4), t2 = new OffscreenCanvas(tw, th); { const a = t1.getContext('2d'), b = t2.getContext('2d'); a.imageSmoothingQuality = b.imageSmoothingQuality = 'high'; a.drawImage(img.c, 0, 0, tw * 4, th * 4); b.drawImage(t1, 0, 0, tw, th) }
+  for (const u of [-1, 0, 1]) for (const v of [-1, 0, 1]) { if (!u && !v) continue; x.save(); x.translate(u < 0 ? 0 : u ? img.w * 2 : 0, v < 0 ? 0 : v ? img.h * 2 : 0); x.scale(u ? -1 : 1, v ? -1 : 1); x.drawImage(t2, 0, 0, img.w, img.h); x.restore() } x.drawImage(img.c, 0, 0)
+  const o = { w, h, c, d: x.getImageData(0, 0, w, h).data }, P2 = pose(o), back = P.map((p) => { const r = rot(p); return { x: (r.x - cx + Ww / 2) * k, y: (r.y - y0) * k, v: p.v, z: p.z } })
+  const same = good(P2) && [0, 11, 12, 23, 24].every((i) => Math.hypot(P2[i].x - back[i].x, P2[i].y - back[i].y) < T * k * 0.3) // 다시 찾은 사람이 옆 사람이면 처음 찾은 자리를 씀
+  return { img: o, P: same ? P2 : back, tilt: tilt / D }
+}
 async function parse(img, [bx, by, bw, bh]) {
   const S = 512, c = new OffscreenCanvas(S, S), x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, S, S); x.imageSmoothingQuality = 'high'
   x.drawImage(img.c, bx, by, bw, bh, 0, 0, S, S); const d = x.getImageData(0, 0, S, S).data, f = new Float32Array(3 * S * S), M = [0.485, 0.456, 0.406], D = [0.229, 0.224, 0.225]
@@ -74,13 +93,13 @@ const facing = (P) => { if (P[11].x >= P[12].x) return P; const o = P.slice(); f
 
 const ops = {
   async person({ blob, cm }) {
-    await ready; const img = await toImg(blob, 1180, 1000), P = pose(img); if (!P) throw new Error('사진에서 사람을 찾지 못했습니다. 정면으로 서 있는 전신 사진을 올려 주세요.')
+    await ready; const raw = await toImg(blob, 1900, 1000), { img, P, tilt } = align(raw); if (!P) throw new Error('사진에서 사람을 찾지 못했습니다. 정면으로 서 있는 전신 사진을 올려 주세요.')
     const xs = P.map((q) => q.x), ys = P.map((q) => q.y), T = Math.abs((P[23].y + P[24].y - P[11].y - P[12].y) / 2)
     if (T < 40) throw new Error('사람이 너무 작거나 앉아 있는 사진입니다. 서 있는 전신 사진을 올려 주세요.')
     const x0 = Math.max(0, Math.floor(Math.min(...xs) - T * 0.35)), x1 = Math.min(img.w, Math.ceil(Math.max(...xs) + T * 0.35)), y0 = Math.max(0, Math.floor(Math.min(...ys) - T * 0.55)), y1 = Math.min(img.h, Math.ceil(Math.max(...ys) + T * 0.25)), bx = [x0, y0, x1 - x0, y1 - y0]
     const [o, pw, ph] = await parse(img, bx)
     person = readyPerson(readPerson(img, P, o, pw, ph, bx, cm)); hairTone(person); person.raw = { img, P, o, pw, ph, bx }
-    const p = person; return { w: p.w, h: p.h, warn: p.warn, full: p.full, top: p.top / p.h, heel: p.heel / p.h, px: p.px, cm, shoulder: p.shW / p.px + 5, tone: p.tone, wears: Object.fromEntries(['top', 'bottom', 'dress', 'shoes', 'hat', 'glasses'].map((k) => { let s = 0; for (let i = 0; i < p.m[k].length; i += 5) s += p.m[k][i]; return [k, s * 5 / p.m[k].length > (k === 'glasses' ? 0.0004 : 0.002)] })) }
+    const p = person; return { w: p.w, h: p.h, tilt, photo: await img.c.convertToBlob({ type: 'image/jpeg', quality: 0.93 }), warn: p.warn, full: p.full, top: p.top / p.h, heel: p.heel / p.h, px: p.px, cm, shoulder: p.shW / p.px + 5, tone: p.tone, wears: Object.fromEntries(['top', 'bottom', 'dress', 'shoes', 'hat', 'glasses'].map((k) => { let s = 0; for (let i = 0; i < p.m[k].length; i += 5) s += p.m[k][i]; return [k, s * 5 / p.m[k].length > (k === 'glasses' ? 0.0004 : 0.002)] })) }
   },
   async height({ cm }) { if (!person) return null; const r = person.raw; person = readyPerson(readPerson(r.img, r.P, r.o, r.pw, r.ph, r.bx, cm)); hairTone(person); person.raw = r; return { px: person.px, top: person.top / person.h, heel: person.heel / person.h, cm } },
   /** 상품 사진이 앞인지 뒤인지: 얼굴과 어깨의 좌우로 가름 */

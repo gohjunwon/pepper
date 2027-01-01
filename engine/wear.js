@@ -312,7 +312,9 @@ export function compose(p, items, B, opt, log = {}) {
   const waistY = p.crotch.y - 24 * px, body = bodyHalf(p, B), ax = axis(p), neckY = p.sh.y + 3 * px
   const paint = (i, c, a) => { for (let k = 0; k < 3; k++) out[i * 3 + k] = lerp(out[i * 3 + k], c[k], a) }
   const tone = p.tone, noSkin = plane(n), legHem = info.bottom ? info.bottom.hem : info.dress ? info.dress.hem : 0
-  if (opt.backdrop) for (let i = 0; i < n; i++) { const a = p.person[i], u = 1 - a; if (u > 0.002) for (let k = 0; k < 3; k++) out[i * 3 + k] = lerp(back[i * 3 + k], clamp((out[i * 3 + k] - p.plate[i * 3 + k] * u) / Math.max(a, 0.15)), a) }
+  if (opt.backdrop && !p.solid) { // 배경을 지울 때 떨어져 남는 작은 조각은 빼고 인물 덩어리만
+    const s = (p.solid = Float32Array.from(p.person)), lb = new Int32Array(n), ar = [0]; for (let i0 = 0; i0 < n; i0++) { if (lb[i0] || s[i0] < 0.06) continue; const st = [i0]; lb[i0] = ar.length; let c = 0; while (st.length) { const i = st.pop(), x = i % W; c++; for (const j of [x ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) if (j >= 0 && j < n && !lb[j] && s[j] >= 0.06) { lb[j] = lb[i]; st.push(j) } } ar.push(c) } const mx = Math.max(...ar); for (let i = 0; i < n; i++) if (ar[lb[i]] < mx * 0.02) s[i] = 0 }
+  if (opt.backdrop) for (let i = 0; i < n; i++) { const a = p.solid[i], u = 1 - a; if (u > 0.002) for (let k = 0; k < 3; k++) out[i * 3 + k] = lerp(back[i * 3 + k], clamp((out[i * 3 + k] - p.plate[i * 3 + k] * u) / Math.max(a, 0.15)), a) }
   const grow = (s) => { const q = box(s, W, H, Math.max(2, px * 0.95)); for (let i = 0; i < n; i++) q[i] = Math.max(s[i], smooth(0.02, 0.2, q[i])); return q }
   const rim = (() => { // 새 윗옷의 위쪽 선
     const T = L.filter((l) => l.part === 'torso'); if (!T.length) return null; const e = new Float32Array(W).fill(1e9); for (let x = 0; x < W; x++) for (let y = Math.max(0, Math.round(p.chin.y - 2 * px)); y < p.sh.y + 14 * px && y < H; y++) if (T.some((l) => l.d[(y * W + x) * 4 + 3] > 0.5)) { e[x] = y; break }
@@ -469,6 +471,12 @@ export function compose(p, items, B, opt, log = {}) {
   if (newTop || newBottom) { // 몸과 이어지지 않은 채 남은 조각(들고 있던 가방 끈, 우산 손잡이)은 배경으로
     const on = plane(n); for (let i = 0; i < n; i++) on[i] = cover[i] > 0.4 ? 1 : 0; const k = keepBig(on, W, H, 0.06), x = plane(n), own = [p.a, p.b].flatMap((S) => [S.an, S.toe, S.heel, S.wr, S.hand, S.kn]), mine = (i) => own.some((q) => Math.hypot(q.x - i % W, q.y - (i / W | 0)) < 9 * px); let c = 0; for (let i = 0; i < n; i++) if (on[i] && k[i] < 0.5 && !mine(i)) { x[i] = 1; c++ }
     if (c) { const e = grow(x); for (let i = 0; i < n; i++) { const a = e[i] * (k[i] > 0.5 ? 0 : 1) * (1 - smooth(0.02, 0.3, box1(k, i, W, H))); if (a > 0.01) { paint(i, [back[i * 3], back[i * 3 + 1], back[i * 3 + 2]], a); cover[i] *= 1 - a } } } }
+  if (opt.backdrop && !opt.bare && !opt.keep) { // 단색 배경에서는 지운 물건의 테두리 선, 옆 사람 조각이 눈에 띄므로 한 번 더 걷어 냄
+    const M = plane(n); for (let i = 0; i < n; i++) M[i] = Math.max(Math.abs(out[i * 3] - back[i * 3]), Math.abs(out[i * 3 + 1] - back[i * 3 + 1]), Math.abs(out[i * 3 + 2] - back[i * 3 + 2])) > 0.03 ? 1 : 0
+    const r0 = 0.9 * px, D = box(box(M, W, H, r0), W, H, r0), hr = box(m.hair, W, H, 1.2 * px), core = new Int32Array(n), ar = [0], hit = [0], own = [p.nose, p.neck, p.sh, p.hip, ...[p.a, p.b].flatMap((S) => [S.sh, S.el, S.wr, S.hand, S.hip, S.kn, S.an, S.toe, S.heel])], near = (i, r) => own.some((q) => Math.hypot(q.x - i % W, q.y - (i / W | 0)) < r * px)
+    for (let s = 0; s < n; s++) { if (core[s] || D[s] < 0.42) continue; const st = [s], id = ar.length; core[s] = id; let c = 0, h = 0; while (st.length) { const i = st.pop(), x = i % W; c++; if (!h && c % 7 === 0 && near(i, 7)) h = 1; for (const j of [x ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) if (j >= 0 && j < n && !core[j] && D[j] >= 0.42) { core[j] = id; st.push(j) } } ar.push(c); hit.push(h) }
+    const mx = Math.max(...ar), good = plane(n); for (let i = 0; i < n; i++) if (core[i] && (ar[core[i]] > mx * 0.5 || hit[core[i]])) good[i] = 1; const R = box(box(good, W, H, 1.1 * px), W, H, 1.1 * px)
+    for (let i = 0; i < n; i++) { if (!M[i]) continue; const a = (1 - smooth(0.015, 0.1, R[i])) * (1 - (R[i] > 0.001 ? smooth(0.1, 0.4, hr[i]) : 0)); if (a > 0.01) { for (let k = 0; k < 3; k++) out[i * 3 + k] = lerp(out[i * 3 + k], back[i * 3 + k], a); cover[i] *= 1 - a } } }
   const o8 = new Uint8ClampedArray(n * 4); for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) o8[i * 4 + k] = out[i * 3 + k] * 255 + 0.5; o8[i * 4 + 3] = 255 }
   const pick = (f, N) => { const s = plane(n); for (const l of L) if (f(l)) { const q = l.sl ?? l.d, w = l.sl ? 1 : 4; for (let i = 0; i < n; i++) s[i] = Math.max(s[i], q[i * w + w - 1]) } return s }
   const armTex = opt.keep && newTop && !opt.bare ? [0, 1].map((k) => { // 포즈용: 한쪽 팔 전체(살 → 안쪽 소매 → 바깥 소매)
@@ -483,11 +491,11 @@ export function compose(p, items, B, opt, log = {}) {
 }
 
 export function studio(W, H, hex, p) {
-  const c = [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255), o = new Float32Array(W * H * 3), fy = Math.min(H * 0.97, p.heel - 3 * p.px), cx = p.hip.x
+  const c = [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255), o = new Float32Array(W * H * 3), base = clamp(p.bot ?? p.heel, p.heel, p.heel + 9 * p.px), fy = Math.min(H * 0.97, base - 4 * p.px), cx = p.hip.x, lc = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11, soft = lerp(1, 0.25, smooth(0.9, 1, lc)), dark = 1 - smooth(0.05, 0.3, lc) // 하양은 하얗게, 검정은 몸 뒤만 살짝 밝게
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const v = 1 - 0.1 * ((x - W / 2) / W) ** 2 - 0.06 * (y / H) + (y > fy ? 0.03 * smooth(fy, fy + 6 * p.px, y) : 0)
-    const e = Math.hypot((x - cx) / (30 * p.px), (y - p.heel + p.px) / (3.4 * p.px)), s = 1 - 0.34 * Math.exp(-e * e * 1.6)
-    for (let k = 0; k < 3; k++) o[(y * W + x) * 3 + k] = clamp(c[k] * v * s)
+    const v = 1 - soft * (0.1 * ((x - W / 2) / W) ** 2 + 0.06 * (y / H) - (y > fy ? 0.03 * smooth(fy, fy + 6 * p.px, y) : 0)), gl = dark * 0.11 * Math.exp(-(((x - cx) / (W * 0.42)) ** 2) - (((y - H * 0.45) / (H * 0.42)) ** 2))
+    const e = Math.hypot((x - cx) / (30 * p.px), (y - base + 1.4 * p.px) / (3 * p.px)), s = 1 - 0.3 * Math.exp(-e * e * 1.6)
+    for (let k = 0; k < 3; k++) o[(y * W + x) * 3 + k] = clamp((c[k] * v + gl) * s)
   }
   return o
 }
