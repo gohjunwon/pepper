@@ -69,6 +69,9 @@ async function cutout(img) {
   const o = new Float32Array(S * S); for (let i = 0; i < o.length; i++) o[i] = (r[i] - lo) / (hi - lo || 1); return resizePlane(o, S, S, img.w, img.h)
 }
 
+/** 왼쪽·오른쪽이 뒤바뀐 자세(뒤집은 뒷모습)를 앞모습의 순서로 맞춤 */
+const facing = (P) => { if (P[11].x >= P[12].x) return P; const o = P.slice(); for (const [a, b] of [[1, 4], [2, 5], [3, 6], [7, 8], [9, 10], ...Array.from({ length: 11 }, (_, k) => [11 + k * 2, 12 + k * 2])]) { o[a] = P[b]; o[b] = P[a] } return o }
+
 const ops = {
   async person({ blob, cm }) {
     await ready; const img = await toImg(blob, 1180, 1000), P = pose(img); if (!P) throw new Error('사진에서 사람을 찾지 못했습니다. 정면으로 서 있는 전신 사진을 올려 주세요.')
@@ -80,23 +83,29 @@ const ops = {
     const p = person; return { w: p.w, h: p.h, warn: p.warn, full: p.full, top: p.top / p.h, heel: p.heel / p.h, px: p.px, cm, shoulder: p.shW / p.px + 5, tone: p.tone, wears: Object.fromEntries(['top', 'bottom', 'dress', 'shoes', 'hat', 'glasses'].map((k) => { let s = 0; for (let i = 0; i < p.m[k].length; i += 5) s += p.m[k][i]; return [k, s * 5 / p.m[k].length > (k === 'glasses' ? 0.0004 : 0.002)] })) }
   },
   async height({ cm }) { if (!person) return null; const r = person.raw; person = readyPerson(readPerson(r.img, r.P, r.o, r.pw, r.ph, r.bx, cm)); hairTone(person); person.raw = r; return { px: person.px, top: person.top / person.h, heel: person.heel / person.h, cm } },
-  async garment({ id, blob, slot, name }) {
-    await ready; const img = await toImg(blob, 760); const p0 = ['ring', 'glasses', 'socks', 'hat', 'shoes', 'bag'].includes(slot) ? null : pose(img, true)
-    const poses = p0 ? [p0] : []
+  /** 상품 사진이 앞인지 뒤인지: 얼굴과 어깨의 좌우로 가름 */
+  async face({ blob }) {
+    await ready; const img = await toImg(blob, 520), P = pose(img, true), [o, pw, ph] = await parse(img, [0, 0, img.w, img.h]), n = pw * ph, A = (...c) => { let s = 0; for (const k of c) for (let i = 0; i < n; i++) s += o[k * n + i]; return s / n }, face = A(11), hair = A(2), skin = face + A(12, 13, 14, 15), T = P ? Math.abs(P[23].y + P[24].y - P[11].y - P[12].y) / 2 || 1 : 1, dx = P ? (P[11].x - P[12].x) / T : 0
+    const on = !!P && Math.min(P[11].v, P[12].v) > 0.5 && skin + hair > 0.006; return { view: !on ? 'flat' : Math.abs(dx) < 0.3 ? 'side' : dx < 0 && face < 0.004 ? 'back' : hair > 0.004 && face < hair * 0.06 && P[0].y > 2 ? 'back' : 'front', dx, face, hair, skin }
+  },
+  async garment({ id, blob, slot, name, back }) {
+    await ready; const img = await toImg(blob, 760); if (back) { const c = new OffscreenCanvas(img.w, img.h), x = c.getContext('2d', { willReadFrequently: true }); x.translate(img.w, 0); x.scale(-1, 1); x.drawImage(img.c, 0, 0); img.c = c; img.d = x.getImageData(0, 0, img.w, img.h).data } // 뒤에서 찍은 사진은 좌우를 뒤집으면 앞에서 본 좌표와 같아짐
+    const p0 = ['ring', 'glasses', 'socks', 'hat', 'shoes', 'bag'].includes(slot) ? null : pose(img, true)
+    const poses = p0 ? [back ? facing(p0) : p0] : []
     if (['top', 'outer', 'dress'].includes(slot) && (!p0 || p0[0].y < img.h * 0.03 || p0[0].v < 0.9)) { // 얼굴이 잘린 착용 사진은 위아래를 넓혀 한 번 더 찾음
-      const t = Math.round(img.h * 0.3), c = new OffscreenCanvas(Math.round(img.w * 1.3), Math.round(img.h * 1.9)), x = c.getContext('2d'), l = Math.round(img.w * 0.15); x.fillStyle = '#e8e8e8'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img.c, l, t); const q = pose({ c, w: c.width, h: c.height }); if (q) poses.push(q.map((v) => ({ ...v, x: v.x - l, y: v.y - t })))
+      const t = Math.round(img.h * 0.3), c = new OffscreenCanvas(Math.round(img.w * 1.3), Math.round(img.h * 1.9)), x = c.getContext('2d'), l = Math.round(img.w * 0.15); x.fillStyle = '#e8e8e8'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img.c, l, t); const q = pose({ c, w: c.width, h: c.height }); if (q) poses.push((back ? facing(q) : q).map((v) => ({ ...v, x: v.x - l, y: v.y - t })))
     }
     const [o, pw, ph] = await parse(img, [0, 0, img.w, img.h])
     const g = await readGarment(img, poses, o, pw, ph, [0, 0, img.w, img.h], slot, name, () => cutout(img)); if (!g.ok) return g
     store.set(id, g); const [x0, y0, x1, y1] = g.bb, w = x1 - x0 + 1, h = y1 - y0 + 1, s = Math.min(1, 240 / Math.max(w, h)), c = new OffscreenCanvas(w, h), D = new Uint8ClampedArray(w * h * 4)
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = ((y + y0) * g.w + x + x0) * 4, j = (y * w + x) * 4, a = g.tex[i + 3]; for (let k = 0; k < 3; k++) D[j + k] = a > 0.003 ? g.tex[i + k] / a * 255 : 0; D[j + 3] = a * 255 }
     c.getContext('2d').putImageData(new ImageData(D, w, h), 0, 0); const t = new OffscreenCanvas(Math.max(1, w * s | 0), Math.max(1, h * s | 0)), q = t.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(c, 0, 0, t.width, t.height)
-    return { ok: true, thumb: await t.convertToBlob({ type: 'image/webp', quality: 0.9 }), colors: g.colors, score: g.score, worn: g.worn, cut: g.cut, dbg: self.DBG && { t: [g.tipA, g.tipB, g.pitA, g.pitB].map((q) => q && [Math.round(q.x), Math.round(q.y)]), hem: g.hemY, bb: g.bb, w: g.w, h: g.h, sl: [g.slA?.pts, g.slB?.pts], neck: [g.neckA, g.neckB, g.neckDepth], pose: !!g.spx } }
+    return { ok: true, thumb: await t.convertToBlob({ type: 'image/webp', quality: 0.9 }), colors: g.colors, score: g.score, worn: g.worn, cut: g.cut, sideOn: !!g.sideOn, sig: (() => { const N = 24, s = new OffscreenCanvas(N, N), q = s.getContext('2d', { willReadFrequently: true }); q.imageSmoothingQuality = 'high'; q.drawImage(c, 0, 0, N, N); return [...q.getImageData(0, 0, N, N).data] })(), ratio: h / w, dbg: self.DBG && { t: [g.tipA, g.tipB, g.pitA, g.pitB].map((q) => q && [Math.round(q.x), Math.round(q.y)]), hem: g.hemY, bb: g.bb, w: g.w, h: g.h, sl: [g.slA?.pts, g.slB?.pts], neck: [g.neckA, g.neckB, g.neckDepth], pose: !!g.spx } }
   },
-  async drop({ id }) { store.delete(id) },
+  async drop({ id }) { store.delete(id); store.delete(id + ':b') },
   async has({ ids }) { return ids.filter((i) => !store.has(i)) },
   async rig({ items, body, opt }) { // 포즈용 층
-    await ready; if (!person) return null; const t = performance.now(), r = rig(person, items.map((i) => ({ ...i, g: store.get(i.id) })).filter((i) => i.g), body, opt ?? {}); r.ms = Math.round(performance.now() - t); return r
+    await ready; if (!person) return null; const t = performance.now(), r = rig(person, items.map((i) => ({ ...i, g: store.get(i.id), gb: store.get(i.id + ':b') })).filter((i) => i.g), body, opt ?? {}); r.ms = Math.round(performance.now() - t); return r
   },
   async wear({ items, body, opt }) {
     await ready; if (!person) return null; const t = performance.now()

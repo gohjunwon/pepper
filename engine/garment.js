@@ -16,7 +16,7 @@ function trust(P, al, w, h, [x0, y0, x1, y1], slot) {
 }
 
 export async function readGarment(img, poses, prob, pw, ph, bx, slot, name = '', cutout = async () => null) {
-  const { w, h, d } = img, n = w * h, gray = lum(d, n), pose = poses[0] ?? null
+  const { w, h, d } = img, n = w * h, gray = lum(d, n); let pose = poses[0] ?? null
   const m = groups(prob, pw, ph, bx, w, h, gray)
   let area = {}; for (const k in m) { let s = 0; for (let i = 0; i < n; i++) s += m[k][i]; area[k] = s / n }
   // 바탕색이 고른 상품 사진인지
@@ -33,6 +33,11 @@ export async function readGarment(img, poses, prob, pw, ph, bx, slot, name = '',
   }
   const bg = grad ?? ((i, k) => med[k])
   const vis = (i) => (pose ? pose[i].v : 0)
+  if (['top', 'outer', 'dress'].includes(slot) && uniform && pose) { // 옷에 인쇄된 사람 그림을 입은 사람으로 잘못 보지 않게: 찾은 어깨가 옷 너비보다 훨씬 좁고 옷 안쪽에 있으면 무늬
+    const A = pose[11].x < pose[12].x ? pose[11] : pose[12], Z = A === pose[11] ? pose[12] : pose[11], y = clamp(Math.round((A.y + Z.y) / 2), 0, h - 1); let l = -1, e = -1; for (let x = 0; x < w; x++) { let q = 0; for (let k = 0; k < 3; k++) q = Math.max(q, Math.abs(d[(y * w + x) * 4 + k] - bg(y * w + x, k))); if (q > 18) { if (l < 0) l = x; e = x } }
+    let top0 = 0; for (let y2 = 0; y2 < h; y2 += 2) { let c = 0; for (let x = 0; x < w; x += 2) { let q = 0; for (let k = 0; k < 3; k++) q = Math.max(q, Math.abs(d[(y2 * w + x) * 4 + k] - bg(y2 * w + x, k))); if (q > 18) c++ } if (c > w * 0.02) { top0 = y2; break } } // 그림 속 얼굴 위로 옷이 한참 더 있으면 인쇄된 그림
+    if (e > l && pose[0].y - top0 > ((A.y + Z.y) / 2 - pose[0].y) * 1.7 && (Z.x - A.x) / (e - l) < 0.46 && Math.min(A.x - l, e - Z.x) / (e - l) > 0.16) { const o = m[slot === 'dress' ? 'dress' : 'top']; for (const k of ['skin', 'arms', 'legs', 'hair', 'shoes', 'hat', 'glasses', 'bag', 'bottom', slot === 'dress' ? 'top' : 'dress']) for (let i = 0; i < n; i++) { o[i] = Math.min(1, o[i] + m[k][i]); m[k][i] = 0 } for (const k in m) { let t = 0; for (let i = 0; i < n; i++) t += m[k][i]; area[k] = t / n } pose = null; poses = [] }
+  }
   const people = area.skin + area.arms + area.legs + area.hair
   const small = ['shoes', 'hat', 'glasses', 'ring', 'socks'].includes(slot)
   const worn = !transparent && (small ? people > 0.03 : people > 0.012 && !!pose && Math.min(vis(11), vis(12)) > 0.5 && (slot === 'bottom' || slot === 'skirt' ? Math.min(vis(23), vis(24)) > 0.4 : true))
@@ -43,26 +48,30 @@ export async function readGarment(img, poses, prob, pw, ph, bx, slot, name = '',
     let a = 0, b = 0, c = 0, e = 0; for (let i = 0; i < n; i += 3) { const y = i / w | 0, t = m.top[i] + m.dress[i]; a += t * y; b += t; c += m.skin[i] * y; e += m.skin[i] } asHat = a / b < c / e - h * 0.05
     if (asHat) { for (let i = 0; i < n; i++) cls[i] = Math.max(cls[i], m.top[i], m.dress[i]); cA += area.top + area.dress }
   }
-  let al, F = null
+  let al, F = null, print = false
   const low = slot === 'bottom' || slot === 'skirt', skinny = (i) => { const R = d[i * 4], G = d[i * 4 + 1], B = d[i * 4 + 2]; return R > 70 && R > G && G > B * 0.95 && R - B > 24 && R - B < 130 }
   let other = 0; for (const k of ['skin', 'arms', 'hair', 'shoes', 'hat', 'top', 'dress', 'bottom', 'bag']) if (!(NEED[slot] ?? []).includes(k)) other += area[k]
   const ctx = other > 0.012, cloth = area.top + area.dress + area.bottom
   if (transparent) { al = plane(n); for (let i = 0; i < n; i++) al[i] = d[i * 4 + 3] / 255 }
-  else if (worn && !small && !low && cA > 0.05 && cA > cloth * 0.45) { const r = Math.max(2, Math.round(Math.min(w, h) * 0.006)), b = guided(gray, box(box(cls, w, h, r), w, h, r), w, h, Math.max(3, Math.round(Math.min(w, h) * 0.011)), 1.5e-4); al = plane(n); for (let i = 0; i < n; i++) al[i] = smooth(0.48, 0.76, b[i]) } // 영역 정보의 오돌토돌한 가장자리를 고르게
+  else if (worn && !small && !low && cA > 0.05 && cA > cloth * 0.45) { const r = Math.max(2, Math.round(Math.min(w, h) * 0.006)), b = guided(gray, box(box(cls, w, h, r), w, h, r), w, h, Math.max(3, Math.round(Math.min(w, h) * 0.011)), 1.5e-4); al = plane(n); for (let i = 0; i < n; i++) al[i] = smooth(0.48, 0.76, b[i]); growCloth(d, al, m, NEED[slot] ?? [], w, h, gray) } // 영역 정보의 오돌토돌한 가장자리를 고르게
   else {
     // 앞에 있는 물체를 통째로 오려 낸 뒤(F), 옷이 아닌 것(살, 머리, 신발, 다른 옷)을 뺌
     const need = !uniform || ctx || cA > 0.2; F = need ? await cutout() : null; if (F) F = guided(gray, F, w, h, 3, 2e-4)
     if (uniform) {
       const dist = plane(n); for (let i = 0; i < n; i++) dist[i] = Math.max(Math.abs(d[i * 4] - bg(i, 0)), Math.abs(d[i * 4 + 1] - bg(i, 1)), Math.abs(d[i * 4 + 2] - bg(i, 2))) / 255
-      const soft = box(dist, w, h, 1), out = new Uint8Array(n), st = new Int32Array(n), T = 0.05; let t = 0
+      const soft = box(dist, w, h, 1), out = new Uint8Array(n), st = new Int32Array(n), ns = edge.map((i) => soft[i]).sort((p, q) => p - q), mid0 = (() => { const v = []; for (let y = Math.round(h * 0.3); y < h * 0.7; y += 4) for (let x = Math.round(w * 0.3); x < w * 0.7; x += 4) v.push(soft[y * w + x]); v.sort((p, q) => p - q); return v[v.length * 0.35 | 0] ?? 1 })(), T = mid0 < 0.11 ? clamp(ns[Math.floor(ns.length * 0.72)] * 1.5 + 0.014, 0.02, 0.05) : 0.05; let t = 0 // 바탕이 고를수록 작은 차이도 옷으로 봄(베이지 바탕의 흰 옷)
       for (const i of edge) if (!out[i] && soft[i] < T) { out[i] = 1; st[t++] = i }
       while (t) { const i = st[--t], x = i % w; for (const j of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < n && !out[j] && soft[j] < T) { out[j] = 1; st[t++] = j } }
       al = plane(n); for (let i = 0; i < n; i++) al[i] = out[i] ? 0 : 1
       al = guided(gray, al, w, h, 2, 1e-4); for (let i = 0; i < n; i++) al[i] = smooth(0.3, 0.75, al[i])
+      if (!worn && !small) { // 바탕색이 그대로 어두워지기만 한 곳은 옷이 아니라 그림자(옷 색이 그런 회색이면 건드리지 않음)
+        const B0 = [0, 1, 2].map((k) => med[k]), b2 = B0[0] ** 2 + B0[1] ** 2 + B0[2] ** 2 || 1, sh = (i) => { const s = (d[i * 4] * B0[0] + d[i * 4 + 1] * B0[1] + d[i * 4 + 2] * B0[2]) / b2; if (s < 0.5 || s > (T < 0.04 ? 1.01 : 1.04)) return 0; return Math.max(...[0, 1, 2].map((k) => Math.abs(d[i * 4 + k] - B0[k] * s))) < (Math.max(...B0) - Math.min(...B0) > 8 ? 5 : 9) ? 1 : 0 }; let a = 0, b = 0; for (let i = 0; i < n; i += 3) if (al[i] > 0.9) { a++; b += sh(i) }
+        if (b < a * 0.22) { const st = [], sn = new Uint8Array(n); for (let i = 0; i < n; i++) if (al[i] < 0.5) { sn[i] = 1; st.push(i) } const lim = Math.round(Math.min(w, h) * 0.05), ds = new Uint16Array(n); for (let q = 0; q < st.length; q++) { const i = st[q], x = i % w; if (ds[i] > lim) continue; for (const j of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < n && !sn[j] && sh(j)) { sn[j] = 1; ds[j] = ds[i] + 1; al[j] = 0; st.push(j) } } const g2 = guided(gray, al, w, h, 2, 1e-4); for (let i = 0; i < n; i++) al[i] = smooth(0.4, 0.8, g2[i]) } }
+      if (F && !worn && !small && !low) { let a = 0, b = 0; for (let i = 0; i < n; i++) { a += al[i]; b += F[i] } if (b < a * 0.6 && a > n * 0.08) { F = null; for (const k of ['skin', 'arms', 'legs', 'hair', 'shoes', 'hat', 'glasses', 'bag', 'bottom']) { m[k].fill(0); area[k] = 0 } print = true } } // 옷에 그려진 인물이나 그림만 오려진 경우
       if (F) for (let i = 0; i < n; i++) al[i] = clamp(Math.max(al[i] * smooth(0.04, 0.2, F[i]), smooth(0.8, 0.97, F[i]))) // 바닥 그림자 빼기, 흰 바탕의 흰 옷 메우기
       if (slot === 'glasses' || slot === 'ring' || slot === 'bag') for (let i = 0; i < n; i++) if (al[i] > 0.5 && dist[i] < 0.045) al[i] = slot === 'glasses' ? 0.1 : 0
     } else { al = plane(n); for (let i = 0; i < n; i++) al[i] = smooth(0.25, 0.75, F[i]) }
-    if (ctx) {
+    if (ctx && !print) {
       const v = [[], [], []]; for (let y = Math.round(h * (slot === 'hat' ? 0.08 : 0.3)); y < h * (slot === 'hat' ? 0.5 : 0.72); y += 3) for (let x = Math.round(w * 0.15); x < w * 0.85; x += 3) { const i = y * w + x; if (al[i] > 0.85 && m.skin[i] + m.arms[i] + m.hair[i] < 0.4) for (let k = 0; k < 3; k++) v[k].push(d[i * 4 + k]) }
       const tone = v.map((q) => { q.sort((a, b) => a - b); return q[q.length >> 1] ?? 128 }), far = (i) => Math.max(Math.abs(d[i * 4] - tone[0]), Math.abs(d[i * 4 + 1] - tone[1]), Math.abs(d[i * 4 + 2] - tone[2])) / 255
       let q = plane(n), tb = null
@@ -128,20 +137,28 @@ export async function readGarment(img, poses, prob, pw, ph, bx, slot, name = '',
         big[j] = 1; st.push(j) } } // 안쪽 옷의 밝은 테두리가 겉옷에 묻어 남지 않게
       const e = box(box(big, w, h, 3), w, h, 2); for (let i = 0; i < n; i++) { if (e[i] > 0.02) geo[i] = 1; al[i] *= 1 - smooth(0.12, 0.42, e[i]) } }
   }
+  const veil = new Uint8Array(n); if (worn && ['top', 'outer', 'dress', 'bottom', 'skirt'].includes(slot)) for (let y = 0; y < h; y++) { // 모델의 팔이나 손이 앞을 가린 자리는 옆 옷감으로 이음
+    let last = -1, arm = 0; for (let x = 0; x < w; x++) { const i = y * w + x; if (al[i] > 0.5) { if (last >= 0 && x - last > 1 && arm > (x - last - 1) * 0.6) for (let q = last + 1; q < x; q++) { al[y * w + q] = 1; veil[y * w + q] = 1; if (geo) geo[y * w + q] = 1 } last = x; arm = 0 } else if (m.arms[i] > 0.5) arm++ } }
+  if (worn && ['top', 'outer', 'dress'].includes(slot)) { // 모델의 팔이 옆구리를 덮은 사진: 팔 안쪽에서 끊긴 옆선을 위아래로 곧게 이음
+    const E = [new Float32Array(h).fill(-1), new Float32Array(h).fill(-1)]; let ya = -1, yb = -1; for (let y = 0; y < h; y++) { let a = -1, b = -1; for (let x = 0; x < w; x++) if (al[y * w + x] > 0.5) { if (a < 0) a = x; b = x } if (a < 0) continue; E[0][y] = a; E[1][y] = b; if (ya < 0) ya = y; yb = y } const Hh = yb - ya
+    for (const k of [0, 1]) { const s = k ? 1 : -1, V = E[k], oc = (y) => { if (V[y] < 0) return false; let c = 0; for (let q = 1; q < 6; q++) { const x = V[y] + s * q; if (x >= 0 && x < w && m.arms[y * w + x] > 0.5) c++ } return c > 2 }
+      for (let y = ya; y <= yb; y++) { if (!oc(y)) continue; let b = y, miss = 0; for (let q = y; q <= yb && miss < Hh * 0.025; q++) if (oc(q)) { b = q; miss = 0 } else miss++; let a = y; if (y > ya + Hh * 0.45) { y = b + 1; continue } for (let q = a; q < a + (b - a) * 0.7; q++) if (V[q] >= 0 && V[q + 1] >= 0 && (V[q] - V[q + 1]) * s > Hh * 0.035) a = q + 1; // 반팔은 소매가 끝난 아래부터
+        if (a === y && a < ya + Hh * 0.2) { let best = Math.min(b, a + Math.round(Hh * 0.08)); for (let q = best; q < Math.min(b, a + (b - a) * 0.6, ya + Hh * 0.34); q++) if (V[q] >= 0 && (V[q] - V[best]) * s > 0) best = q; a = best } // 민소매의 진동 둘레는 그대로 두고 겨드랑이부터
+        const y2 = Math.min(yb, b + Math.max(2, Math.round(Hh * 0.012))); if (b - a > Hh * 0.05 && V[y2] >= 0 && y2 > b) for (let q = a; q <= b; q++) { const t0 = V[a] + (V[y2] - V[a]) * (q - a) / (y2 - a), t = V[q] + s * Math.min((t0 - V[q]) * s, Hh * 0.09); let gap = 0; for (let x = Math.round(V[q]) + s; (t - x) * s >= 0; x += s) { const i = q * w + x; if (x < 0 || x >= w) break; if (al[i] < 0.5 && m.arms[i] < 0.3 && m.hair[i] < 0.5 && ++gap > 3) break; al[i] = 1; veil[i] = 1; if (geo) geo[i] = 1 } } y = b + 1 } } }
   let x0 = w, y0 = h, x1 = 0, y1 = 0, cover = 0
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (al[y * w + x] > 0.5) { cover++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y }
   if (cover < n * 0.0015) return { ok: false, why: worn && small ? '얼굴이나 몸에 걸친 사진이라 따로 오려 내지 못했습니다. 상품만 나온 사진을 골라 주세요.' : '사진에서 옷을 찾지 못했습니다. 옷만 나온 다른 사진을 골라 주세요.' }
   // 가장자리에 묻은 바탕색 빼기: 안쪽 색을 바깥으로 넓힘
-  const inn = box(al, w, h, 1), core = plane(n); for (let i = 0; i < n; i++) core[i] = inn[i] > 0.985 ? 1 : 0
+  const inn = box(al, w, h, 1), core = plane(n), vb = box(Float32Array.from(veil), w, h, 2); for (let i = 0; i < n; i++) core[i] = inn[i] > 0.985 && vb[i] < 0.01 ? 1 : 0
   const f = fill(d, core, w, h), tex = new Float32Array(n * 4)
-  for (let i = 0; i < n; i++) { const a = al[i]; for (let k = 0; k < 3; k++) tex[i * 4 + k] = lerp(f[i * 3 + k], d[i * 4 + k] / 255, core[i] ? 1 : smooth(0.86, 0.99, inn[i])) * a; tex[i * 4 + 3] = a }
+  for (let i = 0; i < n; i++) { const a = al[i]; for (let k = 0; k < 3; k++) tex[i * 4 + k] = lerp(f[i * 3 + k], d[i * 4 + k] / 255, core[i] ? 1 : vb[i] > 0.01 ? 0 : smooth(0.86, 0.99, inn[i])) * a; tex[i * 4 + 3] = a }
   const g = { ok: true, slot, w, h, tex, al, geo, worn, uniform, bb: [x0, y0, x1, y1], cut: y1 >= h - 2 || y0 <= 1, area: cover / n, colors: palette(d, al, n) }
   let spine = null
   if (worn || poses.length) { let b = 0; for (const p of poses) { const s = trust(p, al, w, h, g.bb, slot); if (s > b) { b = s; spine = p } } if (b < 0.62) spine = null }
   if (slot === 'top' || slot === 'outer' || slot === 'dress') {
     let s = shapeTop(g, spine, gray, name)
     if (spine && !worn && (!s.slA || !s.slB) && !BARE.test(name)) s = shapeTop(g, null, gray, name) // 옷만 찍은 사진에서 소매를 못 찾았으면 자세 인식이 틀린 것
-    Object.assign(g, s)
+    Object.assign(g, s); g.hemSA = g.slA && hemLine(g, g.slA, -1); g.hemSB = g.slB && hemLine(g, g.slB, 1)
     if (worn && slot === 'outer') for (const [q, k] of [[g.seams[0], 1], [g.seams[1], -1]]) if (q && g.hemY - q.ye < (g.bb[3] - g.bb[1]) * 0.16) { // 몸을 튼 사진: 팔 뒤로 돌아간 앞판은 밑단 쪽에 뾰족한 조각만 남으므로 소매 끝에서 정리
       const H = g.bb[3] - g.bb[1], xm = (g.tipA.x + g.tipB.x) / 2, V = k > 0 ? g.L : g.R, y2 = Math.round(q.ye - H * 0.14); let s = 0, c = 0
       for (let y = y2; y <= q.ye; y++) { let t = 2, x0 = V[y]; while (t < (xm - x0) * k && al[y * w + Math.round(x0 + k * t)] > 0.5) t++; s += t / Math.max(1, (xm - x0) * k); c++ }
@@ -152,11 +169,12 @@ export async function readGarment(img, poses, prob, pw, ph, bx, slot, name = '',
       for (let i = 0; i < n; i++) { const y = i / w | 0, x = i % w; if (!al[i] || y < g.hemY - H * 0.16 || (x > g.L[y] + 2 && x < g.R[y] - 2)) continue; const k = smooth(0.004, 0.03, di[i]); if (k < 1) { al[i] *= k; for (let z = 0; z < 4; z++) tex[i * 4 + z] *= k } } }
   }
   else if (slot === 'bottom' || slot === 'skirt') Object.assign(g, shapeBottom(g, spine, BIB.test(name)))
-  g.score = (worn ? 0.55 : 1) * (uniform ? 1 : 0.8) * (g.cut ? 0.7 : 1) * clamp(cover / n / 0.12, 0.3, 1) * (g.doubt ? 0.6 : 1)
+  if (worn && pose && ['top', 'outer', 'dress'].includes(slot)) { const T = Math.hypot((pose[23].x + pose[24].x - pose[11].x - pose[12].x) / 2, (pose[23].y + pose[24].y - pose[11].y - pose[12].y) / 2) || 1; g.sideOn = Math.abs(pose[11].x - pose[12].x) < T * 0.34 } // 어깨가 좁게 찍혔으면 옆으로 선 사진
+  g.score = (g.sideOn ? 0.5 : 1) * (worn ? 0.55 : 1) * (uniform ? 1 : 0.8) * (g.cut ? 0.7 : 1) * clamp(cover / n / 0.12, 0.3, 1) * (g.doubt ? 0.6 : 1)
   return g
 }
 
-const BARE = /조끼|베스트|민소매|나시|슬리브리스|탱크|뷔스티에|vest|sleeveless|tank/i
+const BARE = /조끼|베스트|민소매|나시|캐미솔|캐미|슬립(?!온)|홀터|튜브\s*탑|camisole|cami|halter|slip dress|슬리브리스|탱크|뷔스티에|vest|sleeveless|tank/i
 const BIB = /멜빵|오버롤|overall|dungaree/i
 const slot_ = (g) => g.slot !== 'bottom'
 function palette(d, al, n) {
@@ -226,7 +244,7 @@ function shapeTop(g, P, gray, name) {
       if (L2.length > H * 0.06 && R2.length <= H * 0.06) { rw.length = 0; rw.push(...L2) } if (R2.length > H * 0.06 && L2.length <= H * 0.06) { lw.length = 0; lw.push(...R2) }
     }
     let hl = Math.max((x1 - x0) * 0.17, lw.length ? low3(lw) : (x1 - x0) / 2), hr = Math.max((x1 - x0) * 0.17, rw.length ? low3(rw) : hl)
-    const longName = /긴팔|롱슬리브|니트|스웨터|맨투맨|스웨트|스웻|후드|셔츠(?!.*반팔)|자켓|재킷|쟈켓|블레이저|코트|트렌치|패딩|푸퍼|점퍼|잠바|가디건|카디건|블루종|파카|집업|무스탕|바람막이|윈드|아노락|야상|플리스|후리스|long|sweat|hood|jacket|coat|knit|blazer|parka|fleece/i.test(name) && !/반팔|숏\s*슬리브|티셔츠/i.test(name) && !BARE.test(name)
+    const longName = /긴팔|롱슬리브|블라우스|blouse|니트|스웨터|맨투맨|스웨트|스웻|후드|셔츠(?!.*반팔)|자켓|재킷|쟈켓|블레이저|코트|트렌치|패딩|푸퍼|점퍼|잠바|가디건|카디건|블루종|파카|집업|무스탕|바람막이|윈드|아노락|야상|플리스|후리스|long|sweat|hood|jacket|coat|knit|blazer|parka|fleece/i.test(name) && !/반팔|숏\s*슬리브|티셔츠/i.test(name) && !BARE.test(name)
     { // 밑단보다 길게 내려온 바깥쪽은 소매: 그 경계가 몸통 옆선
       const yb = (x) => { x = clamp(Math.round(x), 0, w - 1); for (let y = y1; y > y0; y--) if (al[y * w + x] > 0.5) return y; return y0 }, mid = median([-0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3].map((q) => yb(X + q * (x1 - x0) / 2))), W2 = (x1 - x0) / 2
       for (const k of [-1, 1]) { let e = 0; for (let t = 0.4; t < 1; t += 0.01) if (yb(X + k * t * W2) > mid + H * 0.03) { e = t; break } if (e) { if (k < 0) hl = Math.min(hl, e * W2) ; else hr = Math.min(hr, e * W2) } }
@@ -256,12 +274,17 @@ function shapeTop(g, P, gray, name) {
     { const v = []; for (let q = -0.6; q <= 0.6; q += 0.1) { const x = Math.round(X + q * hl); for (let y = y1; y > y0; y--) if (al[y * w + x] > 0.5) { v.push(y); break } } if (v.length) hemY = median(v) }
     const sleeve = (t, p, k) => {
       const c0 = { x: (t.x + p.x) / 2, y: (t.y + p.y) / 2 }; let mx = 0; const L = []
-      for (let y = y0; y <= y1; y += 2) for (let x = k < 0 ? x0 : Math.round(p.x); x <= (k < 0 ? p.x : x1); x += 2) if (al[y * w + x] > 0.5 && !(ends && y > ends.y)) { const e = Math.hypot(x - t.x, y - t.y); L.push([x, y, e]); if (e > mx) mx = e }
+      { // 진동선 바깥에서 이어진 곳만 소매로 봄(몸통 옆선이나 퍼진 치맛자락은 아님)
+        const far = (y) => { if (k < 0) { for (let x = x0; x <= x1; x++) if (al[y * w + x] > 0.5) return p.x - x } else for (let x = x1; x >= x0; x--) if (al[y * w + x] > 0.5) return x - p.x; return -1 }; let jump = Math.round(p.y); { const s = Math.max(3, Math.round(H * 0.012)), lim = (x1 - x0) * 0.03; for (let y = Math.round(p.y - H * 0.02); y < y1 - s; y++) if (far(y) > lim && far(y) - far(y + s) > lim) jump = y + s } // 몸통에 붙은 소매가 끝나는 줄: 바깥 윤곽이 안쪽으로 뚝 들어가는 곳
+        const dx = p.x - t.x, dy = p.y - t.y, al2 = Math.hypot(dx, dy) || 1, m2 = (x1 - x0) * 0.02, sd = (x, y) => ((x - t.x) * dy - (y - t.y) * dx) / al2 * -k, side = new Float32Array(h).fill(NaN), lim = (y) => { if (side[y] === side[y]) return side[y]; const r = run(al, w, y, X), e = r ? (k < 0 ? p.x - r[0] : r[1] - p.x) : 0; let gap = false; if (r) { let c = 0; for (let x = k < 0 ? r[0] - 2 : r[1] + 2; x >= x0 && x <= x1; x += k) if (al[y * w + x] > 0.5) { if (++c > 3) { gap = true; break } } } return (side[y] = gap ? Math.max(m2, e + 1) : y <= jump ? m2 : 1e9) } /* 몸통 옆선: 소매와 떨어져 있으면 실제 윤곽, 붙어 있으면 겨드랑이에서 곧게 */, can = (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1 && al[y * w + x] > 0.5 && !(ends && y > ends.y) && (y > p.y ? (p.x - x) * -k > lim(y) : sd(x, y) < -1), seen = new Uint8Array(w * h), st = []
+        for (let y = Math.max(y0, Math.round(t.y)); y < p.y; y++) for (let x = k < 0 ? x0 : Math.round(Math.min(t.x, p.x)); x <= (k < 0 ? Math.max(t.x, p.x) : x1); x++) if (can(x, y) && !seen[y * w + x]) { seen[y * w + x] = 1; st.push(y * w + x) }
+        for (let q = 0; q < st.length; q++) { const i = st[q], x = i % w, y = i / w | 0; for (const [a, b] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) if (can(a, b) && !seen[b * w + a]) { seen[b * w + a] = 1; st.push(b * w + a) } }
+        for (let q = 0; q < st.length; q += 3) { const x = st[q] % w, y = st[q] / w | 0, e = Math.hypot(x - t.x, y - t.y); L.push([x, y, e]); if (e > mx) mx = e } }
       if (mx < Math.hypot(t.x - p.x, t.y - p.y) * 0.45 || L.length < 30) return null
       const at = (a, b) => { let sx = 0, sy = 0, c = 0; for (const q of L) if (q[2] >= a * mx && q[2] <= b * mx) { sx += q[0]; sy += q[1]; c++ } return c ? { x: sx / c, y: sy / c } : null }
       const e = at(0.9, 1), m = at(0.5, 0.62); if (!e) return null
       const q = Math.hypot(e.x - c0.x, e.y - c0.y), f = mx / Math.max(q, mx * 0.7); const end = { x: c0.x + (e.x - c0.x) * Math.min(1.08, f), y: c0.y + (e.y - c0.y) * Math.min(1.08, f) }
-      return { pts: m && mx > H * 0.45 ? [c0, m, end] : [c0, end] }
+      return { pts: m && mx > Math.hypot(t.x - p.x, t.y - p.y) * 1.75 ? [c0, m, end] : [c0, end] }
     }
     if (!none) { slA = sleeve(tipA, pitA, -1); slB = sleeve(tipB, pitB, 1) }
   }
@@ -360,4 +383,35 @@ function shapeBottom(g, P, bib) {
   const s = Math.max(2, Math.round(H * 0.01)); let hemA = y1, hemB = y1
   if (legs) { for (let y = y1; y > crotch; y--) { let a = 0, b = 0; for (let x = x0; x <= x1; x++) if (al[y * w + x] > 0.5) { if (x < (IA[y] + IB[y]) / 2) a++; else b++ } if (a > 2 && hemA === y1 && !g._a) { hemA = y; g._a = 1 } if (b > 2 && !g._b) { hemB = y; g._b = 1 } if (g._a && g._b) break } }
   return { shape: 'bottom', legs, waistY, crotch, seen, hemA, hemB, OA: soften(OA, s), OB: soften(OB, s), IA: soften(IA, s), IB: soften(IB, s), doubt: P && Math.abs(P[23].x - P[24].x) < H * 0.05 }
+}
+
+/** 소매 끝단의 위·아래 모서리와, 소매 축에 대한 기울기(tan). 펴서 찍은 반팔은 끝단이 비스듬함 */
+function hemLine(g, sl, k) {
+  const { w, h } = g, al = g.geo ?? g.al, P = sl.pts, tip = k < 0 ? g.tipA : g.tipB, pit = k < 0 ? g.pitA : g.pitB, E = P.at(-1), S = P.length > 2 && Math.hypot(E.x - P[0].x, E.y - P[0].y) > Math.hypot(tip.x - pit.x, tip.y - pit.y) * 1.6 ? P.at(-2) : P[0], l = Math.hypot(E.x - S.x, E.y - S.y) || 1, u = [(E.x - S.x) / l, (E.y - S.y) / l]; let nr = [-u[1], u[0]]
+  if (nr[0] * (tip.x - pit.x) + nr[1] * (tip.y - pit.y) < 0) nr = [-nr[0], -nr[1]] // 어깨 쪽이 +
+  const half = Math.max(4, Math.abs((tip.x - pit.x) * nr[0] + (tip.y - pit.y) * nr[1]) / 2), ax = pit.x - tip.x, ay = pit.y - tip.y, al2 = Math.hypot(ax, ay) || 1, out = (x, y) => ((x - tip.x) * ay - (y - tip.y) * ax) / al2 * (k < 0 ? -1 : 1) // 진동선 바깥으로 나간 거리
+  const sg = Math.sign(out(E.x, E.y)) || 1, R = half * 2.1; let A = null, B = null
+  for (let y = Math.max(0, E.y - R * 1.5 | 0); y < Math.min(h, E.y + R * 1.5); y++) for (let x = Math.max(0, E.x - R * 1.5 | 0); x < Math.min(w, E.x + R * 1.5); x++) {
+    if (al[y * w + x] < 0.5) continue; if (out(x, y) * sg < half * 0.12) continue; { const mg = 1 + (g.R[y] - g.L[y]) * 0.03; if (y > pit.y && (k < 0 ? x > g.L[y] - mg : x < g.R[y] + mg)) continue }
+    const dx = x - E.x, dy = y - E.y, a = dx * u[0] + dy * u[1], b = dx * nr[0] + dy * nr[1]; if (Math.abs(b) > R || a < -R) continue; const s1 = a + 0.85 * b, s2 = a - 0.85 * b
+    if (!A || s1 > A.s) A = { s: s1, x, y, a, b }; if (!B || s2 > B.s) B = { s: s2, x, y, a, b }
+  }
+  if (!A || !B || A.b - B.b < half * 0.5) return null
+  return { tan: clamp((A.a - B.a) / (A.b - B.b), -1.3, 1.3), cut: (A.a + B.a) / 2, mid: (A.b + B.b) / 2, half: (A.b - B.b) / 2, A, B, nr, u }
+}
+
+/** 입고 찍은 사진에서 옷 영역이 놓친 그늘(소매 안쪽, 옆구리): 배경과도 살과도 다른 색이 옷에 붙어 있으면 옷으로 봄 */
+function growCloth(d, al, m, need, w, h, gray) {
+  const n = w * h, sure = plane(n), R = Math.max(2, Math.round(Math.min(w, h) * 0.02)), nb = box(Float32Array.from(al, (v, i) => Math.max(v, 1 - m.bg[i])), w, h, R); let c = 0
+  for (let i = 0; i < n; i++) if (nb[i] < 0.01) { sure[i] = 1; c++ } if (c < n * 0.05) return
+  const bg = fill(d, sure, w, h), H3 = new Uint32Array(4096), key = (i) => (d[i * 4] >> 4) << 8 | (d[i * 4 + 1] >> 4) << 4 | d[i * 4 + 2] >> 4; let tot = 0
+  for (let i = 0; i < n; i++) if (al[i] > 0.98) { H3[key(i)]++; tot++ }
+  const like = new Float32Array(4096); for (let r = 0; r < 16; r++) for (let g = 0; g < 16; g++) for (let b = 0; b < 16; b++) { let s = 0; for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) { const X = r + x, Y = g + y, Z = b + z; if (X >= 0 && Y >= 0 && Z >= 0 && X < 16 && Y < 16 && Z < 16) s += H3[X << 8 | Y << 4 | Z] } like[r << 8 | g << 4 | b] = s / Math.max(1, tot) }
+  const can = (i) => { if (al[i] > 0.5) return true; for (const k of ['skin', 'hair', 'arms', 'legs', 'shoes', 'hat', 'bag', 'top', 'bottom', 'dress']) if (!need.includes(k) && m[k] && m[k][i] > 0.35) return false; const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2], B = [bg[i * 3] * 255, bg[i * 3 + 1] * 255, bg[i * 3 + 2] * 255], s = (r * B[0] + g * B[1] + b * B[2]) / (B[0] ** 2 + B[1] ** 2 + B[2] ** 2 || 1), ch = Math.max(Math.abs(r - B[0] * s), Math.abs(g - B[1] * s), Math.abs(b - B[2] * s)); return like[key(i)] > 0.0025 && (ch > 13 || s < 0.42 || s > 1.5) }
+  const st = [], ds = new Uint16Array(n).fill(65535), lim = Math.round(Math.min(w, h) * 0.12); for (let i = 0; i < n; i++) if (al[i] > 0.5) { ds[i] = 0; st.push(i) }
+  let add = 0; for (let q = 0; q < st.length; q++) { const i = st[q], x = i % w; if (ds[i] >= lim) continue; for (const j of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < n && ds[j] === 65535 && can(j)) { ds[j] = ds[i] + 1; st.push(j); add++ } }
+  if (add > tot * 0.35) return
+  { const seen = new Uint8Array(n); for (let s = 0; s < n; s++) { if (seen[s] || ds[s] < 65535) continue; const q = [s]; seen[s] = 1; let edge = false, bgN = 0; for (let t = 0; t < q.length; t++) { const i = q[t], x = i % w; if (!x || x === w - 1 || i < w || i >= n - w) edge = true; if (m.bg[i] > 0.9 && Math.max(Math.abs(d[i * 4] / 255 - bg[i * 3]), Math.abs(d[i * 4 + 1] / 255 - bg[i * 3 + 1]), Math.abs(d[i * 4 + 2] / 255 - bg[i * 3 + 2])) < 0.07) bgN++; for (const j of [i - 1, i + 1, i - w, i + w]) if (j >= 0 && j < n && !seen[j] && ds[j] === 65535) { seen[j] = 1; q.push(j) } } if (!edge && q.length < n * 0.012 && bgN < q.length * 0.4) for (const i of q) { ds[i] = 1; add++ } } } // 옷 안에 뚫린 구멍이 배경색이 아니면 옷
+  if (!add) return
+  const s = plane(n); for (let i = 0; i < n; i++) s[i] = ds[i] < 65535 ? 1 : 0; const o = box(s, w, h, 2); for (let i = 0; i < n; i++) s[i] = o[i] > 0.5 ? 1 : 0; const g = guided(gray, s, w, h, 3, 1.5e-4); for (let i = 0; i < n; i++) al[i] = Math.max(al[i], smooth(0.4, 0.75, g[i]))
 }
