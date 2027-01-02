@@ -186,9 +186,9 @@ const chartUrl = (S, base) => { let u = '', left = 60000; const go = (x, d) => {
 function sizeJson(S) {
   const R = new Map(), W = {}; let left = 200000, n = 0; const seen = new Set(), str = (x) => Object.values(x).filter((v) => typeof v === 'string' && v.length && v.length < 24)
   const add = (lab, k, v, w) => { const q = val(String(v ?? '')); if (q == null || Array.isArray(q) || q < 2 || q > 200) return; const r = R.get(lab) ?? {}; if (r[k] == null) { r[k] = q; R.set(lab, r); W[k] ??= w; n++ } }
-  const isLab = (v) => LAB.test(v) || /^\d{2,3}(?:[-/]\w+)?$/.test(v)
+  const lk = (k) => (/size$|size_?(?:name|nm|label)$/i.test(k) ? 1 : 0), isLab = (v) => LAB.test(v) || /^\d{2,3}(?:[-/]\w+)?$/.test(v)
   const go = (x, lab, d) => { if (!x || typeof x !== 'object' || d > 26 || left-- < 0 || seen.has(x)) return; seen.add(x)
-    if (!Array.isArray(x)) { const st = str(x), mk = st.find((v) => /[가-힣]/.test(v) && meas(v) && meas(v) !== 'x' && !/cm\s*$/.test(v)), nv = Object.entries(x).find(([k, v]) => /val|value|size|cm|length/i.test(k) && (typeof v === 'number' || /^\d{1,3}(?:\.\d+)?(?:\s*cm)?$/.test(v)) && !isLab(String(v) === String(lab) ? String(v) : '')), lb = Object.entries(x).find(([k, v]) => /size|name|label|option|title/i.test(k) && (typeof v === 'string' || typeof v === 'number') && isLab(String(v)) && v !== nv?.[1])?.[1]; if (lb != null) lab = String(lb); if (mk && nv && lab) add(lab, meas(mk), nv[1], how(mk)) }
+    if (!Array.isArray(x)) { const st = str(x), mk = st.find((v) => /[가-힣]/.test(v) && meas(v) && meas(v) !== 'x' && !/cm\s*$/.test(v)), nv = Object.entries(x).find(([k, v]) => /val|value|size|cm|length/i.test(k) && (typeof v === 'number' || /^\d{1,3}(?:\.\d+)?(?:\s*cm)?$/.test(v)) && !isLab(String(v) === String(lab) ? String(v) : '')), lb = Object.entries(x).sort(([p], [q]) => lk(q) - lk(p)).find(([k, v]) => /size|name|label|option|title/i.test(k) && !/(?:gb|cd|code|type|seq|order|qty|count|id)$/i.test(k) && (typeof v === 'string' || typeof v === 'number') && isLab(String(v)) && v !== nv?.[1])?.[1]; if (lb != null) lab = String(lb); if (mk && nv && lab) add(lab, meas(mk), nv[1], how(mk)) }
     for (const v of Object.values(x)) go(v, lab, d + 1) }
   for (const v of S) go(v, null, 0); if (n < 3) return null
   const rows = [...R].map(([label, v]) => ({ label, v, m: W })).filter((r) => Object.keys(r.v).length > 1); return rows.length && rows.length < 16 ? rows : null
@@ -244,7 +244,12 @@ export function parsePage(html, url, S = [], copied) {
 // ── 상품 화면을 통째로 복사해 붙여넣은 것 ── 제목 정보가 없으므로 글의 자리와 크기로 찾음
 const near = (e) => { let n = e; for (let i = 0; i < 4 && n.parentElement; i++) { n = n.parentElement; const p = costs(n); if (p.length) return n.textContent.length < 1500 ? p.length : 0 } return 0 }
 /** 여러 상품이 늘어선 칸(다른 상품 추천 등) 안인지: 가까운 둘레에 다른 상품으로 가는 사진 링크가 있음 */
-const inCard = (e) => { const a = e.closest('a[href]'); return !!a && costs(a).length > 0 }
+const seenCard = new WeakMap(), isCard = (n) => { if (seenCard.has(n)) return seenCard.get(n); const v = n.textContent.length < 500 && !!n.querySelector('img') && costs(n).length > 0; seenCard.set(n, v); return v }
+const inCard = (e) => {
+  const a = e.closest('a[href]'); if (a && costs(a).length) return true
+  for (let n = e, i = 0; i < 9 && n.parentElement && n.textContent.length < 500; i++, n = n.parentElement) { const P = n.parentElement; if (P.children.length > 2 && isCard(n) && [...P.children].filter((c) => c.tagName === n.tagName && isCard(c)).length > 2) return true }
+  return false
+}
 function copyNames(doc) {
   const C = new Map(); let k = 0; for (const e of doc.querySelectorAll('h1,h2,h3,h4,strong,b,p,span,div,dt,td,a')) { if (k > 4000) break; k++; if (e.children.length > 2) continue; const t = txt(e); if (t.length < 4 || t.length > 110 || /^[\d,.%\s원₩+()-]+$/.test(t) || !classify(t) || inCard(e)) continue; const c = C.get(t) ?? { t, s: 0, at: k }; const fs = num((e.getAttribute('style') || e.parentElement?.getAttribute('style') || '').match(/font-size:\s*([\d.]+)px/)?.[1]) ?? 14; c.s += (/^H[1-3]$/.test(e.tagName) ? 4 : 0) + (/name|title|tit\b|goods|prd|product/i.test(e.className + ' ' + (e.parentElement?.className ?? '')) ? 2 : 0) + Math.min(3, Math.max(0, (fs - 14) / 3)) + (near(e) ? 3 : 0) + (t.length > 7 ? 1 : 0) - (/>|\//.test(t) ? 2 : 0) - (e.closest('nav,header,footer') ? 4 : 0) - at(k); C.set(t, c) }
   for (const i of doc.images) { const t = (i.getAttribute('alt') || '').trim(), c = C.get(t); if (c) c.s += 2; else if (t.length > 6 && t.length < 110 && classify(t) && !inCard(i) && (num(i.getAttribute('width')) ?? 300) >= 200) C.set(t, { t, s: 3, at: 0 }) }
