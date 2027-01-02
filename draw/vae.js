@@ -1,20 +1,21 @@
 // 사진 ↔ 그림 조각(FLUX.2의 공개 압축기, Apache-2.0). 계산은 이 컴퓨터의 그래픽카드(WebGPU)가 함. 배치는 [세로][가로][칸]
+import { head, MAIN } from './klein.js'
 const al = (n, a) => Math.ceil(n / a) * a, seq = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('\n')
-const FX = 'enable f16; enable subgroups; enable subgroup_size_control;', UN = 'struct U { a: vec4u, b: vec4u }; @group(0) @binding(0) var<uniform> u: U;'
+const UN = 'struct U { a: vec4u, b: vec4u }; @group(0) @binding(0) var<uniform> u: U;'
 const B = (i, n, t, w) => `@group(0) @binding(${i}) var<storage, ${w ? 'read_write' : 'read'}> ${n}: array<${t}>;`
 // u.a: 들어오는 가로·세로, 들어오는 칸/16, 나가는 칸. u.b: 나가는 가로·세로. how: n 그대로, d 절반으로, u 두 배로, 1 한 점씩
-const CONV = (how) => { const k = how === '1' ? 1 : 3, np = how === '1' ? 8 : how === 'd' ? 17 : 10, at = (r, x) => (how === 'd' ? r * 2 + x : r + x)
+const CONV = (how, SG, ctl) => { const k = how === '1' ? 1 : 3, np = how === '1' ? 8 : how === 'd' ? 17 : 10, at = (r, x) => (how === 'd' ? r * 2 + x : r + x)
   const px = (j) => (how === 'd' ? `i32(x0 * 2u) + ${j}` : how === '1' ? `i32(x0) + ${j}` : how === 'u' ? `(i32(x0) + ${j - 1}) >> 1u` : `i32(x0) + ${j - 1}`)
-  return `${FX} ${UN} ${B(1, 'I', 'f16')} ${B(2, 'W', 'f16')} ${B(3, 'Z', 'f16')} ${B(4, 'O', 'f16', 1)}
-@compute @workgroup_size(16) @subgroup_size(16) fn main(@builtin(workgroup_id) w: vec3u, @builtin(subgroup_invocation_id) l: u32) { let x0 = w.x * 8u; let y = w.y; let ow = u.b.x; let iw = i32(u.a.x); let ih = i32(u.a.y); let G = u.a.z; let Ci = G * 16u; let Co = u.a.w; if (y >= u.b.y) { return; }
+  return `${head(SG, ctl)} ${UN} ${B(1, 'I', 'f16')} ${B(2, 'W', 'f16')} ${B(3, 'Z', 'f16')} ${B(4, 'O', 'f16', 1)}
+${MAIN(SG, ctl)} let og = w.z * GR + ex; let x0 = w.x * 8u; let y = w.y; let ow = u.b.x; let iw = i32(u.a.x); let ih = i32(u.a.y); let G = u.a.z; let Ci = G * 16u; let Co = u.a.w; if (y >= u.b.y) { return; }
  ${seq(8, (r) => `var c${r} = 0f;`)} ${seq(np, (j) => `let e${j} = ${px(j)}; let v${j} = ${how === 'u' ? `i32(x0) + ${j - 1} >= 0 && i32(x0) + ${j - 1} < i32(ow)` : `e${j} >= 0 && e${j} < iw`}; let a${j} = u32(clamp(e${j}, 0, iw - 1)) * Ci;`)}
  for (var ky = 0u; ky < ${k}u; ky++) { ${how === 'u' ? `let y1 = i32(y + ky) - 1; if (y1 < 0 || y1 >= i32(u.b.y)) { continue; } let yy = y1 >> 1u;` : how === 'd' ? `let yy = i32(y * 2u + ky); if (yy >= ih) { continue; }` : how === '1' ? `let yy = i32(y);` : `let yy = i32(y + ky) - 1; if (yy < 0 || yy >= ih) { continue; }`}
-  var b = u32(yy) * u.a.x * Ci + l; var q = ((w.z * ${k}u + ky) * G) * ${k * 256}u + l;
+  var b = u32(yy) * u.a.x * Ci + l; var q = ((og * ${k}u + ky) * G) * ${k * 256}u + l;
   for (var g = 0u; g < G; g++) { ${seq(np, (j) => `let p${j} = select(0h, I[b + a${j}], v${j});`)} ${seq(8, (r) => `var d${r} = 0h;`)}
    ${seq(16, (c) => `{ ${seq(k, (x) => `let w${x} = W[q + ${(c * k + x) * 16}u];`)} ${seq(np, (j) => `let s${j} = subgroupBroadcast(p${j}, ${c}u);`)} ${seq(8, (r) => `d${r} = ${Array.from({ length: k }, (_, x) => `fma(s${at(r, x)}, w${x}, `).join('')}d${r}${')'.repeat(k)};`)} }`)}
    ${seq(8, (r) => `c${r} += f32(d${r});`)} b += 16u; q += ${k * 256}u; } }
- let z = f32(Z[w.z * 16u + l]); let o = (y * ow + x0) * Co + w.z * 16u + l; ${seq(8, (r) => `if (x0 + ${r}u < ow) { O[o + ${r}u * Co] = f16(c${r} + z); }`)} }` }
-const SRC = { cn: CONV('n'), cd: CONV('d'), cu: CONV('u'), c1: CONV('1'),
+ let z = f32(Z[og * 16u + l]); let o = (y * ow + x0) * Co + og * 16u + l; ${seq(8, (r) => `if (x0 + ${r}u < ow && og * 16u < Co) { O[o + ${r}u * Co] = f16(c${r} + z); }`)} }` }
+const SRC = (SG, ctl) => ({ cn: CONV('n', SG, ctl), cd: CONV('d', SG, ctl), cu: CONV('u', SG, ctl), c1: CONV('1', SG, ctl),
   // 32무리 고르기: 줄마다 더하고, 모으고, 나눠 씀
   g1: `enable f16; ${UN} ${B(1, 'I', 'f16')} ${B(2, 'T', 'vec2f', 1)} @compute @workgroup_size(32) fn main(@builtin(global_invocation_id) g: vec3u) { if (g.y >= u.a.y) { return; } let n = u.a.z; var s = vec2f(0); let b = g.y * u.a.x * n * 32u + g.x * n; for (var x = 0u; x < u.a.x; x++) { for (var c = 0u; c < n; c++) { let v = f32(I[b + x * n * 32u + c]); s += vec2f(v, v * v); } } T[g.y * 32u + g.x] = s / f32(u.a.x * n); }`,
   g2: `${UN} ${B(1, 'T', 'vec2f')} ${B(2, 'M', 'vec2f', 1)} @compute @workgroup_size(32) fn main(@builtin(global_invocation_id) g: vec3u) { var s = vec2f(0); for (var y = 0u; y < u.a.y; y++) { s += T[y * 32u + g.x]; } s /= f32(u.a.y); M[g.x] = vec2f(s.x, inverseSqrt(max(s.y - s.x * s.x, 0.0) + 1e-6)); }`,
@@ -22,12 +23,12 @@ const SRC = { cn: CONV('n'), cd: CONV('d'), cu: CONV('u'), c1: CONV('1'),
   add: `enable f16; ${UN} ${B(1, 'I', 'vec4<f16>')} ${B(2, 'O', 'vec4<f16>', 1)} @compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g: vec3u) { let i = g.y * 16384u + g.x; if (i < u.a.x) { O[i] += I[i]; } }`,
   att: `enable f16; ${UN} ${B(1, 'Q', 'vec4<f16>')} ${B(2, 'K', 'vec4<f16>')} ${B(3, 'V', 'vec4<f16>')} ${B(4, 'O', 'vec4<f16>', 1)} override n: u32; @compute @workgroup_size(16) fn main(@builtin(global_invocation_id) g: vec3u) { let t = u.a.y + g.x; let N = u.a.x; if (t >= N) { return; } var q: array<vec4f, 128>; for (var i = 0u; i < n; i++) { q[i] = vec4f(Q[t * n + i]) * inverseSqrt(f32(n) * 4.0); } var o: array<vec4f, 128>; var m = -1e9f; var s = 0f;
     for (var k = 0u; k < N; k++) { var d = 0f; for (var i = 0u; i < n; i++) { d += dot(q[i], vec4f(K[k * n + i])); } if (d > m) { let r = exp(m - d); s *= r; for (var i = 0u; i < n; i++) { o[i] *= r; } m = d; } let e = exp(d - m); s += e; for (var i = 0u; i < n; i++) { o[i] += e * vec4f(V[k * n + i]); } } for (var i = 0u; i < n; i++) { O[t * n + i] = vec4<f16>(o[i] / s); } }`,
-}
+})
 export class Vae {
   constructor(dev) { this.dev = dev; this.pipe = {}; this.T = {}; this.pool = []; this.bytes = 0 }
   /** get(이름) → {s: 모양, d: Float16Array} */
-  static async open(dev, names, get) {
-    const v = new Vae(dev); v.mod = {}; for (const [n, c] of Object.entries(SRC)) v.mod[n] = dev.createShaderModule({ code: c })
+  static async open({ dev, SG, ctl }, names, get) {
+    const v = new Vae(dev); v.GR = SG / 16; v.mod = {}; for (const [n, c] of Object.entries(SRC(SG, ctl))) v.mod[n] = dev.createShaderModule({ code: c })
     for (const n of names) { const { s, d } = get(n), m = n.match(/^(.*)\.(weight|bias)$/); if (!m || n.startsWith('bn.')) continue; const t = (v.T[m[1]] ??= {})
       if (m[2] === 'bias') { t.b = d; continue } t.w = d; t.s = s }
     for (const [n, t] of Object.entries(v.T)) { if (t.s.length === 1) { const C = t.s[0], a = new Float32Array(C * 2); a.set(t.w); a.set(t.b, C); v.T[n] = { C, g: v.keep(a) }; continue }
@@ -42,7 +43,7 @@ export class Vae {
   free(x) { x.b.busy = 0 }
   trim() { for (const b of this.pool) b.destroy(); this.pool = [] }
   async op(n, u, bufs, wg, c) { const p = await this.p(n, c), ub = this.dev.createBuffer({ size: 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }); this.dev.queue.writeBuffer(ub, 0, Uint32Array.from({ length: 8 }, (_, i) => u[i] ?? 0)); const g = this.dev.createBindGroup({ layout: p.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: ub } }, ...bufs.map((b, i) => ({ binding: i + 1, resource: { buffer: b } }))] }), e = this.dev.createCommandEncoder(), q = e.beginComputePass(); q.setPipeline(p); q.setBindGroup(0, g); q.dispatchWorkgroups(...wg); q.end(); this.dev.queue.submit([e.finish()]) }
-  async conv(n, x, how = 'n', drop = true) { const t = this.T[n], W = how === 'd' ? x.w >> 1 : how === 'u' ? x.w * 2 : x.w, Hh = how === 'd' ? x.h >> 1 : how === 'u' ? x.h * 2 : x.h, o = { w: W, h: Hh, c: t.Co, b: this.get(W * Hh * t.Co * 2) }, name = t.k === 1 ? 'c1' : 'c' + how; await this.op(name, [x.w, x.h, t.G, t.Co, W, Hh], [x.b, t.w, t.b, o.b], [Math.ceil(W / 8), Hh, t.Co / 16]); if (drop) this.free(x); await this.beat(W * Hh * t.Co * t.G * 16 * t.k * t.k); return o }
+  async conv(n, x, how = 'n', drop = true) { const t = this.T[n], W = how === 'd' ? x.w >> 1 : how === 'u' ? x.w * 2 : x.w, Hh = how === 'd' ? x.h >> 1 : how === 'u' ? x.h * 2 : x.h, o = { w: W, h: Hh, c: t.Co, b: this.get(W * Hh * t.Co * 2) }, name = t.k === 1 ? 'c1' : 'c' + how; await this.op(name, [x.w, x.h, t.G, t.Co, W, Hh], [x.b, t.w, t.b, o.b], [Math.ceil(W / 8), Hh, Math.ceil(t.Co / 16 / this.GR)]); if (drop) this.free(x); await this.beat(W * Hh * t.Co * t.G * 16 * t.k * t.k); return o }
   async norm(n, x, silu, drop) { const t = this.T[n], g = t.C / 32, o = { ...x, b: this.get(x.w * x.h * x.c * 2) }, a = this.get(x.h * 256), m = this.get(256); await this.op('g1', [x.w, x.h, g], [x.b, a], [1, x.h, 1]); await this.op('g2', [x.w, x.h], [a, m], [1, 1, 1]); await this.op('g3', [x.w, x.h, g, silu ? 1 : 0], [x.b, m, t.g, o.b], [Math.ceil(x.c / 64), Math.ceil(x.w / 8), x.h]); a.busy = m.busy = 0; if (drop) this.free(x); return o }
   async add(x, y) { const n = x.w * x.h * x.c / 4; await this.op('add', [n], [y.b, x.b], [256, Math.ceil(n / 16384), 1]); this.free(y); return x }
   async res(n, x) { let h = await this.conv(n + '.conv1', await this.norm(n + '.norm1', x, 1)); h = await this.conv(n + '.conv2', await this.norm(n + '.norm2', h, 1, 1)); if (this.T[n + '.conv_shortcut']) x = await this.conv(n + '.conv_shortcut', x); return this.add(h, x) }

@@ -154,6 +154,12 @@ const ops = {
     c.getContext('2d').putImageData(new ImageData(D, w, h), 0, 0); const t = new OffscreenCanvas(Math.max(1, w * s | 0), Math.max(1, h * s | 0)), q = t.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(c, 0, 0, t.width, t.height)
     return { ok: true, thumb: await t.convertToBlob({ type: 'image/webp', quality: 0.9 }), colors: g.colors, score: g.score, worn: g.worn, cut: g.cut, sideOn: !!g.sideOn, arm: armLen(g), sig: (() => { const N = 24, s = new OffscreenCanvas(N, N), q = s.getContext('2d', { willReadFrequently: true }); q.imageSmoothingQuality = 'high'; q.drawImage(c, 0, 0, N, N); return [...q.getImageData(0, 0, N, N).data] })(), ratio: h / w, dbg: self.DBG && { t: [g.tipA, g.tipB, g.pitA, g.pitB].map((q) => q && [Math.round(q.x), Math.round(q.y)]), hem: g.hemY, bb: g.bb, w: g.w, h: g.h, sl: [g.slA?.pts, g.slB?.pts], neck: [g.neckA, g.neckB, g.neckDepth], pose: !!g.spx } }
   },
+  /** 상품 사진에서 그 옷만 남겨 흰 바탕에 놓음(사진처럼 그릴 때 보여 줄 그림). 사람이 입은 사진이면 얼굴과 다른 옷이 섞이지 않게 함 */
+  async plain({ id }) {
+    const g = store.get(id); if (!g?.bb) return null; const [x0, y0, x1, y1] = g.bb, m = Math.round(0.05 * Math.max(x1 - x0, y1 - y0)), w = x1 - x0 + 1 + m * 2, h = y1 - y0 + 1 + m * 2, D = new Uint8ClampedArray(w * h * 4).fill(255)
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = (y * g.w + x) * 4, j = ((y - y0 + m) * w + x - x0 + m) * 4, a = g.tex[i + 3]; for (let k = 0; k < 3; k++) D[j + k] = (g.tex[i + k] + 1 - a) * 255 }
+    const c = new OffscreenCanvas(w, h); c.getContext('2d').putImageData(new ImageData(D, w, h), 0, 0); return { blob: await c.convertToBlob({ type: 'image/png' }), worn: !!g.worn, at: [x0 / g.w, y0 / g.h, (x1 + 1) / g.w, (y1 + 1) / g.h] }
+  },
   async drop({ id }) { store.delete(id); store.delete(id + ':b') },
   async has({ ids }) { return ids.filter((i) => !store.has(i)) },
   async rig({ items, body, opt, pv: want = 0, ahead }) { // 포즈용 층. ahead: 쉬는 동안 미리 하는 것이라, 급한 일이 오면 그만둠

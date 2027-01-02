@@ -4,6 +4,7 @@ const real = self.fetch.bind(self), here = (u) => new URL(u, import.meta.url).hr
 self.fetch = (u, o) => (new URL(String(u?.url ?? u), location.href).origin === location.origin ? real(u, o) : Promise.reject(new TypeError('blocked')))
 import { able, arrange, Klein } from './klein.js'
 import { Vae } from './vae.js'
+import { check } from './check.js'
 
 const say = (m, t = []) => self.postMessage(m, t), D = 3072, GH = 54, GW = 22, wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const own = async (p, f = 'json') => { const r = await fetch(here(p)); if (!r.ok) throw new Error('그리기 도구를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.'); return r[f]() }
@@ -18,6 +19,8 @@ const load = async (dir, n) => (await (await dir.getFileHandle(n)).getFile()).ar
 const bytes = ([, O, I]) => (O * I / 32) * 18
 /** 이미 받은 만큼과 전체 */
 async function have() { const F = await files(), all = F.t.reduce((s, t) => s + bytes(t), 0) + F.vae.size; let dir; try { dir = await root(false) } catch { return { got: 0, all } } let got = 0; for (const t of F.t) if ((await size(dir, t[0])) === bytes(t)) got += bytes(t); if (await size(dir, 'vae.bin')) got += F.vae.size; return { got, all, ready: got === all } }
+/** 시험하며 먼저 받아 둔 조각이 있으면 다시 받지 않고 옮겨 씀 */
+async function adopt() { const r = await navigator.storage.getDirectory(); let old; try { old = await r.getDirectoryHandle('klein') } catch { return } try { const F = await files(), d = await root(); for (const t of F.t) if ((await size(old, t[0])) === bytes(t) && (await size(d, t[0])) !== bytes(t) && (await sha(await load(old, t[0]))) === t[4]) await (await old.getFileHandle(t[0])).move(d, t[0]) } catch (e) { console.warn(e) } await r.removeEntry('klein', { recursive: true }).catch(() => {}) }
 async function pull(url, range, n, tell, stop) {
   for (let k = 0; ; k++) { let got = 0; try {
     const r = await real(url, { headers: range ? { Range: range } : {}, signal: stop, referrerPolicy: 'no-referrer', credentials: 'omit' }); if (!(range ? r.status === 206 : r.ok)) throw new Error('HTTP ' + r.status)
@@ -41,9 +44,9 @@ function close() { clearTimeout(idle); net?.close(); net = vae = null }
 async function open(tell, stop) {
   if (net && !net.dead && !net.bad) return; close(); const a = await able(); if (!a.ok) throw new Error(a.why); const dir = await root(), F = await files()
   if (!base) { const [ix, b] = await Promise.all([own('base.json'), own('base.bin', 'arrayBuffer')]); base = { sigmas: ix.sigmas }; for (const [k, [o, n]] of Object.entries(ix.t)) base[k] = new Float32Array(b, o, n) }
-  const k = await Klein.open(a.a); try { k.fixed(Object.fromEntries(Object.entries(base).filter(([n]) => /^(xe|fl|[ds]\d+\.)/.test(n)))); let i = 0, at = 0
+  const k = await Klein.open(a); try { k.fixed(Object.fromEntries(Object.entries(base).filter(([n]) => /^(xe|fl|[ds]\d+\.)/.test(n)))); let i = 0, at = 0
     for (const [n, O, I] of F.t) { if (stop.aborted) throw new DOMException('', 'AbortError'); const b = await load(dir, n), e = (O * I / 32) * 2; k.weight(n, O, I, new Uint8Array(b, 0, e), new Uint8Array(b, e)); if (k.bytes - at > 2e8) { at = k.bytes; await k.dev.queue.onSubmittedWorkDone(); if (k.bad || k.dead) throw new Error(k.bad ?? k.dead) } tell(++i / F.t.length) }
-    const ix = JSON.parse(new TextDecoder().decode(await load(dir, 'vae.json'))), b = await load(dir, 'vae.bin'); vae = await Vae.open(k.dev, Object.keys(ix), (n) => ({ s: ix[n][0], d: new Float16Array(b, ix[n][1] * 2, ix[n][2]) })); await k.dev.queue.onSubmittedWorkDone(); net = k } catch (e) { k.close(); vae = null; throw e }
+    const ix = JSON.parse(new TextDecoder().decode(await load(dir, 'vae.json'))), b = await load(dir, 'vae.bin'); vae = await Vae.open(k, Object.keys(ix), (n) => ({ s: ix[n][0], d: new Float16Array(b, ix[n][1] * 2, ix[n][2]) })); await k.dev.queue.onSubmittedWorkDone(); net = k } catch (e) { k.close(); vae = null; throw e }
 }
 /** 옷 사진을 넓이 384×384쯤, 가로·세로 16의 배수로. 비치는 곳은 흰색 */
 async function tile(blob) { const b = await createImageBitmap(blob), k = Math.sqrt((384 * 384) / (b.width * b.height)), w = Math.min(640, Math.max(160, Math.round(b.width * k / 16) * 16)), h = Math.min(640, Math.max(160, Math.round(b.height * k / 16) * 16)), c = new OffscreenCanvas(w, h), x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, w, h); b.close(); return x.getImageData(0, 0, w, h) }
@@ -62,9 +65,12 @@ async function draw({ who, key, blobs, seed = 7 }, stop) {
   net.rest(); const im = await vae.decode(un(x, (v, m, s) => v * s + m), GW, GH); vae.trim(); if (net.bad) throw new Error(net.bad); marks.push(Math.round(performance.now() - t0)); const c = new OffscreenCanvas(im.width, im.height); c.getContext('2d').putImageData(im, 0, 0); return { blob: await c.convertToBlob({ type: 'image/png' }), marks }
 }
 
+let tested = null
+/** 작은 문제로 계산을 확인. 이 그래픽카드에서 한 번만 함 */
+async function tryOut(a) { if (net) return { ok: true }; let k; try { k = await Klein.open(a); const r = await check(k, await Vae.open(k, [], null)); if (k.bad) throw new Error(k.bad); console.info('[입어봄] 그래픽카드 확인', a.SG, JSON.stringify(r)); return r } catch (e) { console.error(e); return { ok: false } } finally { k?.close() } }
 let job = null
 const ops = {
-  able: async () => { const a = await able(); return { ok: a.ok, why: a.why, ...(a.ok ? await have() : {}) } },
+  able: async () => { const a = await able(); if (!a.ok) return { ok: false, why: a.why }; tested ??= await tryOut(a); if (tested.ok) await adopt(); return tested.ok ? { ok: true, ...(await have()) } : { ok: false, why: '이 그래픽카드에서는 그리기 계산이 바르게 되지 않습니다.' } },
   get: (_, s) => fetchAll(s), draw: (a, s) => draw(a, s), wipe: async () => { close(); await (await navigator.storage.getDirectory()).removeEntry(NAME, { recursive: true }).catch(() => {}) }, free: async () => close(),
 }
 let q = Promise.resolve()
