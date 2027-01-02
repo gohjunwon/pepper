@@ -148,70 +148,133 @@ function facts(doc, text, name) {
   return o
 }
 
-const PK = ['salePrice', 'discountPrice', 'discountedPrice', 'finalPrice', 'sellPrice', 'sellingPrice', 'lastSalePrice', 'goodsPrice', 'dispPrice', 'price', 'consumerPrice', 'originPrice', 'normalPrice'], NK = ['goodsName', 'productName', 'itemName', 'goodsNm', 'prdNm', 'prdName', 'godNm', 'name', 'title'], IK = ['thumbnail', 'thumbnailImageUrl', 'imageUrl', 'goodsImage', 'image', 'imageURL', 'img', 'imgUrl', 'mainImageUrl', 'thumbnailUrl', 'repImgUrl', 'images'], UK = ['goodsLinkUrl', 'productUrl', 'landingUrl', 'link', 'url', 'webUrl', 'href']
-function fromJson(doc, base) {
-  const out = []; let left = 60000
-  const pick = (o, K) => { for (const k of K) if (o[k] != null && o[k] !== '') return o[k] }
-  const pr = (v) => { if (v && typeof v === 'object') v = pick(v, PK) ?? v.amount ?? v.value; const n = typeof v === 'number' ? v : typeof v === 'string' && /^[\d,.\s원₩]+$/.test(v) ? num(v) : null; return n >= 500 && n < 3e7 ? n : null }
-  const im = (v) => { if (Array.isArray(v)) v = v[0]; if (v && typeof v === 'object') v = pick(v, ['url', 'imageUrl', 'src', 'path']); return typeof v === 'string' && /\.(jpe?g|png|webp|avif)|\/image|img/i.test(v) ? abs(v, base) : '' }
-  const go = (x, d) => { if (!x || typeof x !== 'object' || d > 14 || left-- < 0) return; if (!Array.isArray(x)) { const n = pick(x, NK), p = pr(pick(x, PK)), i = im(pick(x, IK)); if (typeof n === 'string' && n.length > 2 && n.length < 140 && p && i) { const u = pick(x, UK); out.push({ name: n, price: p, img: i, url: typeof u === 'string' ? abs(u, base) : '', brand: typeof x.brandName === 'string' ? x.brandName : '' }) } } for (const v of Object.values(x)) go(v, d + 1) }
-  for (const s of doc.querySelectorAll('script#__NEXT_DATA__,script[type="application/json"]')) try { go(JSON.parse(s.textContent), 0) } catch { /* 다른 형식 */ }
+const PK = ['salePrice', 'discountedSalePrice', 'discountPrice', 'discountedPrice', 'finalPrice', 'sellPrice', 'sellingPrice', 'lastSalePrice', 'saleAmt', 'goodsPrice', 'dispPrice', 'price', 'priceInfo', 'prices', 'consumerPrice', 'originPrice', 'originalPrice', 'normalPrice', 'retailPrice'], NK = ['goodsName', 'productName', 'itemName', 'goodsNm', 'prdNm', 'prdName', 'godNm', 'dispName', 'product_name', 'translated_name', 'name', 'title'], IK = ['thumbnail', 'thumbnailImageUrl', 'imageUrl', 'goodsImage', 'image', 'imageURL', 'img', 'imgUrl', 'mainImageUrl', 'representativeImageUrl', 'thumbnailUrl', 'repImgUrl', 'image_url', 'productImages', 'images', 'mainImage', 'media'], UK = ['goodsLinkUrl', 'productUrl', 'landingUrl', 'link', 'url', 'webUrl', 'href']
+const IMG = /\.(?:jpe?g|png|webp|avif)(?:$|[?#@/])|\/images?\/|[/.]img|phinf|cdn/i
+/** 여는 괄호에서 짝이 맞는 닫는 괄호까지(글 안의 괄호는 세지 않음) */
+function block(t, i) { let d = 0, q = 0; for (let k = i; k < t.length; k++) { const c = t.charCodeAt(k); if (q) { if (c === 92) k++; else if (c === 34) q = 0 } else if (c === 34) q = 1; else if (c === 123 || c === 91) d++; else if (c === 125 || c === 93) { if (!--d) return t.slice(i, k + 1) } } return '' }
+/** 화면을 그리기 전 페이지에는 상품 정보가 글이 아니라 스크립트 안의 자료로 들어 있음: JSON, window.이름 = {…}, Next.js 조각, Nuxt 자료 */
+function states(doc) {
+  const out = []; let fl = ''; const put = (t) => { try { const v = JSON.parse(t); if (v && typeof v === 'object') out.push(v) } catch { /* JSON이 아님 */ } }
+  for (const s of doc.querySelectorAll('script:not([src])')) {
+    const t = s.textContent, ty = s.type || ''; if (t.length < 120 || t.length > 9e6 || ty.includes('ld+json')) continue
+    if (/json/.test(ty) || s.id === '__NUXT_DATA__') { try { const v = JSON.parse(t); out.push(s.id === '__NUXT_DATA__' && Array.isArray(v) ? nuxt(v) : v) } catch { /* 다른 형식 */ } continue }
+    if (t.includes('__next_f.push')) { for (const m of t.matchAll(/__next_f\.push\(\[\d+,("(?:[^"\\]|\\.)*")\]\)/g)) try { fl += JSON.parse(m[1]) } catch { /* 깨진 조각 */ } continue }
+    if (!/price|이름|goods|product/i.test(t)) continue; let n = 0
+    for (const m of t.matchAll(/(?:=|\()\s*([{[])\s*["{[]/g)) { if (n++ > 24) break; const b = block(t, m.index + m[0].indexOf(m[1])); if (b.length > 120) put(b.replace(/:\s*undefined\b/g, ':null')) }
+    for (const m of t.matchAll(/JSON\.parse\(("(?:[^"\\]|\\.)*")\)/g)) try { put(JSON.parse(m[1])) } catch { /* 깨진 글 */ }
+  }
+  for (const l of fl.split('\n')) { const k = l.search(/[[{]/); if (k >= 0 && k < 12 && l.length > 120) put(l.slice(k)) }
   return out
+}
+/** Nuxt는 값을 번호로 가리키는 표로 적어 둠 */
+function nuxt(a) { const C = new Map(), go = (i, d) => { if (typeof i !== 'number' || i < 0 || d > 40) return null; if (C.has(i)) return C.get(i); const v = a[i]; if (!v || typeof v !== 'object') return v; if (Array.isArray(v)) { if (typeof v[0] === 'string') { return /Reactive|Ref|Set/i.test(v[0]) ? go(v[1], d + 1) : null } const o = []; C.set(i, o); for (const x of v) o.push(go(x, d + 1)); return o } const o = {}; C.set(i, o); for (const k in v) o[k] = go(v[k], d + 1); return o }; return go(0, 0) }
+const pick = (o, K) => { for (const k of K) if (o[k] != null && o[k] !== '') return o[k] }
+const pr = (v) => { if (Array.isArray(v)) v = v[0]; for (let i = 0; i < 3 && v && typeof v === 'object'; i++) v = pick(v, PK) ?? v.amount ?? v.value ?? v.sale ?? v.final; const n = typeof v === 'number' ? v : typeof v === 'string' && /^[\d,.\s원₩]+$/.test(v) ? num(v) : null; return n >= 500 && n < 3e7 ? n : null }
+const im = (v, base) => { for (let i = 0; i < 3 && v && typeof v === 'object'; i++) v = Array.isArray(v) ? v[0] : pick(v, ['url', 'imageUrl', 'image_url', 'src', 'path', 'originalUrl', 'image']); return typeof v === 'string' && v.length < 600 && IMG.test(v) ? abs(v, base) : '' }
+function fromJson(S, base) {
+  const out = []; let left = 90000; const seen = new Set()
+  const go = (x, d) => { if (!x || typeof x !== 'object' || d > 24 || left-- < 0 || seen.has(x)) return; seen.add(x); if (!Array.isArray(x)) { const n = pick(x, NK), P = PK.filter((k) => !/consumer|origin|normal|retail/.test(k)).map((k) => pr(x[k])).filter(Boolean), p = P.length ? Math.min(...P) : PK.map((k) => pr(x[k])).find(Boolean), i = IK.map((k) => im(x[k], base)).find(Boolean); if (typeof n === 'string' && n.length > 2 && n.length < 140 && p && i) { const u = pick(x, UK); out.push({ name: n.replace(/<[^>]*>/g, ''), price: p, img: i, url: typeof u === 'string' ? abs(u, base) : '', brand: typeof x.brandName === 'string' ? x.brandName : typeof x.brand === 'string' ? x.brand : '', raw: x }) } } for (const v of Object.values(x)) go(v, d + 1) }
+  for (const v of S) go(v, 0)
+  return out
+}
+/** 이 주소의 상품에 해당하는 자료: 주소의 번호가 들어 있거나 이름이 같은 것 */
+function ofPage(J, url, names) { const id = (url.match(/\d{5,}|[A-Z]{2,}\d{4,}\w*/g) ?? []).sort((a, b) => b.length - a.length)[0], T = names.join(' ').replace(/\s+/g, ''); return J.filter((o) => (id && Object.values(o.raw).some((v) => (typeof v === 'number' || typeof v === 'string') && String(v).length < 300 && String(v).includes(id))) || (o.name.length > 5 && T.includes(o.name.replace(/\s+/g, '')))).sort((a, b) => Object.keys(b.raw).length - Object.keys(a.raw).length)[0] ?? null }
+const pics = (o, base) => { const r = []; const go = (x, d, k) => { if (r.length > 11 || d > 4) return; if (typeof x === 'string') { if (/im(?:g|age)|photo|thumb|url|src|^\d+$/i.test(k) && /^(?:https?:)?\/\/\S+\.(?:jpe?g|png|webp|avif)(?:$|[?#@/])/i.test(x)) { const u = abs(x, base); if (u && !r.includes(u)) r.push(u) } } else if (x && typeof x === 'object') for (const [q, v] of Object.entries(x)) if (!/review|recommend|related|banner|brand|seller|logo|icon|badge/i.test(q)) go(v, d + 1, q) }; go(o, 0, ''); return r }
+/** 실측표가 다른 주소에 따로 있는 쇼핑몰(유니클로 등) */
+const chartUrl = (S, base) => { let u = '', left = 60000; const go = (x, d) => { if (u || !x || typeof x !== 'object' || d > 20 || left-- < 0) return; for (const [k, v] of Object.entries(x)) { if (typeof v === 'string' && /size.?chart.?url|size.?guide.?url|size.?table.?url/i.test(k) && /^(?:https?:)?\/\/|^\//.test(v)) { u = abs(v, base); return } go(v, d + 1) } }; for (const v of S) go(v, 0); return u }
+/** 자료 안의 실측: [{부위, 사이즈, 값}] 또는 {사이즈, items:[{부위, 값}]} 꼴을 모아 표로 만듦 */
+function sizeJson(S) {
+  const R = new Map(), W = {}; let left = 200000, n = 0; const seen = new Set(), str = (x) => Object.values(x).filter((v) => typeof v === 'string' && v.length && v.length < 24)
+  const add = (lab, k, v, w) => { const q = val(String(v ?? '')); if (q == null || Array.isArray(q) || q < 2 || q > 200) return; const r = R.get(lab) ?? {}; if (r[k] == null) { r[k] = q; R.set(lab, r); W[k] ??= w; n++ } }
+  const isLab = (v) => LAB.test(v) || /^\d{2,3}(?:[-/]\w+)?$/.test(v)
+  const go = (x, lab, d) => { if (!x || typeof x !== 'object' || d > 26 || left-- < 0 || seen.has(x)) return; seen.add(x)
+    if (!Array.isArray(x)) { const st = str(x), mk = st.find((v) => /[가-힣]/.test(v) && meas(v) && meas(v) !== 'x' && !/cm\s*$/.test(v)), nv = Object.entries(x).find(([k, v]) => /val|value|size|cm|length/i.test(k) && (typeof v === 'number' || /^\d{1,3}(?:\.\d+)?(?:\s*cm)?$/.test(v)) && !isLab(String(v) === String(lab) ? String(v) : '')), lb = Object.entries(x).find(([k, v]) => /size|name|label|option|title/i.test(k) && (typeof v === 'string' || typeof v === 'number') && isLab(String(v)) && v !== nv?.[1])?.[1]; if (lb != null) lab = String(lb); if (mk && nv && lab) add(lab, meas(mk), nv[1], how(mk)) }
+    for (const v of Object.values(x)) go(v, lab, d + 1) }
+  for (const v of S) go(v, null, 0); if (n < 3) return null
+  const rows = [...R].map(([label, v]) => ({ label, v, m: W })).filter((r) => Object.keys(r.v).length > 1); return rows.length && rows.length < 16 ? rows : null
 }
 const bestSrc = (i) => i?.getAttribute('data-original') || i?.getAttribute('data-src') || i?.getAttribute('data-lazy') || i?.getAttribute('ec-data-src') || (i?.getAttribute('src')?.startsWith('data:') ? '' : i?.getAttribute('src')) || (i?.getAttribute('srcset') || '').split(',')[0].trim().split(' ')[0]
 const big = (u) => u.replace(/([?&])(width|w|RS|sw)=\d+/i, '$1$2=900').replace(/thumbnails\/images/, 'images').replace(/\?w=\d+$/, '')
 const junk = /no_?-?image|no_?img|logo|icon|sprite|banner|blank|spacer|loading|badge|chip|swatch|profile|review|btn_|\.svg|\.gif/i
+/** 칸 사이를 띄운 글. 붙여 읽으면 정가와 할인가가 한 숫자로 이어짐 */
+const apart = (e) => { const o = [], w = e.ownerDocument.createTreeWalker(e, 4); while (w.nextNode()) { const t = w.currentNode.data.trim(); if (t) o.push(t) } return o.join(' ') }
+/** 한 칸의 가격 후보 */
+const costs = (e) => { const p = prices(apart(e)); return p.length ? p : prices(e.textContent) }
 /** 한 상품 칸의 글에서 가격 후보. 배송비·적립·쿠폰·상품 번호는 뺌 */
 const prices = (t) => {
-  t = t.replace(/(?:배송비?|적립|쿠폰|포인트|리뷰|후기|찜|무료)[^\d]{0,8}[\d,]+\s*원?/g, ' ').replace(/[\d,]+\s*원?\s*(?:이상|적립|할인|쿠폰|배송)|[\d,]+\s*\+|\([\d,]+\)|[\d,]+\s*(?:개|명|건|p|P|점)/g, ' ')
+  t = t.replace(/(?:배송비?|적립|쿠폰|포인트|리뷰|후기|찜|무료)[^\d]{0,8}[\d,]+\s*원?/g, ' ').replace(/[\d,]+\s*원?\s*(?:이상|적립|할인|쿠폰|배송|첫\s*구매|에\s*구매)|[\d,]+\s*\+|\([\d,]+\)|[\d,]+\s*(?:개|명|건|p|P|점)/g, ' ')
   const g = [...t.matchAll(/(?<![\w-])(\d{1,3}(?:,\d{3})+)|(?<![\w,-])(\d{4,7})\s*원|₩\s*(\d{4,7})/g)].map((m) => num(m[1] ?? m[2] ?? m[3])).filter((n) => n >= 900 && n < 2e7).slice(0, 4), mx = Math.max(...g); return g.filter((n) => n >= mx * 0.12)
 }
 
-export function parsePage(html, url) {
+const GONE = /찾을 수 없|존재하지 않|없는 (?:상품|페이지)|판매(?:가|기간이)? ?(?:종료|중지|끝)|에러\s?페이지|시스템\s?오류|404|not found|점검 ?중/i, WALL = /access denied|attention required|just a moment|403 forbidden|robot|captcha|보안 ?확인|security check|접근이? ?(?:제한|차단)|비정상적인 접근/i
+/** 상품 이름에서 쇼핑몰 이름과 꾸밈말을 뗌 */
+const tidy = (n) => String(n ?? '').replace(/\s+/g, ' ').replace(/\s*[|–:]\s*[^|–:]{1,24}$/, '').replace(/\s*-\s*사이즈.*$/, '').replace(/\s+-\s+[^-]{1,16}$/, (m) => (classify(m) ? m : '')).replace(/^(?:\s*(?:\[[^\]]*\]|\([^)]*\)|【[^】]*】))+(?=.{5})/, '').replace(/^[\s\-–|:]+/, '').trim()
+/** 이름으로 쓸 수 없는 글: 쇼핑몰 이름, 빈 꾸밈말, 오류 안내 */
+const empty = (n, site) => { const q = n.replace(/[\s[\]()]/g, '').toLowerCase(); return q.length < 2 || GONE.test(n) || WALL.test(n) || q === site.replace(/\s/g, '').toLowerCase() || (!classify(n) && /쇼핑|공식|온라인|스토어|포털|mall|shop|store|concept/i.test(n) && n.length < 34) }
+export function parsePage(html, url, S = [], copied) {
   const doc = typeof html === 'string' ? new DOMParser().parseFromString(html, 'text/html') : html, og = (p) => doc.querySelector(`meta[property="${p}"],meta[name="${p}"]`)?.getAttribute('content')?.trim() ?? ''
-  const title = txt(doc.querySelector('title')); if (/access denied|attention required|just a moment|403 forbidden|robot|captcha/i.test(title) || (html.length < 900 && /denied|forbidden|blocked/i.test(html))) return { blocked: true, items: [] }
+  const title = txt(doc.querySelector('title')); if (WALL.test(title) || (typeof html === 'string' && html.length < 900 && /denied|forbidden|blocked/i.test(html))) return { blocked: true, items: [] }
   const ld = []; for (const s of doc.querySelectorAll('script[type="application/ld+json"]')) try { const w = (x) => { if (!x || typeof x !== 'object') return; if (Array.isArray(x)) return x.forEach(w); ld.push(x); w(x['@graph']); w(x.itemListElement); if (x.item && typeof x.item === 'object') w(x.item) }; w(JSON.parse(s.textContent)) } catch { /* 깨진 정보 */ }
   const is = (x, t) => [].concat(x['@type'] ?? []).some((k) => k === t), prod = ld.find((x) => is(x, 'Product') || is(x, 'ProductGroup')), crumb = ld.filter((x) => is(x, 'ListItem') && typeof x.name === 'string').map((x) => x.name).slice(-4, 99).join(' > ')
-  for (const s of doc.querySelectorAll('script,style,noscript,svg')) s.remove()
-  const brandOf = () => { const b = prod?.brand; return (typeof b === 'string' ? b : b?.name) || og('product:brand') || og('og:site_name') || host(url) }
-  const looks = !!prod || og('og:type') === 'product' || !!og('product:price:amount') || /product|goods|item|prd/i.test(url.replace(/^https?:\/\/[^/]+/, '')) && !/categor|list|search|brand|main|ranking/i.test(url)
-  const list = looks && (prod || og('product:price:amount')) ? [] : listing(doc, url)
-  if (looks && list.length < 12) {
-    let name = (prod?.name || og('og:title') || title).replace(/\s*[|–]\s*[^|–]*$/, '').replace(/\s*-\s*사이즈.*$/, '').trim()
+  for (const s of doc.querySelectorAll('script,style,noscript,svg,template')) s.remove()
+  const J = fromJson(S, url), site = og('og:site_name') || host(url), path = url.replace(/^https?:\/\/[^/]+/, '')
+  let looks = !!prod || og('og:type') === 'product' || !!og('product:price:amount') || (/product|goods|item|prd|\/p\/|detail|view|\/\d{6,}(?:$|[/?#])|\d{6,}\.html/i.test(path) && !/categor|\/list|search|\/brands?\/?$|\/main|ranking/i.test(path))
+  if (copied && !looks && /구매하기|바로\s*구매|장바구니|사이즈\s*선택|옵션\s*선택|add to (?:cart|bag)|buy now/i.test(txt(doc.body).slice(0, 80000))) looks = true
+  const list = looks && (prod || og('product:price:amount')) ? [] : listing(doc, url, J)
+  if (looks && (list.length < 12 || og('og:type') === 'product' || /\/(?:products?|goods|items?|vp\/products)\/[\w-]*\d{4,}|product_no=|goodsNo=|goods_no=|itemId=|branduid=/i.test(path) || (copied && list.length < 60))) {
+    const heads = [...doc.querySelectorAll('h1,h2,h3,[class*=title i],[class*=name i],[class*=goods i] strong')].slice(0, 90).map(txt).filter((t) => t.length > 3 && t.length < 110), raws = [prod?.name, og('og:title'), og('twitter:title'), og('og:description').slice(0, 90), og('description').slice(0, 90), title].filter((x) => typeof x === 'string' && x)
+    const jp = ofPage(J, url, [...raws, ...heads.slice(0, 20)]), cand = [...raws.slice(0, prod?.name ? 2 : 3), jp?.name, ...(copied ? copyNames(doc) : []), ...raws.slice(prod?.name ? 2 : 3), ...heads].map(tidy).filter((n) => n && !empty(n, site)), name = cand.find((n) => classify(n)) ?? cand[0] ?? ''
     const body = doc.body, T = txt(body).slice(0, 60000), offers = [].concat(prod?.offers ?? prod?.hasVariant?.map?.((v) => v.offers) ?? []).flat().map((x) => num(x?.price ?? x?.lowPrice)).filter(Boolean)
-    const now = num(og('product:sale_price:amount')) || (offers.length ? Math.min(...offers) : 0) || num(og('product:price:amount')) || wonIn([...doc.querySelectorAll('[class*=price i],[class*=Price],[id*=price i],[data-testid*=price i]')].slice(0, 12).map(txt).join(' ')) || wonIn(T.slice(0, 20000)) || null
-    const imgs = []; const put = (u) => { u = abs(u, url); if (u && !junk.test(u)) { u = big(u); if (!imgs.includes(u)) imgs.push(u) } }
-    put(og('og:image')); for (const i of [].concat(prod?.image ?? [])) put(typeof i === 'string' ? i : i?.url)
+    const now = num(og('product:sale_price:amount')) || (offers.length ? Math.min(...offers) : 0) || num(og('product:price:amount')) || (copied ? copyPrice(doc, name) : 0) || jp?.price || wonIn([...doc.querySelectorAll('[class*=price i],[class*=Price],[id*=price i],[data-testid*=price i]')].slice(0, 12).map(txt).join(' ')) || wonIn(T.slice(0, 20000)) || null
+    const imgs = []; const put = (u) => { u = abs(u, url); if (u && !junk.test(u) && !/^https?:\/\/[^/]+\/?$/.test(u)) { u = big(u); if (!imgs.includes(u)) imgs.push(u) } }
+    put(og('og:image')); for (const i of [].concat(prod?.image ?? [])) put(typeof i === 'string' ? i : i?.url); if (jp) { if (!imgs.length) put(jp.img); for (const u of pics(jp.raw, url)) if (imgs.length < 12) put(u) }
+    if (copied) for (const u of copyPics(doc, name)) if (imgs.length < 12) put(u)
     const key = (imgs[0]?.match(/\d{5,}/g) ?? []).sort((a, b) => b.length - a.length)[0]; for (const i of doc.images) { if (imgs.length > 11) break; const s = bestSrc(i); if (s && key && s.includes(key)) put(s) }
     if (imgs.length < 3) for (const i of doc.querySelectorAll('[class*=thumb] img,[class*=swiper] img,[class*=detail] img,[class*=product] img')) { if (imgs.length > 7) break; put(bestSrc(i)) }
-    const slot = classify(name, (prod?.category ?? '') + ' ' + crumb) ?? classify(T.slice(0, 200)) ?? 'top', tb = sizeTables(doc).map((r) => normRows(r, slot)).sort((a, b) => a.body - b.body || Math.max(...b.rows.map((r) => Object.keys(r.v).length)) - Math.max(...a.rows.map((r) => Object.keys(r.v).length)))
-    let sz = tb[0]; if (!sz) { const r = sizeText(T); if (r.length) sz = normRows(r, slot) } if (!sz) for (const m of T.matchAll(/총\s*장|총\s*기장|총\s*길이|허리\s*(?:단면|둘레)|어깨\s*(?:너비|단면)/g)) { const r = sizePaste(T.slice(Math.max(0, m.index - 160), m.index + 900), slot, true); if (r) { sz = r; break } }
-    const mt = materials([typeof prod?.material === 'string' ? prod.material : '', prod?.description ?? '', T].join(' ')), f = facts(doc, (prod?.description ?? '') + ' ' + T, name)
+    if (!name || !imgs.length) return { type: 'product', items: [], gone: GONE.test(title) || GONE.test(T.slice(0, 600)) }
+    const slot = classify(name, (typeof prod?.category === 'string' ? prod.category : '') + ' ' + crumb) ?? classify(T.slice(0, 200)) ?? 'top', tb = sizeTables(doc).map((r) => normRows(r, slot)).sort((a, b) => a.body - b.body || Math.max(...b.rows.map((r) => Object.keys(r.v).length)) - Math.max(...a.rows.map((r) => Object.keys(r.v).length)))
+    let sz = tb[0]; if (!sz) { const r = sizeJson(S); if (r) sz = normRows(r, slot) } if (!sz) { const r = sizeText(T); if (r.length) sz = normRows(r, slot) } if (!sz) for (const m of T.matchAll(/총\s*장|총\s*기장|총\s*길이|허리\s*(?:단면|둘레)|어깨\s*(?:너비|단면)/g)) { const r = sizePaste(T.slice(Math.max(0, m.index - 160), m.index + 900), slot, true); if (r) { sz = r; break } }
+    const brand = (typeof prod?.brand === 'string' ? prod.brand : prod?.brand?.name) || og('product:brand') || jp?.brand || site, mt = materials([typeof prod?.material === 'string' ? prod.material : '', prod?.description ?? '', T].join(' ')), f = facts(doc, (prod?.description ?? '') + ' ' + T, name)
     const mv = T.match(/모델[^.]{0,40}?(\d{3})\s*cm[^.]{0,30}?(\d{2})\s*kg[^.]{0,40}?(XS|S|M|L|XL|FREE|\d{2,3})/i)
-    return { type: 'product', items: [{ name: name.slice(0, 90) || '이름 없는 상품', brand: brandOf(), price: now, url, imgs, slot, sizes: sz?.rows ?? [], bodyChart: !!sz?.body, material: mt, ...f, model: mv ? `모델 ${mv[1]}cm ${mv[2]}kg, ${mv[3]} 착용` : '', full: true, words: (name + ' ' + (typeof prod?.category === 'string' ? prod.category : '') + ' ' + crumb).slice(0, 300) }] }
+    return { type: 'product', items: [{ name: name.slice(0, 90), brand, price: now, url, imgs, slot, sizes: sz?.rows ?? [], bodyChart: !!sz?.body, material: mt, ...f, model: mv ? `모델 ${mv[1]}cm ${mv[2]}kg, ${mv[3]} 착용` : '', full: true, chart: sz ? '' : chartUrl(S, url), words: (name + ' ' + (typeof prod?.category === 'string' ? prod.category : '') + ' ' + crumb).slice(0, 300) }] }
   }
-  const its = list.length >= 2 ? list : listing(doc, url)
-  return { type: 'list', items: its, skipped: its.skipped ?? 0 }
+  const its = list.length >= 2 ? list : listing(doc, url, J)
+  return { type: 'list', items: its, skipped: its.skipped ?? 0, gone: GONE.test(title) }
+}
+// ── 상품 화면을 통째로 복사해 붙여넣은 것 ── 제목 정보가 없으므로 글의 자리와 크기로 찾음
+const near = (e) => { let n = e; for (let i = 0; i < 4 && n.parentElement; i++) { n = n.parentElement; const p = costs(n); if (p.length) return n.textContent.length < 1500 ? p.length : 0 } return 0 }
+/** 여러 상품이 늘어선 칸(다른 상품 추천 등) 안인지: 가까운 둘레에 다른 상품으로 가는 사진 링크가 있음 */
+const inCard = (e) => { const a = e.closest('a[href]'); return !!a && costs(a).length > 0 }
+function copyNames(doc) {
+  const C = new Map(); let k = 0; for (const e of doc.querySelectorAll('h1,h2,h3,h4,strong,b,p,span,div,dt,td,a')) { if (k > 4000) break; k++; if (e.children.length > 2) continue; const t = txt(e); if (t.length < 4 || t.length > 110 || /^[\d,.%\s원₩+()-]+$/.test(t) || !classify(t) || inCard(e)) continue; const c = C.get(t) ?? { t, s: 0, at: k }; const fs = num((e.getAttribute('style') || e.parentElement?.getAttribute('style') || '').match(/font-size:\s*([\d.]+)px/)?.[1]) ?? 14; c.s += (/^H[1-3]$/.test(e.tagName) ? 4 : 0) + (/name|title|tit\b|goods|prd|product/i.test(e.className + ' ' + (e.parentElement?.className ?? '')) ? 2 : 0) + Math.min(3, Math.max(0, (fs - 14) / 3)) + (near(e) ? 3 : 0) + (t.length > 7 ? 1 : 0) - (/>|\//.test(t) ? 2 : 0) - (e.closest('nav,header,footer') ? 4 : 0) - at(k); C.set(t, c) }
+  for (const i of doc.images) { const t = (i.getAttribute('alt') || '').trim(), c = C.get(t); if (c) c.s += 2; else if (t.length > 6 && t.length < 110 && classify(t) && !inCard(i) && (num(i.getAttribute('width')) ?? 300) >= 200) C.set(t, { t, s: 3, at: 0 }) }
+  return [...C.values()].sort((a, b) => b.s - a.s).slice(0, 4).map((c) => c.t); function at(n) { return Math.min(3, n / 900) }
+}
+function copyPrice(doc, name) { for (const e of doc.querySelectorAll('h1,h2,h3,h4,strong,b,p,span,div,dt,td')) { if (e.children.length > 2 || !txt(e).includes(name) || inCard(e)) continue; let n = e; for (let i = 0; i < 6 && n.parentElement; i++) { n = n.parentElement; const p = costs(n); if (p.length) return Math.min(...p) } } return 0 }
+function copyPics(doc, name) {
+  const key = name.replace(/\s+/g, '').slice(0, 12), L = []; let k = 0; for (const i of doc.images) { k++; const s = bestSrc(i); if (!s || !/^(?:https?:)?\/\//.test(s) || junk.test(s) || inCard(i)) continue; const st = i.getAttribute('style') || '', w = num(i.getAttribute('width')) ?? num(st.match(/(?:^|[;\s])width:\s*([\d.]+)px/)?.[1]) ?? 0, h = num(i.getAttribute('height')) ?? 0; if ((w && w < 60) || (w && h && h > w * 2.4)) continue; L.push([s, (key && (i.getAttribute('alt') || '').replace(/\s+/g, '').includes(key) ? 4 : 0) + (w >= 300 ? 3 : w ? 0 : 1) + (/상품|대표|썸네일|product|goods|item/i.test((i.getAttribute('alt') || '') + s) ? 1.5 : 0) - Math.min(2.5, k / 40)]) }
+  return L.sort((a, b) => b[1] - a[1]).slice(0, 10).map((x) => x[0])
 }
 const wonIn = (t) => { const m = t.match(/(\d{1,3}(?:,\d{3})+)\s*원|₩\s*(\d{1,3}(?:,\d{3})+)/); return m ? num(m[1] ?? m[2]) : null }
 export const host = (u) => { try { return new URL(u).hostname.replace(/^www\.|^m\.|^store\./, '') } catch { return '' } }
 
-function listing(doc, url) {
+function listing(doc, url, J = []) {
   const seen = new Map(), brand = doc.querySelector('meta[property="og:site_name"]')?.getAttribute('content') || host(url); let skip = 0
   const put = (o) => { const slot = classify(o.name); if (!slot) { skip++; return } const k = (o.url || o.img).replace(/[?#].*$/, '') + (o.url.match(/(?:goodsNo|product_no|branduid|goods_no|idx|no|id)=\w+/i)?.[0] ?? ''); if (seen.has(k)) return; seen.set(k, { name: o.name.slice(0, 90), brand: o.brand || brand, price: o.price, url: o.url || url, imgs: o.img ? [big(o.img)] : [], slot, sizes: [], material: [], thick: null, season: [], full: false, words: o.name }) }
   for (const a of doc.querySelectorAll('a[href],[data-href]')) {
     const all = [...a.querySelectorAll('img')], im = all.find((i) => { const s = bestSrc(i); return s && !junk.test(s) }) ?? all.find((i) => /no_?-?image/i.test(bestSrc(i) ?? '')); if (!im) continue
-    const href = a.getAttribute('href') || '', u = /^javascript|^#/.test(href) ? '' : abs(href, url); let card = a, p = prices(a.textContent + ' ' + (a.getAttribute('aria-label') ?? ''))
-    for (let i = 0; i < 5 && !p.length && card.parentElement; i++) { card = card.parentElement; if (new Set([...card.querySelectorAll('a[href]')].filter((x) => x.querySelector('img')).map((x) => x.getAttribute('href').split('?')[0])).size > 1) break; p = prices(card.textContent) }
+    const href = a.getAttribute('href') || '', u = /^javascript|^#/.test(href) ? '' : abs(href, url); let card = a, p = costs(a); if (!p.length) p = prices(a.getAttribute('aria-label') ?? '')
+    for (let i = 0; i < 5 && !p.length && card.parentElement; i++) { card = card.parentElement; if (new Set([...card.querySelectorAll('a[href]')].filter((x) => x.querySelector('img')).map((x) => x.getAttribute('href').split('?')[0])).size > 1) break; p = costs(card) }
     if (!p.length) continue
     const lab = (a.getAttribute('aria-label') || '').split(',')[0].trim(), alt = (im.getAttribute('alt') || '').trim(), lines = [...card.querySelectorAll('*')].filter((e) => !e.children.length).map(txt).filter((t) => t.length > 3 && t.length < 90 && !/^[\d,.%\s원₩+()-]+$/.test(t) && !/^(무료배송|품절|쿠폰|단독|신상|NEW|BEST|SALE|좋아요|리뷰)/i.test(t))
     const cand = [lab, alt, ...lines].filter((t) => t && t.length > 2), name = cand.find((t) => classify(t)) ?? cand[0]; if (!name) continue
     if (/^[^\s]{1,6}\/[^\s]{1,8}$/.test(name)) continue // '재킷/베스트' 같은 분류 이름
     put({ name, price: Math.min(...p), img: junk.test(bestSrc(im)) ? '' : abs(bestSrc(im), url), url: u })
   }
-  if (seen.size < 4) for (const o of fromJson_(doc, url)) put(o)
+  if (seen.size < 4) for (const o of J) put(o)
   const r = [...seen.values()].slice(0, 80); r.skipped = skip; return r
 }
-let fromJson_ = () => []
-/** 스크립트를 지우기 전에 안에 든 상품 자료를 챙겨 둠 */
-export function parse(html, url) { const d = new DOMParser().parseFromString(html, 'text/html'), j = fromJson(d, url); fromJson_ = () => j; return parsePage(html, url) }
+/** 페이지에서 실측표만 */
+export function sizesIn(html, slot) { const d = new DOMParser().parseFromString(html, 'text/html'), t = sizeTables(d).map((r) => normRows(r, slot)).sort((a, b) => a.body - b.body || Math.max(...b.rows.map((r) => Object.keys(r.v).length)) - Math.max(...a.rows.map((r) => Object.keys(r.v).length)))[0]; if (t) return t; const r = sizeJson(states(d)); return r ? normRows(r, slot) : null }
+/** copied: 주소로 읽은 것이 아니라 화면을 복사해 붙여넣은 것 */
+export function parse(html, url, copied) { const d = new DOMParser().parseFromString(html, 'text/html'); return parsePage(copied ? d : html, url, copied ? [] : states(d), copied) }

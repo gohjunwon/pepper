@@ -1,18 +1,22 @@
 // 밖으로 나가는 접속은 세 곳뿐: 상품 페이지 읽기(r.jina.ai), 상품 사진(wsrv.nl), 날씨(open-meteo.com). 내 사진은 어디로도 보내지 않음
-import { host, parse } from './parse.js'
+import { host, parse, sizesIn } from './parse.js'
 export const photo = (u, w = 900) => (u?.startsWith('blob:') || u?.startsWith('data:') || u?.startsWith('samples/') ? u : `https://wsrv.nl/?w=${w}&output=webp&q=88&url=${encodeURIComponent(u)}`)
-let line = Promise.resolve(), busy = 0
+let busy = 0
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+const fail = (m, code) => Object.assign(new Error(m), { code })
+async function page(url) {
+  let r; try { r = await fetch('https://r.jina.ai/' + url, { headers: { 'X-Return-Format': 'html', 'X-Timeout': '20' }, signal: AbortSignal.timeout(40000), referrerPolicy: 'no-referrer' }) } catch (e) { throw e.name === 'TimeoutError' ? fail('쇼핑몰이 40초 안에 응답하지 않았습니다.', 'slow') : fail('인터넷 연결을 확인해 주세요.', 'net') }
+  if (r.status === 429) throw fail('짧은 시간에 많이 불러왔습니다. 1분 뒤에 다시 해 주세요.', 'busy')
+  if (!r.ok) throw fail(`${host(url)}은(는) 주소만으로 읽을 수 없는 쇼핑몰입니다.`, 'blocked'); return r.text()
+}
+/** 읽어 주는 곳은 화면을 그리기 전의 페이지를 줌. 옷 정보가 그 안에 없거나 쇼핑몰이 막으면 이유를 code로 알림: blocked, empty, gone, busy, slow, net */
 export async function readUrl(url) {
   while (busy >= 2) await wait(200); busy++
   try {
-    let r
-    try { r = await fetch('https://r.jina.ai/' + url, { headers: { 'X-Return-Format': 'html', 'X-Timeout': '20' }, signal: AbortSignal.timeout(40000), referrerPolicy: 'no-referrer' }) } catch (e) { throw Object.assign(new Error(e.name === 'TimeoutError' ? '쇼핑몰이 40초 안에 응답하지 않았습니다.' : '인터넷 연결을 확인해 주세요.'), { code: 'net' }) }
-    if (r.status === 429) throw Object.assign(new Error('짧은 시간에 많이 불러왔습니다. 1분 뒤에 다시 해 주세요.'), { code: 'busy' })
-    if (!r.ok) throw Object.assign(new Error(`${host(url)}에서 페이지를 내주지 않았습니다.`), { code: 'blocked' })
-    const p = parse(await r.text(), url)
-    if (p.blocked) throw Object.assign(new Error(`${host(url)}은(는) 바깥에서 읽는 것을 막아 두었습니다.`), { code: 'blocked' })
-    if (!p.items.length) throw Object.assign(new Error('이 페이지에서 옷을 찾지 못했습니다.'), { code: 'empty' })
+    const p = parse(await page(url), url)
+    if (p.blocked) throw fail(`${host(url)}은(는) 주소만으로 읽을 수 없는 쇼핑몰입니다.`, 'blocked')
+    if (!p.items.length) throw p.gone ? fail('판매가 끝났거나 없는 상품 주소입니다.', 'gone') : fail('이 페이지는 주소만으로는 옷 정보가 보이지 않습니다.', 'empty')
+    const x = p.items[0]; if (p.type === 'product' && x.chart && !x.sizes.length) { const t = await page(x.chart).then((h) => sizesIn(h, x.slot)).catch(() => null); if (t) { x.sizes = t.rows; x.bodyChart = t.body } } delete x.chart
     return p
   } finally { busy-- }
 }
