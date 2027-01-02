@@ -50,6 +50,13 @@ const SAB = self.crossOriginIsolated && typeof SharedArrayBuffer === 'function'
 function share(o) { if (!SAB || !o || typeof o !== 'object') return o; if (ArrayBuffer.isView(o)) { if (o.byteLength < 65536 || o.buffer instanceof SharedArrayBuffer) return o; const c = new o.constructor(new SharedArrayBuffer(o.byteLength)); c.set(o); return c } if (Array.isArray(o)) return o; for (const k in o) if (k !== 'raw') o[k] = share(o[k]); return o }
 function give(m) { if (!mate) return; try { mate.postMessage(m) } catch (e) { console.error(e) } }
 function take({ data: m }) { if (m.person) { person = m.person; pv = m.pv } if (m.plate && m.pv === pv && person) Object.assign(person, { plate: m.plate, clean: m.clean, sewn: true }); if (m.g) store.set(m.id, m.g) }
+/** 배경을 지운 사진인데 옷이 아니라 입은 사람이 통째로 있으면, 밝은 바탕에 얹어 보통의 착용 사진처럼 읽음 */
+function model0(img) {
+  const { w, h, d } = img; let e = 0, t = 0; for (let x = 0; x < w; x += 3) for (const y of [0, h - 1]) { t++; if (d[(y * w + x) * 4 + 3] < 20) e++ } for (let y = 0; y < h; y += 3) for (const x of [0, w - 1]) { t++; if (d[(y * w + x) * 4 + 3] < 20) e++ } if (e < t * 0.6) return
+  const c = new OffscreenCanvas(w, h), x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#f4f4f3'; x.fillRect(0, 0, w, h); x.drawImage(img.c, 0, 0); const p = pose({ c, w, h }); if (!p || [0, 2, 5, 11, 12].some((k) => p[k].v < 0.9)) return
+  let n = 0, s = 0; const R = Math.max(2, Math.round(Math.abs(p[2].x - p[5].x) * 0.25)); for (let v = -R; v <= R; v++) for (let u = -R; u <= R; u++) { const X = Math.round(p[0].x + u), Y = Math.round(p[0].y + v); if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const j = (Y * w + X) * 4; n++; if (d[j + 3] > 230 && d[j] > 60 && d[j] > d[j + 1] && d[j + 1] > d[j + 2] * 0.92 && d[j] - d[j + 2] > 14) s++ } // 코 자리에 살색이 있어야 사람
+  if (s > n * 0.6) { img.c = c; img.d = x.getImageData(0, 0, w, h).data }
+}
 const until = async (f, ms = 8000) => { const t = performance.now(); while (!f() && performance.now() - t < ms) await new Promise((k) => setTimeout(k, 6)) }
 const gate = new MessageChannel(), opens = []; gate.port1.onmessage = () => opens.shift()?.(); const breath = () => new Promise((k) => { opens.push(k); gate.port2.postMessage(0) })
 const STOP = new Error('later')
@@ -143,6 +150,7 @@ const ops = {
   },
   async garment({ id, blob, slot, name, back }) {
     await ready; const img = await toImg(blob, 760); if (back) { const c = new OffscreenCanvas(img.w, img.h), x = c.getContext('2d', { willReadFrequently: true }); x.translate(img.w, 0); x.scale(-1, 1); x.drawImage(img.c, 0, 0); img.c = c; img.d = x.getImageData(0, 0, img.w, img.h).data } // 뒤에서 찍은 사진은 좌우를 뒤집으면 앞에서 본 좌표와 같아짐
+    if (['top', 'outer', 'dress', 'bottom', 'skirt'].includes(slot)) model0(img)
     const p0 = ['ring', 'glasses', 'socks', 'hat', 'shoes', 'bag'].includes(slot) ? null : pose(img, true)
     const poses = p0 ? [back ? facing(p0) : p0] : []
     if (['top', 'outer', 'dress'].includes(slot) && (!p0 || p0[0].y < img.h * 0.03 || p0[0].v < 0.9)) { // 얼굴이 잘린 착용 사진은 위아래를 넓혀 한 번 더 찾음

@@ -62,11 +62,11 @@ export function melt(c, K, b1) {
 }
 
 /** 옷이 닿는 곳의 그림자(살 위, 옷과 옷 사이) */
-export function touch(c, al, near1, far1, wide1, dy, dy2, T, under, thin) {
+export function touch(c, al, near1, far1, wide1, dy, dy2, T, under, thin, deep) { // deep: 겉옷이 안쪽 옷에 드리우는 넓은 그늘
   const { lo, hi, Y0, Y1, out, cover } = c, T1 = T * 0.62, T2 = T * 0.5
   for (let y = Y0; y < Y1; y++) for (let i = lo[y], e = hi[y]; i < e; i++) {
     const a = al[i], cv = cover[i]; if (a > 0.995 || !cv) continue; const j = i - dy
-    const k = (1 - a) * cv * (under ? 1 - under[i] : 1) * (T1 * smooth(0, 0.8, j >= 0 ? near1[j] : 0) + T2 * smooth(0, 0.7, j >= 0 ? far1[j] : 0) + (wide1 && i >= dy2 ? 0.2 * smooth(0.05, 0.75, wide1[i - dy2]) : 0)) * thin
+    const k = (1 - a) * cv * (under ? 1 - under[i] : 1) * (T1 * smooth(0, 0.8, j >= 0 ? near1[j] : 0) + T2 * smooth(0, 0.7, j >= 0 ? far1[j] : 0) + (wide1 && i >= dy2 ? 0.2 * smooth(0.05, 0.75, wide1[i - dy2]) : 0) + (deep && i >= dy2 ? 0.3 * smooth(0.04, 0.8, deep[i - dy2]) : 0)) * thin
     if (k > 0.002) { const z = i * 3; out[z] *= 1 - k * 0.92; out[z + 1] *= 1 - k; out[z + 2] *= 1 - k * 1.02 }
   }
 }

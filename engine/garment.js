@@ -1,4 +1,5 @@
 // 상품 사진에서 옷만 오려 내고 모양(어깨, 겨드랑이, 소매 끝, 밑단, 목선)을 찾음
+import { flank, unzip } from './front.js'
 import { box, clamp, fill, guided, keepBig, lerp, lum, plane, rgb2lab, smooth } from './px.js'
 import { groups } from './person.js'
 import { armSeam } from './seam.js'
@@ -137,8 +138,9 @@ export async function readGarment(img, poses, prob, pw, ph, bx, slot, name = '',
     let wd = 0; const c = new Int32Array(h); for (let y = 0; y < h; y++) { for (let x = 0; x < w; x++) if (al[y * w + x] > 0.5) c[y]++; wd = Math.max(wd, c[y]) }
     let y = 0; while (y < h * 0.6 && c[y] < wd * 0.07) y++; for (let i = 0; i < y * w; i++) al[i] = 0
   }
-  let geo = null
-  if (slot === 'outer') { // 앞이 열린 겉옷 안쪽의 안감: 비워서 안에 입은 옷이 보이게 함
+  let geo = worn && slot === 'outer' ? unzip(d, al, w, h, pose, m.bottom) : null
+  const open0 = !!geo
+  if (slot === 'outer' && !geo) { // 앞이 열린 겉옷 안쪽의 안감: 비워서 안에 입은 옷이 보이게 함
     const v = [[], [], []]; for (let i = 0; i < n; i += 7) if (al[i] > 0.95) for (let k = 0; k < 3; k++) v[k].push(d[i * 4 + k])
     const T = v.map((q) => { q.sort((a, b) => a - b); return q[Math.floor(q.length * 0.55)] ?? 0 }); let a = w, b = 0, t = h, z = 0; for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) if (al[y * w + x] > 0.5) { a = Math.min(a, x); b = Math.max(b, x); t = Math.min(t, y); z = Math.max(z, y) }
     const c = (a + b) / 2, W = b - a, H = z - t, mk = plane(n), T2 = T[0] ** 2 + T[1] ** 2 + T[2] ** 2 || 1, far = (i, q) => Math.max(Math.abs(d[i * 4] - q[0]), Math.abs(d[i * 4 + 1] - q[1]), Math.abs(d[i * 4 + 2] - q[2]))
@@ -160,6 +162,7 @@ export async function readGarment(img, poses, prob, pw, ph, bx, slot, name = '',
   }
   const veil = new Uint8Array(n); if (worn && ['top', 'outer', 'dress', 'bottom', 'skirt'].includes(slot)) for (let y = 0; y < h; y++) { // 모델의 팔이나 손이 앞을 가린 자리는 옆 옷감으로 이음
     let last = -1, arm = 0; for (let x = 0; x < w; x++) { const i = y * w + x; if (al[i] > 0.5) { if (last >= 0 && x - last > 1 && arm > (x - last - 1) * 0.6) for (let q = last + 1; q < x; q++) { al[y * w + q] = 1; veil[y * w + q] = 1; if (geo) geo[y * w + q] = 1 } last = x; arm = 0 } else if (m.arms[i] > 0.5) arm++ } }
+  if (worn && slot === 'outer' && pose) flank(al, m.arms, veil, geo, w, h, pose)
   if (worn && ['top', 'outer', 'dress'].includes(slot)) { // 모델의 팔이 옆구리를 덮은 사진: 팔 안쪽에서 끊긴 옆선을 위아래로 곧게 이음
     const E = [new Float32Array(h).fill(-1), new Float32Array(h).fill(-1)]; let ya = -1, yb = -1; for (let y = 0; y < h; y++) { let a = -1, b = -1; for (let x = 0; x < w; x++) if (al[y * w + x] > 0.5) { if (a < 0) a = x; b = x } if (a < 0) continue; E[0][y] = a; E[1][y] = b; if (ya < 0) ya = y; yb = y } const Hh = yb - ya
     for (const k of [0, 1]) { const s = k ? 1 : -1, V = E[k], oc = (y) => { if (V[y] < 0) return false; let c = 0; for (let q = 1; q < 6; q++) { const x = V[y] + s * q; if (x >= 0 && x < w && m.arms[y * w + x] > 0.5) c++ } return c > 2 }
@@ -180,7 +183,7 @@ export async function readGarment(img, poses, prob, pw, ph, bx, slot, name = '',
     let s = shapeTop(g, spine, gray, name)
     if (spine && !worn && (!s.slA || !s.slB) && !BARE.test(name)) s = shapeTop(g, null, gray, name) // 옷만 찍은 사진에서 소매를 못 찾았으면 자세 인식이 틀린 것
     Object.assign(g, s); g.hemSA = g.slA && hemLine(g, g.slA, -1); g.hemSB = g.slB && hemLine(g, g.slB, 1)
-    if (worn && slot === 'outer') for (const [q, k] of [[g.seams[0], 1], [g.seams[1], -1]]) if (q && g.hemY - q.ye < (g.bb[3] - g.bb[1]) * 0.16) { // 몸을 튼 사진: 팔 뒤로 돌아간 앞판은 밑단 쪽에 뾰족한 조각만 남으므로 소매 끝에서 정리
+    if (worn && slot === 'outer' && !open0) for (const [q, k] of [[g.seams[0], 1], [g.seams[1], -1]]) if (q && g.hemY - q.ye < (g.bb[3] - g.bb[1]) * 0.16) { // 몸을 튼 사진: 팔 뒤로 돌아간 앞판은 밑단 쪽에 뾰족한 조각만 남으므로 소매 끝에서 정리
       const H = g.bb[3] - g.bb[1], xm = (g.tipA.x + g.tipB.x) / 2, V = k > 0 ? g.L : g.R, y2 = Math.round(q.ye - H * 0.14); let s = 0, c = 0
       for (let y = y2; y <= q.ye; y++) { let t = 2, x0 = V[y]; while (t < (xm - x0) * k && al[y * w + Math.round(x0 + k * t)] > 0.5) t++; s += t / Math.max(1, (xm - x0) * k); c++ }
       if (s / c < 0.42) for (let y = y2; y < h; y++) { const f = 1 - smooth(0, H * 0.02, y - y2); let in_ = false; for (let x = Math.round(y > q.ye + 2 ? (k > 0 ? g.bb[0] : g.bb[2]) : V[y] - 3 * k); (xm - x) * k > 0; x += k) { const i = y * w + x; if (!in_ && (x - V[y]) * k > (xm - V[y]) * k * 0.45) break; if (al[i] > 0.5) in_ = true; else if (in_ && al[i] < 0.05) break; if (al[i]) { al[i] *= f; for (let z = 0; z < 4; z++) tex[i * 4 + z] *= f } } }
