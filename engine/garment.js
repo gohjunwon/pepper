@@ -127,6 +127,11 @@ export async function readGarment(img, poses, prob, pw, ph, bx, slot, name = '',
     const z = Math.max(4, Math.round(w * 0.02)), er = box(al, w, h, z), c = plane(n); for (let i = 0; i < n; i++) c[i] = er[i] > 0.92 ? 1 : 0; const di = box(c, w, h, z + 3); for (let i = 0; i < n; i++) al[i] *= smooth(0.001, 0.02, di[i])
     const c2 = []; for (let y = 0; y < h; y++) { let q = 0; for (let x = 0; x < w; x++) if (al[y * w + x] > 0.5) q++; c2.push(q) } const mx = Math.max(...c2); let y = 0; while (y < h * 0.6 && c2[y] < mx * 0.38) y++; for (let i = 0; i < y * w; i++) al[i] = 0 // 어깨끈 조각
   }
+  if (uniform && !transparent && !worn && !small && slot !== 'bag') { // 흰 바탕에 놓인 흰 줄무늬 옷: 줄이 바탕과 이어져 지워지면 소매가 토막 나므로, 위아래 줄 사이의 짧은 틈이 되풀이되는 세로줄은 메움
+    let y0 = h, y1 = 0; for (let i = 0; i < n; i += 3) if (al[i] > 0.5) { const y = i / w | 0; if (y < y0) y0 = y; if (y > y1) y1 = y } const lim = (y1 - y0) * 0.045, fix = []; let cols = 0
+    for (let x = 0; x < w; x++) { let last = -1, run = 0; const g = []; for (let y = y0; y <= y1; y++) if (al[y * w + x] > 0.5) { run++; if (run === 3) { if (last >= 0 && y - 2 - last > 2 && y - 2 - last <= lim) g.push([last, y - 2]); } if (run >= 3) last = y } else run = 0; if (g.length >= 3) { cols++; for (const q of g) fix.push([x, ...q]) } }
+    if (cols > w * 0.02) { for (const [x, a, b] of fix) for (let y = a; y <= b; y++) al[y * w + x] = 1; const e = box(al, w, h, 1); for (const [x, a, b] of fix) for (let y = a; y <= b; y++) for (const q of [x - 1, x, x + 1]) if (q >= 0 && q < w) { const i = y * w + q; al[i] = Math.max(al[i] * 0.5, smooth(0.35, 0.7, e[i])) } }
+  }
   if (slot !== 'glasses' && slot !== 'ring') al = keepBig(al, w, h, slot === 'shoes' || slot === 'socks' ? 0.3 : 0.18)
   if (!worn && !small && !low && slot !== 'muffler' && slot !== 'bag' && slot !== 'acc') { // 옷걸이 고리와 가는 실: 위쪽에서 폭이 아주 좁은 줄은 지움
     let wd = 0; const c = new Int32Array(h); for (let y = 0; y < h; y++) { for (let x = 0; x < w; x++) if (al[y * w + x] > 0.5) c[y]++; wd = Math.max(wd, c[y]) }

@@ -74,9 +74,9 @@ export function rope(ids) { const o = new Float32Array(al(ids.length, 16) * 128)
 
 export async function able() {
   const a = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' }).catch(() => null); if (!a) return { ok: false, why: '이 브라우저에서는 그래픽 계산(WebGPU)을 쓸 수 없습니다.' }
-  const i = a.info ?? {}, lo = i.subgroupMinSize, hi = i.subgroupMaxSize, ctl = a.features.has('subgroup-size-control'), SG = [16, 32, 64].find((n) => (ctl ? n >= lo && n <= hi : n === lo && n === hi)), no = (need) => ({ ok: false, why: '이 그래픽카드에는 그리기에 필요한 계산 기능이 없습니다.', need })
-  if (!a.features.has('shader-f16') || !a.features.has('subgroups') || !navigator.gpu.wgslLanguageFeatures.has('packed_4x8_integer_dot_product')) return no('f16·subgroups'); if (!SG) return no(`SG ${lo}~${hi}`); if (i.isFallbackAdapter || /swiftshader|llvmpipe/i.test([i.architecture, i.description].join())) return { ok: false, why: '이 기기에서 그래픽카드를 찾지 못했습니다.', soft: true, a, SG, ctl }
-  if (a.limits.maxBufferSize < 2 ** 28 || a.limits.maxStorageBufferBindingSize < 2 ** 27) return no('buffer'); return { ok: true, a, SG, ctl }
+  const i = a.info ?? {}, lo = i.subgroupMinSize, hi = i.subgroupMaxSize, ctl = a.features.has('subgroup-size-control'), sizes = (ctl ? [16, 32, 64] : [32, 16, 64]).filter((n) => n >= lo && n <= hi), SG = sizes[0], no = (need) => ({ ok: false, why: '이 그래픽카드에는 그리기에 필요한 계산 기능이 없습니다.', need })
+  if (!a.features.has('shader-f16') || !a.features.has('subgroups') || !navigator.gpu.wgslLanguageFeatures.has('packed_4x8_integer_dot_product')) return no('f16·subgroups'); if (!SG) return no(`SG ${lo}~${hi}`); if (i.isFallbackAdapter || /swiftshader|llvmpipe/i.test([i.architecture, i.description].join())) return { ok: false, why: '이 기기에서 그래픽카드를 찾지 못했습니다.', soft: true, a, SG, sizes, ctl }
+  if (a.limits.maxBufferSize < 2 ** 28 || a.limits.maxStorageBufferBindingSize < 2 ** 27) return no('buffer'); return { ok: true, a, SG, sizes, ctl } // sizes: 한꺼번에 도는 수로 해 볼 만한 것들. 고를 수 없는 기기(맥 등)에서는 확인 문제를 풀어 맞는 것을 찾음
 }
 export class Klein {
   constructor(dev) { this.dev = dev; this.pipe = {}; this.T = {}; this.bytes = 0 }

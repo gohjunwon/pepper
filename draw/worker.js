@@ -44,34 +44,44 @@ function close() { clearTimeout(idle); net?.close(); net = vae = null }
 async function open(tell, stop) {
   if (net && !net.dead && !net.bad) return; close(); const a = await able(); if (!a.ok) throw new Error(a.why); const dir = await root(), F = await files()
   if (!base) { const [ix, b] = await Promise.all([own('base.json'), own('base.bin', 'arrayBuffer')]); base = { sigmas: ix.sigmas }; for (const [k, [o, n]] of Object.entries(ix.t)) base[k] = new Float32Array(b, o, n) }
-  const k = await Klein.open(a); try { k.fixed(Object.fromEntries(Object.entries(base).filter(([n]) => /^(xe|fl|[ds]\d+\.)/.test(n)))); let i = 0, at = 0
+  tested ??= await tryOut(a); if (!tested.ok) throw new Error('이 그래픽카드에서는 그리기 계산이 바르게 되지 않습니다.'); const k = await Klein.open({ ...a, SG: tested.SG ?? a.SG }); try { k.fixed(Object.fromEntries(Object.entries(base).filter(([n]) => /^(xe|fl|[ds]\d+\.)/.test(n)))); let i = 0, at = 0
     for (const [n, O, I] of F.t) { if (stop.aborted) throw new DOMException('', 'AbortError'); const b = await load(dir, n), e = (O * I / 32) * 2; k.weight(n, O, I, new Uint8Array(b, 0, e), new Uint8Array(b, e)); if (k.bytes - at > 2e8) { at = k.bytes; await k.dev.queue.onSubmittedWorkDone(); if (k.bad || k.dead) throw new Error(k.bad ?? k.dead) } tell(++i / F.t.length) }
     const ix = JSON.parse(new TextDecoder().decode(await load(dir, 'vae.json'))), b = await load(dir, 'vae.bin'); vae = await Vae.open(k, Object.keys(ix), (n) => ({ s: ix[n][0], d: new Float16Array(b, ix[n][1] * 2, ix[n][2]) })); await k.dev.queue.onSubmittedWorkDone(); net = k } catch (e) { k.close(); vae = null; throw e }
 }
-/** 옷 사진을 넓이 384×384쯤, 가로·세로 16의 배수로. 비치는 곳은 흰색 */
-async function tile(blob) { const b = await createImageBitmap(blob), k = Math.sqrt((384 * 384) / (b.width * b.height)), w = Math.min(640, Math.max(160, Math.round(b.width * k / 16) * 16)), h = Math.min(640, Math.max(160, Math.round(b.height * k / 16) * 16)), c = new OffscreenCanvas(w, h), x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, w, h); b.close(); return x.getImageData(0, 0, w, h) }
-/** 미리 계산해 둔 글 조건을 이어 붙임 */
-async function words(key) { const [T, pre] = await Promise.all([(words.ix ??= own('text.json')), (words.pre ??= own('text/pre.bin', 'arrayBuffer'))]), f = key.split('_').slice(0, 2).join('_'), b = await own(`text/${f}.bin`, 'arrayBuffer'), [o, n] = T.k[key], P = new Float16Array(pre), O = new Float32Array(P.length + n * D); O.set(P); const s = new Float32Array(b.slice(o, o + n * 96)), q = new Int8Array(b, o + n * 96, n * D); for (let i = 0, p = P.length; i < n * 24; i++) for (let j = 0; j < 128; j++) O[p++] = q[i * 128 + j] * s[i]; return O }
+/** 사진을 넓이 side×side쯤, 가로·세로 16의 배수로. 비치는 곳은 흰색 */
+async function tile(blob, side) { const b = await createImageBitmap(blob), k = side / Math.sqrt(b.width * b.height), fit = (v) => Math.min(side * 1.75, Math.max(side / 2.5, Math.round(v * k / 16) * 16)) >> 4 << 4, w = fit(b.width), h = fit(b.height), c = new OffscreenCanvas(w, h), x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, w, h); b.close(); return x.getImageData(0, 0, w, h) }
+async function whole(blob) { const b = await createImageBitmap(blob), c = new OffscreenCanvas(GW * 16, GH * 16), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0); b.close(); return x.getImageData(0, 0, c.width, c.height) }
+/** 미리 계산해 둔 글 조건 */
+const words = async (f) => Float32Array.from(new Float16Array(await own(`text/${f}.bin`, 'arrayBuffer')))
 function noise(n, seed) { let a = seed >>> 0; const r = () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32 }, o = new Float32Array(n); for (let i = 0; i < n; i += 2) { const m = Math.sqrt(-2 * Math.log(r() || 1e-9)), t = 2 * Math.PI * r(); o[i] = m * Math.cos(t); o[i + 1] = m * Math.sin(t) } return o }
-async function draw({ who, key, blobs, seed = 7 }, stop) {
-  const t0 = performance.now(), cost = [net ? 0 : 14, blobs.length * 4, 38 + blobs.length * 5, 14, 14, 14, 10], sum = cost.reduce((a, b) => a + b), marks = []; let k = 0
-  const at = (f) => { const d = cost.slice(0, k).reduce((a, b) => a + b, 0) + cost[k] * f, t = (performance.now() - t0) / 1000, p = d / sum; say({ at: p, left: Math.max(1, Math.round(p > 0.12 ? t / p - t : sum - d)), part: k }) }, next = () => { marks.push(Math.round(performance.now() - t0)); k++; at(0) }
-  at(0); const text = words(key), body = own(`body/${who}.bin`, 'arrayBuffer'); await open(at, stop); next()
-  const un = (z, f) => z.map((v, i) => f(v, base.mean[i & 127], base.std[i & 127])), R = [Float32Array.from(new Float16Array(await body))], S = [{ h: GH, w: GW }]; vae.stop = stop
-  for (let i = 0; i < blobs.length; i++) { const im = await tile(blobs[i]); R.push(un(await vae.encode(im), (v, m, s) => (v - m) / s)); S.push({ h: im.height / 16, w: im.width / 16 }); at((i + 1) / blobs.length) } vae.trim(); next()
-  const refs = new Float32Array(R.reduce((s, r) => s + r.length, 0)); let p = 0; for (const r of R) { refs.set(r, p); p += r.length } const txt = await text
-  await net.plan({ gh: GH, gw: GW, txt: txt.length / D, refs: S, causal: false, refMod: [false, false] }); let x = noise(GH * GW * 128, seed)
-  for (let i = 0; i < 4; i++) { const mod = new Float32Array(34 * D); mod.set(base['mod' + i]); const d = await net.step({ x, mod, refs, txt, first: i === 0, tell: at, stop }), w = base.sigmas[i + 1] - base.sigmas[i]; for (let j = 0; j < x.length; j++) x[j] += w * d[j]; next() }
-  net.rest(); const im = await vae.decode(un(x, (v, m, s) => v * s + m), GW, GH); vae.trim(); if (net.bad) throw new Error(net.bad); marks.push(Math.round(performance.now() - t0)); const c = new OffscreenCanvas(im.width, im.height); c.getContext('2d').putImageData(im, 0, 0); return { blob: await c.convertToBlob({ type: 'image/png' }), marks }
+const un = (z, f) => z.map((v, i) => f(v, base.mean[i & 127], base.std[i & 127])), IMG = GH * GW, sec = (rows, all) => (rows * 3.07e9 + rows * all * 2e5) / 3.7e11
+/** 참고 그림을 보고 네 단계로 그림. pics: 그림 데이터나 이미 조각으로 바꾼 값(Float32Array), text: 글 조건 */
+async function paint({ pics, text, seed }, stop) {
+  const t0 = performance.now(), px = (p) => (p instanceof Float32Array ? 0 : p.width * p.height / 1e6), nT = Math.ceil(text.length / D / 16) * 16, nR = pics.reduce((a, p) => a + (p instanceof Float32Array ? IMG : p.width * p.height / 256), 0), N = IMG + nT + nR, cost = [net && !net.dead ? 0 : 14, pics.reduce((a, p) => a + px(p) * 30, 0), sec(N, N), ...Array(3).fill(sec(IMG + nT, N)), 9], sum = cost.reduce((a, b) => a + b), marks = []; let k = 0
+  const at = (f) => { const d = cost.slice(0, k).reduce((a, b) => a + b, 0) + cost[k] * f, t = (performance.now() - t0) / 1000, p = d / sum; say({ at: p, left: Math.max(1, Math.round(p > 0.15 ? t / p - t : sum - d)) }) }, next = () => { marks.push(Math.round(performance.now() - t0)); k++; at(0) }
+  at(0); await open(at, stop); next(); const R = [], S = []; vae.stop = stop
+  for (const [i, p] of pics.entries()) { if (p instanceof Float32Array) { R.push(p); S.push({ h: GH, w: GW }) } else { R.push(un(await vae.encode(p), (v, m, s) => (v - m) / s)); S.push({ h: p.height / 16, w: p.width / 16 }) } at((i + 1) / pics.length) } vae.trim(); next()
+  const refs = new Float32Array(R.reduce((s, r) => s + r.length, 0)); let q = 0; for (const r of R) { refs.set(r, q); q += r.length }
+  await net.plan({ gh: GH, gw: GW, txt: text.length / D, refs: S, causal: false, refMod: [false, false] }); let x = noise(IMG * 128, seed)
+  for (let i = 0; i < 4; i++) { const mod = new Float32Array(34 * D); mod.set(base['mod' + i]); const d = await net.step({ x, mod, refs, txt: text, first: i === 0, tell: at, stop }), w = base.sigmas[i + 1] - base.sigmas[i]; for (let j = 0; j < x.length; j++) x[j] += w * d[j]; next() }
+  net.rest(); const im = await vae.decode(un(x, (v, m, s) => v * s + m), GW, GH); vae.trim(); if (net.bad) throw new Error(net.bad); marks.push(Math.round(performance.now() - t0)); const c = new OffscreenCanvas(im.width, im.height); c.getContext('2d').putImageData(im, 0, 0); return { blob: await c.convertToBlob({ type: 'image/png' }), z: new Float16Array(x), marks }
 }
+/** guide: 실측대로 맞춘 간단 미리보기(크기와 자리를 알려 줌), face: 모델의 얼굴, blobs: 옷 사진, small: 소품 사진. 여러 벌이면 사진을 조금씩 줄여 메모리와 시간을 아낌 */
+async function draw({ guide, face, blobs, small = [], seed = 7 }, stop) {
+  const k = Math.min(1, Math.sqrt(3000 / (blobs.length * 576 + small.length * 256))), [text, ...pics] = await Promise.all([words('wear'), whole(guide), ...(face ? [tile(face, 256)] : []), ...blobs.map((b) => tile(b, 384 * k)), ...small.map((b) => tile(b, 256 * k))]); return paint({ pics, text, seed }, stop)
+}
+/** 그린 정면 사진의 사람을 그대로 두고 자세만 바꿈. z: 그릴 때 남긴 조각 값이나 사진, backs: 옷의 뒷면 사진(있으면 등판을 그대로 그림) */
+async function turn({ z, pose, backs = [], seed = 7 }, stop) { const [text, ...pics] = await Promise.all([words(`turn-${pose}${backs.length ? '-b' : ''}`), z instanceof Blob ? whole(z) : Float32Array.from(z), ...backs.map((b) => tile(b, 384))]); return paint({ pics, text, seed }, stop) }
 
 let tested = null
-/** 작은 문제로 계산을 확인. 이 그래픽카드에서 한 번만 함 */
-async function tryOut(a) { if (net) return { ok: true }; let k; try { k = await Klein.open(a); const r = await check(k, await Vae.open(k, [], null)); if (k.bad) throw new Error(k.bad); console.info('[입어봄] 그래픽카드 확인', a.SG, JSON.stringify(r)); return r } catch (e) { console.error(e); return { ok: false } } finally { k?.close() } }
+/** 그릴 때 쓸 만큼 메모리를 실제로 잡아 봄. 모자라면 큰 파일을 받기 전에 알 수 있음 */
+async function room(k) { const L = []; let lost = false; k.dev.lost.then(() => { lost = true }); k.dev.pushErrorScope('out-of-memory'); try { for (let i = 0; i < 23; i++) { const b = k.dev.createBuffer({ size: 2 ** 27, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST }); L.push(b); const e = k.dev.createCommandEncoder(); e.clearBuffer(b); k.dev.queue.submit([e.finish()]); if (i % 4 === 3) await k.dev.queue.onSubmittedWorkDone() } await k.dev.queue.onSubmittedWorkDone(); await wait(200) } finally { for (const b of L) b.destroy() } const e = await k.dev.popErrorScope(); return !e && !lost && !k.dead }
+/** 작은 문제로 계산을 확인하고, 이 그래픽카드가 한꺼번에 도는 수를 찾음. 한 번만 함 */
+async function tryOut(a) { if (net) return { ok: true }; let last = null; for (const SG of a.sizes) { let k; try { k = await Klein.open({ ...a, SG }); const r = await check(k, await Vae.open(k, [], null)); if (k.bad) throw new Error(k.bad); console.info('[입어봄] 그래픽카드 확인', SG, JSON.stringify(r)); if (r.ok) { if (!(await have()).ready && !(await room(k))) return { ok: false, why: '이 기기는 그릴 때 쓸 메모리가 모자랍니다.' }; return { ...r, SG } } last = r } catch (e) { console.warn(e) } finally { k?.close() } } return last ?? { ok: false } }
 let job = null
 const ops = {
-  able: async () => { const a = await able(); if (!a.ok) return { ok: false, why: a.why }; tested ??= await tryOut(a); if (tested.ok) await adopt(); return tested.ok ? { ok: true, ...(await have()) } : { ok: false, why: '이 그래픽카드에서는 그리기 계산이 바르게 되지 않습니다.' } },
-  get: (_, s) => fetchAll(s), draw: (a, s) => draw(a, s), wipe: async () => { close(); await (await navigator.storage.getDirectory()).removeEntry(NAME, { recursive: true }).catch(() => {}) }, free: async () => close(),
+  able: async () => { const a = await able(); if (!a.ok) return { ok: false, why: a.why }; const t = (tested ??= await tryOut(a)); if (!t.ok) tested = null; else await adopt(); return t.ok ? { ok: true, ...(await have()) } : { ok: false, why: t.why ?? '이 그래픽카드에서는 그리기 계산이 바르게 되지 않습니다.' } },
+  get: (_, s) => fetchAll(s), draw, turn, wipe: async () => { close(); await (await navigator.storage.getDirectory()).removeEntry(NAME, { recursive: true }).catch(() => {}) }, free: async () => close(),
 }
 let q = Promise.resolve()
 self.onmessage = ({ data: { id, op, args } }) => { if (op === 'stop') return job?.abort(); clearTimeout(idle)

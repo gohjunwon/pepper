@@ -11,6 +11,7 @@ import { readGarment } from './garment.js'
 import { compose, studio } from './wear.js'
 import { limbs } from './limb.js'
 import { rig } from './rig.js'
+import { behind } from './behind.js'
 import { box, clamp, fill, guided, keepBig, lerp, lum, resizePlane, smooth } from './px.js'
 
 const say = (m, t = []) => self.postMessage(m, t)
@@ -80,7 +81,7 @@ function align(img) {
   for (const u of [-1, 0, 1]) for (const v of [-1, 0, 1]) { if (!u && !v) continue; x.save(); x.translate(u < 0 ? 0 : u ? img.w * 2 : 0, v < 0 ? 0 : v ? img.h * 2 : 0); x.scale(u ? -1 : 1, v ? -1 : 1); x.drawImage(t2, 0, 0, img.w, img.h); x.restore() } x.drawImage(img.c, 0, 0)
   const o = { w, h, c, d: x.getImageData(0, 0, w, h).data }, P2 = pose(o), back = P.map((p) => { const r = rot(p); return { x: (r.x - cx + Ww / 2) * k, y: (r.y - y0) * k, v: p.v, z: p.z } })
   const same = good(P2) && [0, 11, 12, 23, 24].every((i) => Math.hypot(P2[i].x - back[i].x, P2[i].y - back[i].y) < T * k * 0.3) // 다시 찾은 사람이 옆 사람이면 처음 찾은 자리를 씀
-  return { img: o, P: same ? P2 : back, tilt: tilt / D }
+  return { img: o, P: same ? P2 : back, tilt: tilt / D, map: tilt ? null : { x: cx - Ww / 2, y: y0, k } } // map: 바로 세운 그림에서 처음 사진의 자리를 찾는 값
 }
 async function parse(img, [bx, by, bw, bh]) {
   const S = 512, c = new OffscreenCanvas(S, S), x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, S, S); x.imageSmoothingQuality = 'high'
@@ -126,13 +127,13 @@ const facing = (P) => { if (P[11].x >= P[12].x) return P; const o = P.slice(); f
 
 const ops = {
   async person({ blob, cm }) {
-    await ready; const raw = await toImg(blob, 1900, 1000), { img, P, tilt } = align(raw); if (!P) throw new Error('사진에서 사람을 찾지 못했습니다. 정면으로 서 있는 전신 사진을 올려 주세요.')
+    await ready; const raw = await toImg(blob, 1900, 1000), { img, P, tilt, map } = align(raw); if (!P) throw new Error('사진에서 사람을 찾지 못했습니다. 정면으로 서 있는 전신 사진을 올려 주세요.')
     const xs = P.map((q) => q.x), ys = P.map((q) => q.y), T = Math.abs((P[23].y + P[24].y - P[11].y - P[12].y) / 2)
     if (T < 40) throw new Error('사람이 너무 작거나 앉아 있는 사진입니다. 서 있는 전신 사진을 올려 주세요.')
     const x0 = Math.max(0, Math.floor(Math.min(...xs) - T * 0.35)), x1 = Math.min(img.w, Math.ceil(Math.max(...xs) + T * 0.35)), y0 = Math.max(0, Math.floor(Math.min(...ys) - T * 0.55)), y1 = Math.min(img.h, Math.ceil(Math.max(...ys) + T * 0.25)), bx = [x0, y0, x1 - x0, y1 - y0]
     const [o, pw, ph] = await parse(img, bx)
     meet(readyPerson(readPerson(img, P, o, pw, ph, bx, cm)), { img, P, o, pw, ph, bx })
-    const p = person; return { pv, w: p.w, h: p.h, tilt, photo: await img.c.convertToBlob({ type: 'image/jpeg', quality: 0.93 }), warn: p.warn, full: p.full, top: p.top / p.h, heel: p.heel / p.h, px: p.px, cm, shoulder: p.shW / p.px + 5, tone: p.tone, wears: Object.fromEntries(['top', 'bottom', 'dress', 'shoes', 'hat', 'glasses'].map((k) => { let s = 0; for (let i = 0; i < p.m[k].length; i += 5) s += p.m[k][i]; return [k, s * 5 / p.m[k].length > (k === 'glasses' ? 0.0004 : 0.002)] })) }
+    const p = person; return { pv, w: p.w, h: p.h, tilt, map: map && { ...map, h: raw.h }, photo: await img.c.convertToBlob({ type: 'image/jpeg', quality: 0.93 }), warn: p.warn, full: p.full, top: p.top / p.h, heel: p.heel / p.h, px: p.px, cm, shoulder: p.shW / p.px + 5, tone: p.tone, wears: Object.fromEntries(['top', 'bottom', 'dress', 'shoes', 'hat', 'glasses'].map((k) => { let s = 0; for (let i = 0; i < p.m[k].length; i += 5) s += p.m[k][i]; return [k, s * 5 / p.m[k].length > (k === 'glasses' ? 0.0004 : 0.002)] })) }
   },
   async height({ cm }) { if (!person) return null; const r = person.raw; if (!r) return null; meet(readyPerson(readPerson(r.img, r.P, r.o, r.pw, r.ph, r.bx, cm)), r); return { pv, px: person.px, top: person.top / person.h, heel: person.heel / person.h, cm } },
   /** 상품 사진이 앞인지 뒤인지: 얼굴과 어깨의 좌우로 가름 */
@@ -154,11 +155,24 @@ const ops = {
     c.getContext('2d').putImageData(new ImageData(D, w, h), 0, 0); const t = new OffscreenCanvas(Math.max(1, w * s | 0), Math.max(1, h * s | 0)), q = t.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(c, 0, 0, t.width, t.height)
     return { ok: true, thumb: await t.convertToBlob({ type: 'image/webp', quality: 0.9 }), colors: g.colors, score: g.score, worn: g.worn, cut: g.cut, sideOn: !!g.sideOn, arm: armLen(g), sig: (() => { const N = 24, s = new OffscreenCanvas(N, N), q = s.getContext('2d', { willReadFrequently: true }); q.imageSmoothingQuality = 'high'; q.drawImage(c, 0, 0, N, N); return [...q.getImageData(0, 0, N, N).data] })(), ratio: h / w, dbg: self.DBG && { t: [g.tipA, g.tipB, g.pitA, g.pitB].map((q) => q && [Math.round(q.x), Math.round(q.y)]), hem: g.hemY, bb: g.bb, w: g.w, h: g.h, sl: [g.slA?.pts, g.slB?.pts], neck: [g.neckA, g.neckB, g.neckDepth], pose: !!g.spx } }
   },
-  /** 상품 사진에서 그 옷만 남겨 흰 바탕에 놓음(사진처럼 그릴 때 보여 줄 그림). 사람이 입은 사진이면 얼굴과 다른 옷이 섞이지 않게 함 */
-  async plain({ id }) {
-    const g = store.get(id); if (!g?.bb) return null; const [x0, y0, x1, y1] = g.bb, m = Math.round(0.05 * Math.max(x1 - x0, y1 - y0)), w = x1 - x0 + 1 + m * 2, h = y1 - y0 + 1 + m * 2, D = new Uint8ClampedArray(w * h * 4).fill(255)
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = (y * g.w + x) * 4, j = ((y - y0 + m) * w + x - x0 + m) * 4, a = g.tex[i + 3]; for (let k = 0; k < 3; k++) D[j + k] = (g.tex[i + k] + 1 - a) * 255 }
-    const c = new OffscreenCanvas(w, h); c.getContext('2d').putImageData(new ImageData(D, w, h), 0, 0); return { blob: await c.convertToBlob({ type: 'image/png' }), worn: !!g.worn, at: [x0 / g.w, y0 / g.h, (x1 + 1) / g.w, (y1 + 1) / g.h] }
+  /** 상품 사진에서 그 옷만 남겨 흰 바탕에 놓음(사진처럼 그릴 때 보여 줄 그림). 사람이 입은 사진이면 얼굴과 다른 옷이 섞이지 않게 함. core: 겉옷 안에 입는 옷이라 몸통만 남기고 소매는 뺌(겉옷 소매와 섞이지 않게). rear: 앞판의 그림을 지운 등판(지울 것이 없으면 null). shape, hid: wear가 돌려준 값. 상의와 겉옷은 입힌 사이즈의 폭과 기장 비율에 맞춰 좌우로 조금 늘이거나 줄여, 그림이 기장을 잘못 짐작하지 않게 함 */
+  async plain({ id, core, rear, shape, hid }) {
+    const g = store.get(id); if (!g?.bb) return null; const tex = rear ? behind(g) : g.tex; if (!tex) return null; let [x0, y0, x1, y1] = g.bb; const cut = core && g.L && g.R && g.pitA && g.hemY > g.pitA.y, hem = Math.round(g.hemY), lo = (y) => Math.round(cut ? g.L[Math.min(y, hem)] : x0), hi = (y) => Math.round(cut ? g.R[Math.min(y, hem)] : x1)
+    if (cut) { y1 = Math.min(y1, Math.round(hem + (y1 - y0) * 0.04)); let a = x1, b = x0; for (let y = Math.round(g.pitA.y); y <= Math.min(y1, g.hemY); y++) { a = Math.min(a, lo(y)); b = Math.max(b, hi(y)) } const s = (b - a) * 0.06; if (b - a > (x1 - x0) * 0.3) { x0 = Math.max(x0, Math.round(a - s)); x1 = Math.min(x1, Math.round(b + s)) } }
+    const cover = !rear && hid > 0.35; if (cover) y0 += Math.round((y1 - y0) * (hid - 0.18)) // 긴 상의에 거의 가려진 짧은 하의: 보이는 아래쪽만
+    const m = Math.round(0.05 * Math.max(x1 - x0, y1 - y0)), w = x1 - x0 + 1 + m * 2, h = y1 - y0 + 1 + m * 2, D = new Uint8ClampedArray(w * h * 4).fill(255)
+    for (let y = y0; y <= y1; y++) for (let x = Math.max(x0, lo(y)), e = Math.min(x1, hi(y)); x <= e; x++) { const i = (y * g.w + x) * 4, j = ((y - y0 + m) * w + x - x0 + m) * 4, a = tex[i + 3]; for (let k = 0; k < 3; k++) D[j + k] = (tex[i + k] + 1 - a) * 255 }
+    let c = new OffscreenCanvas(w, h), f = 1; c.getContext('2d').putImageData(new ImageData(D, w, h), 0, 0)
+    if (shape && !core && g.L && g.hemY > g.pitA?.y && (rear || !behind(g))) { const v = []; for (let y = Math.round(lerp(g.pitA.y, g.hemY, 0.3)); y < lerp(g.pitA.y, g.hemY, 0.75); y += 2) v.push(g.R[y] - g.L[y]); v.sort((a, b) => a - b); f = clamp((shape * (g.hemY - Math.min(g.tipA.y, g.tipB.y)) / Math.max(1, v[v.length >> 1])) ** 0.6, 0.75, 1); if (f > 0.94) f = 1 }
+    if (f !== 1) { const q = new OffscreenCanvas(Math.round(w * f), h), x = q.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, q.width, h); c = q }
+    return { blob: await c.convertToBlob({ type: 'image/png' }), f, worn: !!g.worn || !!cut || f !== 1 || cover, at: [x0 / g.w, y0 / g.h, (x1 + 1) / g.w, (y1 + 1) / g.h] }
+  },
+  /** 그린 정면 사진(pic)에서 가슴의 그림만 지움. a, b: 그림이 있는 밑그림과 없는 밑그림(둘이 다른 곳이 그림 자리). 뒷모습을 그릴 때 앞의 그림이 등에 또 나오지 않게 하려고 씀 */
+  async hush({ pic, a, b }) {
+    const W = 352, H = 864, n = W * H, get = async (f, x0) => { const m = await createImageBitmap(f), c = new OffscreenCanvas(W, H), x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#dcdfe3'; x.fillRect(0, 0, W, H); x.drawImage(m, x0 - (m.width * H / m.height - W) / 2, 0, m.width * H / m.height, H); m.close(); return [x.getImageData(0, 0, W, H), c, x] }, [P, c, x] = await get(pic, 0), [A] = await get(a, 0), [B] = await get(b, 0), M = new Float32Array(n)
+    for (let i = 0, j = 0; i < n; i++, j += 4) if (Math.abs(A.data[j] - B.data[j]) + Math.abs(A.data[j + 1] - B.data[j + 1]) + Math.abs(A.data[j + 2] - B.data[j + 2]) > 24) M[i] = 1
+    const near = box(M, W, H, 15), ring = box(M, W, H, 30), d = P.data, V = [[], [], []]; for (let i = 0; i < n; i++) if (near[i] <= 0.004 && ring[i] > 0.004) for (let k = 0; k < 3; k++) V[k].push(d[i * 4 + k]); const mid = V.map((v) => v.sort((p, q) => p - q)[v.length >> 1]), w = new Float32Array(n) // 그림 둘레의 바탕색만 이어 칠함
+    for (let i = 0, j = 0; i < n; i++, j += 4) w[i] = near[i] <= 0.004 && Math.abs(d[j] - mid[0]) + Math.abs(d[j + 1] - mid[1]) + Math.abs(d[j + 2] - mid[2]) < 60 ? 1 : 0; const f = fill(d, w, W, H); for (let i = 0, j = 0; i < n; i++, j += 4) if (near[i] > 0.004) { const t = smooth(0.004, 0.03, near[i]); for (let k = 0; k < 3; k++) d[j + k] += (f[i * 3 + k] * 255 - d[j + k]) * t } x.putImageData(P, 0, 0); return c.convertToBlob({ type: 'image/png' })
   },
   async drop({ id }) { store.delete(id); store.delete(id + ':b') },
   async has({ ids }) { return ids.filter((i) => !store.has(i)) },
@@ -166,10 +180,14 @@ const ops = {
     await ready; await until(() => pv >= want); if (!person) return null; const t = performance.now(), rest = async () => { await breath(); if (ahead && waiting > 1 && !urgent) throw STOP }
     try { const r = await rig(person, items.map((i) => ({ ...i, g: store.get(i.id), gb: store.get(i.id + ':b') })).filter((i) => i.g), body, opt ?? {}, rest); r.ms = Math.round(performance.now() - t); return r } catch (e) { if (e === STOP) return null; throw e } finally { urgent = 0 }
   },
-  async wear({ items, body, opt }) {
+  /** rear: 가슴의 그림을 지운 옷으로 입힘. 지울 그림이 없으면 null */
+  async wear({ items, body, opt, rear }) {
     await ready; if (!person) return null; await until(() => items.every((i) => store.has(i.id)), 4000); const t = performance.now(), p = person
-    const r = compose(p, items.map((i) => ({ ...i, g: store.get(i.id) })).filter((i) => i.g), body, opt ?? {}); if (mate && p.plate && !p.told) { p.told = true; p.plate = share(p.plate); if (p.clean) p.clean = share(p.clean); give({ pv, plate: p.plate, clean: p.clean }) } if (opt?.backdrop) shownNow = { d: r.d, cover: r.cover, hex: opt.backdrop, p }
-    return { blob: await jpeg(r.d, p.w, p.h), info: r.info, ms: Math.round(performance.now() - t) }
+    const clean = new Map(); if (rear) { for (const i of items) if (i.slot === 'top' || i.slot === 'dress') { const g = store.get(i.id), tex = g && behind(g); if (tex) clean.set(i.id, { ...g, tex }) } if (!clean.size) return null }
+    const r = compose(p, items.map((i) => ({ ...i, g: clean.get(i.id) ?? store.get(i.id) })).filter((i) => i.g), body, opt ?? {}); if (rear) return { blob: await jpeg(r.d, p.w, p.h) }; if (mate && p.plate && !p.told) { p.told = true; p.plate = share(p.plate); if (p.clean) p.clean = share(p.clean); give({ pv, plate: p.plate, clean: p.clean }) } if (opt?.backdrop) shownNow = { d: r.d, cover: r.cover, hex: opt.backdrop, p }
+    const shape = Object.fromEntries(items.filter((i) => ['top', 'outer'].includes(i.slot) && r.info.fit?.[i.slot] && r.info[i.slot]?.hem).map((i) => [i.id, r.info.fit[i.slot].now / ((r.info[i.slot].hem - p.sh.y) / p.px + 2)]))
+    const b = items.find((i) => i.slot === 'bottom' || i.slot === 'skirt'), y = (r.info.top ?? r.info.outer)?.hem, n = b?.sz?.length, hid = b && y && n && !opt?.tuck ? { [b.id]: clamp(1 - (r.info.bottom.hem - y) / (n * p.px)) } : {}
+    return { blob: await jpeg(r.d, p.w, p.h), info: r.info, shape, hid, ms: Math.round(performance.now() - t) } // shape: 상의·겉옷의 폭 ÷ 기장, hid: 하의가 상의에 가려진 만큼(0~1)
   },
   /** 배경색만 바꾼 미리보기: 방금 그린 그림에서 배경이 비치는 만큼만 새 색으로 옮김. 곧 정확한 그림이 뒤따름 */
   async tint({ hex }) {
